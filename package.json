@@ -13,6 +13,7 @@
     "dev:api": "turbo run dev --filter=@neuxus/api",
     "dev:api-chat": "turbo run dev --filter=@neuxus/api-chat",
     "dev:web": "turbo run dev --filter=@neuxus/web",
+    "dev:web-chat": "turbo run dev --filter=@neuxus/web-chat",
     "seed:api-chat": "turbo run seed --filter=@neuxus/api-chat",
     "check-types": "turbo run check-types",
     "prepare": "lefthook install"
@@ -21,6 +22,7 @@
     "apps/api",
     "apps/api-chat",
     "apps/web",
+    "apps/web-chat",
     "packages/*"
   ]
 }

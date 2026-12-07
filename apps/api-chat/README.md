@@ -29,7 +29,7 @@ belong to `apps/api`.
 | Postgres (`neuxus-chat`) | Users, memories, sessions, messages, runs, questions, settings, logs |
 | Prisma                   | Schema and migrations                                                |
 | User API keys            | `Authorization: Bearer <api-key>`                                    |
-| `apps/web`               | Chat UI at `/chat`                                                   |
+| `apps/web-chat`          | Chat SPA (`@neuxus/web-chat`)                                        |
 
 The chat database is separate from the neuxus database. Do not import code from
 `apps/api`; call it over HTTP.
