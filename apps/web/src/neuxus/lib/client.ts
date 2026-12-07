@@ -5,11 +5,8 @@ export { ApiError } from "@/shared/lib/http";
 const DEFAULT_API_URL = "http://localhost:3001";
 
 export function apiBaseUrl(): string {
-  return (
-    process.env.NEXT_PUBLIC_API_URL?.trim() ||
-    process.env.API_URL?.trim() ||
-    DEFAULT_API_URL
-  ).replace(/\/$/, "");
+  const configured = import.meta.env.VITE_API_URL?.trim();
+  return (configured || DEFAULT_API_URL).replace(/\/$/, "");
 }
 
 export function apiFetch<T>(path: string, init?: ApiInit): Promise<T> {

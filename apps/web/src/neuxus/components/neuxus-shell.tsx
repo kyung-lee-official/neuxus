@@ -1,7 +1,4 @@
-"use client";
-
 import { useQuery } from "@tanstack/react-query";
-import { useRouter } from "next/navigation";
 import {
   createContext,
   type ReactNode,
@@ -9,6 +6,7 @@ import {
   useEffect,
   useState,
 } from "react";
+import { useNavigate } from "react-router-dom";
 import { ApiError, listKnowledgeBases } from "@/neuxus/lib/api";
 import { useNeuxusAuthStore } from "@/neuxus/lib/auth-store";
 import { NeuxusAuthPanel } from "./neuxus-auth-panel";
@@ -34,7 +32,7 @@ export function useNeuxusToken(): string {
 }
 
 export function NeuxusShell({ children }: { children: ReactNode }) {
-  const router = useRouter();
+  const navigate = useNavigate();
   const token = useNeuxusAuthStore((s) => s.token);
   const clear = useNeuxusAuthStore((s) => s.clear);
   const [storeReady, setStoreReady] = useState(false);
@@ -57,7 +55,7 @@ export function NeuxusShell({ children }: { children: ReactNode }) {
 
   function signOut() {
     clear();
-    router.replace("/neuxus");
+    navigate("/neuxus", { replace: true });
   }
 
   if (!storeReady) {

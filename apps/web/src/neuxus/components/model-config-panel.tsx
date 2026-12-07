@@ -1,8 +1,6 @@
-"use client";
-
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import Link from "next/link";
 import { useMemo } from "react";
+import { Link } from "react-router-dom";
 import {
   ApiError,
   getProviderConnections,
@@ -116,12 +114,12 @@ export function ModelConfigPanel() {
         <p className="m-0 text-muted text-sm">
           Pick a configured model for each business task. Configure connections
           (API keys, base URLs) on the{" "}
-          <a
+          <Link
             className="text-accent underline"
-            href="/neuxus/server-settings/providers"
+            to="/neuxus/server-settings/providers"
           >
             Providers
-          </a>{" "}
+          </Link>{" "}
           page first — only fully-configured models appear in each dropdown.
         </p>
       </section>
@@ -133,18 +131,16 @@ export function ModelConfigPanel() {
           {errorMessage(tasksQuery.error)}
         </p>
       ) : tasks ? (
-        <>
-          {TASK_IDS.map((scenario) => (
-            <ScenarioPanel
-              key={scenario}
-              scenario={scenario}
-              tasks={tasks}
-              providers={providers}
-              connections={connections}
-              apiKey={token}
-            />
-          ))}
-        </>
+        TASK_IDS.map((scenario) => (
+          <ScenarioPanel
+            key={scenario}
+            scenario={scenario}
+            tasks={tasks}
+            providers={providers}
+            connections={connections}
+            apiKey={token}
+          />
+        ))
       ) : null}
     </div>
   );
@@ -237,7 +233,7 @@ function ScenarioPanel({
       {chosenModel ? (
         <Link
           className="self-start text-accent text-sm underline"
-          href={`/server-settings/providers/${chosenModel.provider.id}`}
+          to={`/neuxus/server-settings/providers/${chosenModel.provider.id}`}
         >
           Test the model on provider page
         </Link>

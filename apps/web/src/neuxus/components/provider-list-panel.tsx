@@ -1,8 +1,6 @@
-"use client";
-
 import { useQuery } from "@tanstack/react-query";
-import Link from "next/link";
 import { useMemo } from "react";
+import { Link } from "react-router-dom";
 import {
   getProviderConnections,
   getProviders,
@@ -145,7 +143,7 @@ function ProviderRow({ row }: { row: ProviderRow }) {
   const { provider, modelCount, configured, capabilities, anyInUse } = row;
   return (
     <Link
-      href={`/server-settings/providers/${encodeURIComponent(provider.id)}`}
+      to={`/neuxus/server-settings/providers/${encodeURIComponent(provider.id)}`}
       className="flex flex-col gap-2 rounded-md border border-line bg-surface p-6 no-underline hover:border-accent"
     >
       <div className="flex flex-wrap items-baseline justify-between gap-2">

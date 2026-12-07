@@ -1,10 +1,8 @@
-"use client";
-
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import Link from "next/link";
 import { Suspense, useEffect, useState } from "react";
 import { useForm } from "react-hook-form";
+import { Link } from "react-router-dom";
 import { z } from "zod";
 import {
   ApiError,
@@ -346,7 +344,7 @@ export function KnowledgeBasePanel() {
           </button>
           {selected ? (
             <Link
-              href={`/neuxus/retrieval?kb=${encodeURIComponent(selected.id)}`}
+              to={`/neuxus/retrieval?kb=${encodeURIComponent(selected.id)}`}
               className={`${secondaryButton} inline-block no-underline`}
             >
               Test retrieval

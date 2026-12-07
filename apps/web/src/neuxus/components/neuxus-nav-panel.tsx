@@ -1,7 +1,4 @@
-"use client";
-
-import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { Link, useLocation } from "react-router-dom";
 import { apiBaseUrl } from "@/neuxus/lib/client";
 
 type NavItem =
@@ -23,7 +20,7 @@ function navItemClass(selected: boolean): string {
 }
 
 export function NeuxusNavPanel({ onSignOut }: { onSignOut: () => void }) {
-  const pathname = usePathname();
+  const { pathname } = useLocation();
 
   const activeHref = NAV_ITEMS.reduce<string | null>((longest, item) => {
     if (item.external) return longest;
@@ -40,7 +37,7 @@ export function NeuxusNavPanel({ onSignOut }: { onSignOut: () => void }) {
     <aside className="sticky top-0 flex h-dvh w-64 shrink-0 flex-col gap-3 border-line border-r bg-surface px-4 pt-14 pb-4">
       <div className="flex shrink-0 items-center justify-between gap-2">
         <Link
-          href="/neuxus/server-settings"
+          to="/neuxus/server-settings"
           className="m-0 font-display text-ink text-xl uppercase no-underline hover:text-accent"
         >
           NEUXUS
@@ -65,7 +62,7 @@ export function NeuxusNavPanel({ onSignOut }: { onSignOut: () => void }) {
                     {item.label}
                   </a>
                 ) : (
-                  <Link href={item.href} className={className}>
+                  <Link to={item.href} className={className}>
                     {item.label}
                   </Link>
                 )}

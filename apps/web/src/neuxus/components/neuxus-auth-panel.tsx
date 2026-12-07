@@ -1,5 +1,3 @@
-"use client";
-
 import { useState } from "react";
 import { useNeuxusAuthStore } from "@/neuxus/lib/auth-store";
 

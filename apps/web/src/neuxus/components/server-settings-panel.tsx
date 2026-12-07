@@ -1,8 +1,6 @@
-"use client";
-
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { useRouter } from "next/navigation";
 import { useState } from "react";
+import { useNavigate } from "react-router-dom";
 import { ApiError, nukeDatabase } from "@/neuxus/lib/api";
 import { Modal } from "@/shared/components/modal";
 import { LogSettingsBlock } from "./log-settings-block";
@@ -17,7 +15,7 @@ function errorMessage(err: unknown): string {
 }
 
 export function ServerSettingsPanel() {
-  const router = useRouter();
+  const navigate = useNavigate();
   const queryClient = useQueryClient();
   const { token, signOut } = useNeuxusAuth();
   const [nukeConfirmOpen, setNukeConfirmOpen] = useState(false);
@@ -34,7 +32,7 @@ export function ServerSettingsPanel() {
         onNuked={() => {
           signOut();
           queryClient.clear();
-          router.replace("/neuxus");
+          navigate("/neuxus", { replace: true });
         }}
       />
     </div>

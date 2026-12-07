@@ -1,8 +1,6 @@
-"use client";
-
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
+import { Link } from "react-router-dom";
 import {
   ApiError,
   getProviderConnection,
@@ -103,7 +101,7 @@ export function ProviderModelsPanel({ providerId }: { providerId: string }) {
             in the catalog.
           </p>
           <Link
-            href="/neuxus/server-settings/providers"
+            to="/neuxus/server-settings/providers"
             className="self-start rounded border border-line bg-transparent px-3.5 py-1.5 text-ink text-sm no-underline hover:border-accent"
           >
             ← Back to providers
@@ -347,7 +345,7 @@ function Breadcrumb({ providerLabel }: { providerLabel: string }) {
   return (
     <nav className="flex items-center gap-1 text-muted text-sm">
       <Link
-        href="/neuxus/server-settings/providers"
+        to="/neuxus/server-settings/providers"
         className="text-accent no-underline hover:underline"
       >
         Providers

@@ -1,7 +1,7 @@
 # apps/web-chat
 
 Standalone chat SPA for neuxus. It is the only frontend that talks to
-[`apps/api-chat`](../api-chat/README.md); the Next.js core UI in
+[`apps/api-chat`](../api-chat/README.md); the Vite core UI in
 [`apps/web`](../web) serves `/neuxus` and only redirects the legacy chat paths
 here.
 

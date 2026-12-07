@@ -1,7 +1,5 @@
-"use client";
-
 import { useQuery } from "@tanstack/react-query";
-import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import { useLocation, useNavigate, useSearchParams } from "react-router-dom";
 import {
   ApiError,
   getKnowledgePage,
@@ -32,9 +30,9 @@ export function KnowledgePagesBlock({
   actorApiKey: string;
   knowledgeBaseId: string;
 }) {
-  const router = useRouter();
-  const pathname = usePathname();
-  const searchParams = useSearchParams();
+  const navigate = useNavigate();
+  const { pathname } = useLocation();
+  const [searchParams] = useSearchParams();
   const selectedId = searchParams.get("page");
 
   const listQuery = useQuery({
@@ -63,11 +61,11 @@ export function KnowledgePagesBlock({
   });
 
   const openPage = (id: string) => {
-    router.push(`${pathname}?page=${encodeURIComponent(id)}`);
+    navigate(`${pathname}?page=${encodeURIComponent(id)}`);
   };
 
   const backToList = () => {
-    router.push(pathname);
+    navigate(pathname);
   };
 
   if (selectedId) {

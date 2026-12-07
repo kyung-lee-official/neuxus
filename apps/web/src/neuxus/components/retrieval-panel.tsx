@@ -1,8 +1,6 @@
-"use client";
-
 import { useQuery } from "@tanstack/react-query";
-import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
+import { useLocation, useNavigate } from "react-router-dom";
 import { listKnowledgeBases, UserQueryKey } from "@/neuxus/lib/api";
 import { useNeuxusToken } from "./neuxus-shell";
 import { RetrievalTesterBlock } from "./retrieval-tester-block";
@@ -18,8 +16,8 @@ export function RetrievalPanel({
   initialKnowledgeBaseIds: string[];
 }) {
   const token = useNeuxusToken();
-  const router = useRouter();
-  const pathname = usePathname();
+  const navigate = useNavigate();
+  const { pathname } = useLocation();
   const [selectedIds, setSelectedIds] = useState(initialKnowledgeBaseIds);
 
   const basesQuery = useQuery({
@@ -45,10 +43,8 @@ export function RetrievalPanel({
     const params = new URLSearchParams();
     for (const id of selectedIds) params.append("kb", id);
     const query = params.toString();
-    router.replace(query ? `${pathname}?${query}` : pathname, {
-      scroll: false,
-    });
-  }, [pathname, router, selectedIds]);
+    navigate(query ? `${pathname}?${query}` : pathname, { replace: true });
+  }, [pathname, navigate, selectedIds]);
 
   function toggle(id: string) {
     setSelectedIds((current) =>

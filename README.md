@@ -1,14 +1,14 @@
 # neuxus
 
-Turborepo monorepo for the stateless neuxus API, the stateful chat adapter, the
-Next.js core UI, and the standalone Vite chat SPA.
+Turborepo monorepo for the stateless neuxus API, the stateful chat adapter, and
+two Vite + React SPAs (core UI and chat).
 
 ```text
 neuxus/
 ├── apps/
 │   ├── api/                 # stateless neuxus API (@neuxus/api) :3001
 │   ├── api-chat/            # stateful chat adapter (@neuxus/api-chat) :3002
-│   ├── web/                 # Next.js core UI (@neuxus/web), PORT from .env.local
+│   ├── web/                 # Vite core SPA (@neuxus/web), PORT from .env.local
 │   └── web-chat/            # Vite chat SPA (@neuxus/web-chat), PORT from vite.config.ts
 ├── packages/
 │   └── typescript-config/
@@ -23,7 +23,7 @@ neuxus/
 | Postgres (`neuxus-chat`) | Users, memories, sessions, messages                  |
 | `apps/api`               | Service-token API: knowledge, models, logs, settings |
 | `apps/api-chat`          | User API keys, sessions, memory, logs, chat adapter  |
-| `apps/web`               | Next.js `/neuxus` core settings UI                   |
+| `apps/web`               | Vite `/neuxus` core settings SPA                     |
 | `apps/web-chat`          | Vite + React chat SPA (users, sessions, chat)        |
 | Model providers          | Embedding and synthesis models, configured in the UI |
 
@@ -75,8 +75,9 @@ bun run dev
 - OpenAPI (chat): http://localhost:3002/openapi
 - OpenAPI spec (neuxus): http://localhost:3001/openapi/json
 
-Run a single app with `bun run dev:api`, `bun run dev:api-chat`, `bun run dev:web`,
-or `bun run dev:web-chat`.
+Both SPAs run Vite under Bun (`bun --bun vite`), so no Node.js install is
+required. Run a single app with `bun run dev:api`, `bun run dev:api-chat`,
+`bun run dev:web`, or `bun run dev:web-chat`.
 
 ## Docs
 
