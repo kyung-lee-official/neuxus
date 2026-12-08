@@ -1,6 +1,6 @@
 import { existsSync } from "node:fs";
 import { mkdir, rm } from "node:fs/promises";
-import { join } from "node:path";
+import { join, resolve } from "node:path";
 import {
   type SimpleGit,
   type SimpleGitProgressEvent,
@@ -10,12 +10,25 @@ import { CorpusGitError } from "../errors.ts";
 import type { StoredCorpusSettings } from "./settings/defaults.ts";
 import { CorpusSettings } from "./settings/service.ts";
 
-const GIT_TIMEOUT_MS = 120_000;
+const DEFAULT_GIT_TIMEOUT_MS = 120_000;
+const GIT_TIMEOUT_MS = (() => {
+  const configured = Number.parseInt(
+    process.env.CORPUS_GIT_TIMEOUT_MS?.trim() ?? "",
+    10,
+  );
+  return Number.isFinite(configured) && configured > 0
+    ? configured
+    : DEFAULT_GIT_TIMEOUT_MS;
+})();
 const BRANCH_PATTERN = /^[A-Za-z0-9._/-]+$/;
 
-/** Local checkout of one knowledge base's corpus (`apps/core/core-api/src/data/corpus/<kb>`). */
+/** Local checkout of one knowledge base's corpus. */
 export function corpusCheckoutDir(knowledgeBaseId: string): string {
-  return join(import.meta.dir, "../../../data/corpus", knowledgeBaseId);
+  const configured = process.env.CORPUS_DATA_DIR?.trim();
+  const root = configured
+    ? resolve(configured)
+    : resolve(import.meta.dir, "../../../data/corpus");
+  return join(root, knowledgeBaseId);
 }
 
 function gitDir(checkout: string): string {

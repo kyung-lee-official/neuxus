@@ -370,6 +370,24 @@ jobs:
               fi
             fi
 
+            # Reclaim space without touching other projects on this shared host:
+            # stopped containers of this Compose project, dangling images, and
+            # tags beyond the current plus two previous per image repository.
+            sudo -n docker container prune -f \
+              --filter "label=com.docker.compose.project=neuxus" >/dev/null || true
+            sudo -n docker image prune -f >/dev/null || true
+
+            for image in "$CORE_API_IMAGE" "$CORE_WEB_IMAGE"; do
+              repo="${image%:*}"
+              sudo -n docker image ls --format '{{.Repository}}\t{{.Tag}}\t{{.ID}}\t{{.CreatedAt}}' |
+                awk -F '\t' -v repo="$repo" '$1 == repo && $2 != "<none>"' |
+                sort -r -k4 |
+                tail -n +4 |
+                while IFS=$'\t' read -r name tag id created; do
+                  sudo -n docker image rm "$name:$tag" >/dev/null 2>&1 || true
+                done
+            done
+
             write_env "$IMAGES_FILE" <<NEUXUS_IMAGES
             CORE_API_IMAGE=$CORE_API_IMAGE
             CORE_WEB_IMAGE=$CORE_WEB_IMAGE

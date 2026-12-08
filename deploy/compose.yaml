@@ -17,6 +17,13 @@ services:
     environment:
       HOST: "0.0.0.0"
       PORT: "3008"
+      CORPUS_DATA_DIR: "/data/corpus"
+      CORPUS_GIT_TIMEOUT_MS: "300000"
+      GIT_SSH_COMMAND: "ssh -i /run/secrets/corpus_deploy_key -o IdentitiesOnly=yes -o UserKnownHostsFile=/run/secrets/corpus_known_hosts -o StrictHostKeyChecking=yes"
+    volumes:
+      - corpus-data:/data/corpus
+      - /etc/neuxus/corpus_deploy_key:/run/secrets/corpus_deploy_key:ro
+      - /etc/neuxus/corpus_known_hosts:/run/secrets/corpus_known_hosts:ro
     ports:
       - "127.0.0.1:${CORE_API_HOST_PORT:-3008}:3008"
     healthcheck:
@@ -100,4 +107,5 @@ services:
     networks: [default]
 
 volumes:
+  corpus-data:
   ollama-data:
