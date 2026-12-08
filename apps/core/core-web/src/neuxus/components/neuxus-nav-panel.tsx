@@ -31,7 +31,7 @@ export function NeuxusNavPanel({ onSignOut }: { onSignOut: () => void }) {
   }, null);
 
   return (
-    <aside className="sticky top-0 flex h-dvh w-64 shrink-0 flex-col gap-3 border-border border-r bg-card px-4 pt-14 pb-4">
+    <aside className="sticky top-0 flex h-dvh w-64 shrink-0 flex-col gap-3 border-border border-r bg-card px-4 py-4">
       <div className="flex shrink-0 items-center justify-between gap-2">
         <Link
           to="/neuxus/server-settings"

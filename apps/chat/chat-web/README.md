@@ -36,12 +36,10 @@ Copy `.env.example` to `.env.local`:
 
 ```dotenv
 VITE_CHAT_API_URL=http://localhost:3002
-VITE_NEUXUS_WEB_URL=http://localhost:3000
 ```
 
 - `VITE_CHAT_API_URL` — base URL of `apps/chat/chat-api`. CORS is open there
   (`origin: true`), so no dev proxy is needed.
-- `VITE_NEUXUS_WEB_URL` — target of the `NEUXUS` mode-switcher link.
 
 ## Dev and build
 

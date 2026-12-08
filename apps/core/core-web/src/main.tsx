@@ -4,7 +4,6 @@ import { createRoot } from "react-dom/client";
 import { BrowserRouter } from "react-router-dom";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { AppRoutes } from "./router";
-import { ModeSwitcher } from "./shared/components/mode-switcher";
 import "./index.css";
 
 const queryClient = new QueryClient({
@@ -26,7 +25,6 @@ createRoot(rootElement).render(
         <BrowserRouter
           future={{ v7_startTransition: true, v7_relativeSplatPath: true }}
         >
-          <ModeSwitcher />
           <AppRoutes />
         </BrowserRouter>
       </TooltipProvider>
