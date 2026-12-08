@@ -11,7 +11,7 @@ Vectors are produced and consumed through a shared embed utility, not a flow ste
 
 The stages are independent: each can run on its own, and its staleness gate decides whether it does any work. This app triggers every stage manually; wiring them together (an application-level job, a "sync") is optional and would live at the application layer.
 
-The read path is the stateless neuxus core. Clients own their own sessions, memory, and end users; `apps/chat/chat-api` is one such client. The client is the agent; neuxus supplies evidence, not intent or tool decisions. The HTTP contract is [Appendix B](./appendix-b-protocol.md).
+The read path is the stateless neuxus core. Clients own their own sessions, memory, and end users; `apps/chat/chat-api` is one such client. The client is the agent; neuxus supplies evidence, not intent or tool decisions. The HTTP contract is [Appendix B](./appendix-b-protocol.md). HTTP paths in this book are relative to the core API base `/api`.
 
 Content lives in **knowledge bases**: each is either **read-only** (pages ingested from a corpus and written only by the ingest stage) or **writable** (pages updated directly, not by ingest). `writable` is fixed at creation. Writes target one knowledge base; searches accept one or more ids via `knowledgeBaseIds`. A single-KB search is a one-element array. Clients discover ids via [`GET /knowledge-bases`](./appendix-b-protocol.md#get-knowledge-bases).
 

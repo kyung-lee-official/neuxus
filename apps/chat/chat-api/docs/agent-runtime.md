@@ -3,23 +3,23 @@
 Status: describes the current synchronous and durable implementations. Open
 items are marked explicitly; they are not implemented promises.
 
-Scope: `/query`, `/query/stream`, `/query/async`, durable runs, chat-owned tools,
+Scope: `/api/query`, `/api/query/stream`, `/api/query/async`, durable runs, chat-owned tools,
 and chat-side persistence and SSE behavior. neuxus remains a stateless transport
 for the model call.
 
 Durable mode requires the `agent_runs`, `agent_events`, and `agent_questions`
 migration. Agent settings require `agent_settings`. Without `agent_settings`,
 the app starts with code defaults and `fetch_url` unavailable; without the run
-tables, the worker disables itself and `/query/async` is unavailable.
-Synchronous `/query` and `/query/stream` still work.
+tables, the worker disables itself and `/api/query/async` is unavailable.
+Synchronous `/api/query` and `/api/query/stream` still work.
 
 ## Execution modes
 
-| Mode             | Endpoint             | Durable | Resume | Event replay |
-| ---------------- | -------------------- | ------- | ------ | ------------ |
-| Synchronous JSON | `POST /query`        | No      | No     | No           |
-| Synchronous SSE  | `POST /query/stream` | No      | No     | No           |
-| Durable run      | `POST /query/async`  | Yes     | Yes    | Yes          |
+| Mode             | Endpoint                 | Durable | Resume | Event replay |
+| ---------------- | ------------------------ | ------- | ------ | ------------ |
+| Synchronous JSON | `POST /api/query`        | No      | No     | No           |
+| Synchronous SSE  | `POST /api/query/stream` | No      | No     | No           |
+| Durable run      | `POST /api/query/async`  | Yes     | Yes    | Yes          |
 
 All three modes run the same `runAgent()` loop. Durable runs add a database
 record, an append-only event log, retries, replay, and the `question` tool.
@@ -30,17 +30,17 @@ Synchronous modes do not advertise `question`.
 These phases apply to both synchronous and durable runs. In durable mode,
 `preparing` and each tool-batch checkpoint are stored.
 
-| Phase        | Current behavior                                                                                                      |
-| ------------ | --------------------------------------------------------------------------------------------------------------------- |
-| `preparing`  | Validate the request, resolve the session, load recent messages and memory, and build the initial `messages` array.   |
-| `model_call` | Call neuxus `POST /v1/messages` with the current `messages` and the available tool list.                              |
+| Phase        | Current behavior                                                                                                               |
+| ------------ | ------------------------------------------------------------------------------------------------------------------------------ |
+| `preparing`  | Validate the request, resolve the session, load recent messages and memory, and build the initial `messages` array.            |
+| `model_call` | Call neuxus `POST /api/v1/messages` with the current `messages` and the available tool list.                                   |
 | `tool_batch` | If the response contains `tool_use` blocks, execute all of them in parallel. A lone `question` pauses the durable run instead. |
-| `finalizing` | If the response has no `tool_use` blocks, use its text as the final answer.                                           |
-| `waiting`    | A durable run paused on `question`; it resumes after the answer is stored.                                             |
-| `completed`  | Persist the messages and emit the JSON response or the SSE `done` event.                                              |
-| `failed`     | Return an HTTP error or emit an SSE `error` event.                                                                    |
-| `cancelled`  | A queued/waiting run is cancelled immediately; a running run stops at the next worker check.                          |
-| `aborted`    | A synchronous streaming client abort stops the run. A durable run is not cancelled by disconnecting its event stream. |
+| `finalizing` | If the response has no `tool_use` blocks, use its text as the final answer.                                                    |
+| `waiting`    | A durable run paused on `question`; it resumes after the answer is stored.                                                     |
+| `completed`  | Persist the messages and emit the JSON response or the SSE `done` event.                                                       |
+| `failed`     | Return an HTTP error or emit an SSE `error` event.                                                                             |
+| `cancelled`  | A queued/waiting run is cancelled immediately; a running run stops at the next worker check.                                   |
+| `aborted`    | A synchronous streaming client abort stops the run. A durable run is not cancelled by disconnecting its event stream.          |
 
 Loop rules:
 
@@ -65,7 +65,7 @@ Loop rules:
   through the request signal.
 - A synchronous streaming timeout emits an SSE `error` event and does not
   persist messages.
-- Non-streaming `/query` has an upstream 120-second timeout but no client-abort
+- Non-streaming `/api/query` has an upstream 120-second timeout but no client-abort
   propagation.
 
 ## Durable runs
@@ -95,29 +95,29 @@ A durable run is stored in `agent_runs`:
 
 Worker behavior:
 
-- `POST /query/async` queues a run and returns `202`.
+- `POST /api/query/async` queues a run and returns `202`.
 - The in-process worker polls `agent_runs` and claims one queued run at a time.
 - On startup, `running` rows are reset to `queued`; `waiting` rows stay waiting.
 - Checkpoints happen after each tool batch. A crash during a model call or tool
   batch can repeat that step.
 - Execution is **at-least-once**. Tool implementations should be idempotent or
   tolerate repeated calls.
-- `GET /query/runs/:id` returns status, terminal result, and the pending
+- `GET /api/query/runs/:id` returns status, terminal result, and the pending
   question when `status = "waiting"`.
-- `GET /query/runs/:id/events` replays after `Last-Event-ID` or `?after=`, then
+- `GET /api/query/runs/:id/events` replays after `Last-Event-ID` or `?after=`, then
   follows new events.
 - Disconnecting the event stream does not cancel the run.
 - Completion is transactional: the user message, assistant message, session
   touch, run status, and `done` event commit together.
-- `POST /query/runs/:id/cancel` cancels queued/waiting runs immediately and sets
+- `POST /api/query/runs/:id/cancel` cancels queued/waiting runs immediately and sets
   `cancelRequestedAt` for running runs. The worker checks it between steps.
 - The worker assumes a single app instance. Multi-instance deployment needs a
   lease or external queue.
 
 ## Durable questions
 
-`question` is available only in durable runs; synchronous `/query` and
-`/query/stream` do not advertise it.
+`question` is available only in durable runs; synchronous `/api/query` and
+`/api/query/stream` do not advertise it.
 
 Flow:
 
@@ -125,7 +125,7 @@ Flow:
 2. The worker persists an `agent_questions` row with status `pending`.
 3. The worker stores the assistant content in `pendingAssistant`, sets the run
    to `waiting`, appends a `question` event, and stops without failing.
-4. The user answers `POST /query/runs/:runId/questions/:questionId/answer`.
+4. The user answers `POST /api/query/runs/:runId/questions/:questionId/answer`.
 5. The answer transaction appends the assistant content and a
    `tool_result` with the answer, increments `iteration`, clears the pending
    fields, sets the run to `queued`, and appends a `tool_result` event.
@@ -150,7 +150,7 @@ Admin-managed singleton row `agent_settings` (`id = "default"`):
 - `streamTimeoutMs`: default 300,000.
 - `runMaxAttempts`: default 2.
 
-`GET /agent-settings` and `PUT /agent-settings` are admin-only. The API returns
+`GET /api/agent-settings` and `PUT /api/agent-settings` are admin-only. The API returns
 `hasDeepseekApiKey`, never the key itself. `PUT` omits a field to keep it, sends
 an empty string or `null` to clear the key, and `null` numeric fields fall back
 to code defaults.
@@ -160,12 +160,12 @@ successful save. Tools and the worker read that cache.
 
 ## Knowledge bases
 
-`/query`, `/query/stream`, and `/query/async` require `knowledgeBaseIds` in the
+`/api/query`, `/api/query/stream`, and `/api/query/async` require `knowledgeBaseIds` in the
 request body. A single-KB request is a one-element array.
 
 - The chat UI is multi-select and sends the selected IDs.
 - `AgentRun` stores `knowledgeBaseIds`; `runAgent()` passes the array to each
-  core `/v1/messages` call.
+  core `/api/v1/messages` call.
 - Core partial results produce warnings; chat forwards them as a `warnings` SSE
   event and shows them in the UI.
 - If every requested KB fails, the turn fails. A successful KB with no hits is
@@ -262,7 +262,7 @@ Durable mode:
 
 ## SSE wire contract
 
-Both `POST /query/stream` and `GET /query/runs/:id/events` use these event
+Both `POST /api/query/stream` and `GET /api/query/runs/:id/events` use these event
 payloads:
 
 ```text

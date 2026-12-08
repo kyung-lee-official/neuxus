@@ -1,7 +1,7 @@
 # apps/chat/chat-api
 
 Stateful chat adapter for neuxus. It owns end-user identity, chat sessions,
-messages, and personal memory. `/query` loads the session history and personal
+messages, and personal memory. `/api/query` loads the session history and personal
 memory, calls the stateless neuxus API for knowledge-base-enriched synthesis,
 and persists both messages.
 
@@ -9,11 +9,11 @@ and persists both messages.
 
 - User accounts and API-key auth
 - Chat sessions and messages
-- Personal memory (`/remember`)
+- Personal memory (`/api/remember`)
 - User data export
 - Structured app logging (`app_log`, `app_log_settings`)
 - Durable agent runs (`agent_runs`, `agent_events`) with retry and event replay
-- Chat dialog: calls `POST /v1/messages` on the neuxus API
+- Chat dialog: calls `POST /api/v1/messages` on the neuxus API
   (`NEUXUS_API_URL`, `NEUXUS_SERVICE_TOKEN`) and runs chat-owned tools such as
   `fetch_url` and durable `question`; tool credentials and budgets are
   configured in the admin UI
@@ -29,16 +29,16 @@ belong to `apps/core/core-api`.
 | Postgres (`neuxus-chat`) | Users, memories, sessions, messages, runs, questions, settings, logs |
 | Prisma                   | Schema and migrations                                                |
 | User API keys            | `Authorization: Bearer <api-key>`                                    |
-| `apps/chat/chat-web`          | Chat SPA (`@neuxus/chat-web`)                                        |
+| `apps/chat/chat-web`     | Chat SPA (`@neuxus/chat-web`)                                        |
 
 The chat database is separate from the neuxus database. Do not import code from
 `apps/core/core-api`; call it over HTTP.
 
 ## Query and agent loop
 
-`POST /query` and `POST /query/stream` use `prepareAsk()` to load the session
+`POST /api/query` and `POST /api/query/stream` use `prepareAsk()` to load the session
 history and personal memory, then `runAgent()` to drive the model/tool loop.
-Each model call goes to neuxus `POST /v1/messages` with the current transcript
+Each model call goes to neuxus `POST /api/v1/messages` with the current transcript
 and the available tool definitions.
 
 `runAgent()` follows the standard tool loop:
@@ -75,11 +75,11 @@ Current summary:
 - `fetch_url` uses DeepSeek's Fetch API; configure its key in the admin agent
   settings.
 - `question` asks the user and pauses the durable run until answered.
-- `/query` runs the same tool loop without a stream.
-- `/query/stream` emits `start`, `delta`, `tool_call`, `tool_result`, `done`,
+- `/api/query` runs the same tool loop without a stream.
+- `/api/query/stream` emits `start`, `delta`, `tool_call`, `tool_result`, `done`,
   and `error`; it does not expose durable `question`.
-- `/query/async` queues a durable run; its event log can be replayed from
-  `/query/runs/:runId/events`.
+- `/api/query/async` queues a durable run; its event log can be replayed from
+  `/api/query/runs/:runId/events`.
 - Partial core retrieval warnings are forwarded to the chat UI.
 - The chat UI uses durable runs and supports pausing on `question`, answering,
   then resuming.
@@ -105,7 +105,7 @@ Set:
 ```dotenv
 DATABASE_URL=postgresql://postgres:YOUR_PASSWORD@localhost:5432/neuxus-chat
 PORT=3010
-NEUXUS_API_URL=http://localhost:3008
+NEUXUS_API_URL=http://localhost:3008/api
 NEUXUS_SERVICE_TOKEN=<same value as apps/core/core-api/.env>
 ```
 
@@ -143,9 +143,9 @@ bun run dev
 
 From the monorepo root, use `bun run dev:chat-api`.
 
-- API: http://localhost:3010
-- OpenAPI docs: http://localhost:3010/openapi
-- OpenAPI spec: http://localhost:3010/openapi/json
+- API: http://localhost:3010/api
+- OpenAPI docs: http://localhost:3010/api/openapi
+- OpenAPI spec: http://localhost:3010/api/openapi/json
 
 ## Seed users
 
@@ -168,46 +168,46 @@ The chat app has its own structured log system, mirroring `apps/core/core-api`:
 - The supported sink configurations are `["postgres"]` or
   `["console", "postgres"]`; `postgres` is mandatory and writes rows into
   `app_log`. The default is `["console", "postgres"]`.
-- `GET /users/:id/logs` pages a user's own `app_log` rows.
+- `GET /api/users/:id/logs` pages a user's own `app_log` rows.
 - Log settings and purge are admin-only:
-  `GET/PUT /log/settings`, `POST /log/settings/reset`, `POST /log/purge`.
+  `GET/PUT /api/log/settings`, `POST /api/log/settings/reset`, `POST /api/log/purge`.
 
 The schema contains these tables; run the migration you create for them before
 starting the app.
 
 ## API
 
-| Method   | Path                                              | Auth                 | Purpose                          |
-| -------- | ------------------------------------------------- | -------------------- | -------------------------------- |
-| `GET`    | `/health`                                         | none                 | Liveness                         |
-| `GET`    | `/users`                                          | none                 | List users (sign-in screen)      |
-| `POST`   | `/users`                                          | first user or Bearer | Create a user                    |
-| `GET`    | `/users/:id`                                      | none                 | Get a user                       |
-| `PATCH`  | `/users/:id`                                      | Bearer               | Rotate/set the API key           |
-| `DELETE` | `/users/:id`                                      | Bearer               | Delete a user (cascades)         |
-| `GET`    | `/users/:id/data`                                 | Bearer               | Memories, sessions, messages     |
-| `GET`    | `/users/:id/logs`                                 | Bearer               | Paged user logs from `app_log`   |
-| `DELETE` | `/users/:id/memories/:memoryId`                   | Bearer               | Delete a memory                  |
-| `GET`    | `/sessions`                                       | Bearer               | List the current user's sessions |
-| `POST`   | `/sessions`                                       | Bearer               | Create a session                 |
-| `GET`    | `/sessions/:sessionId/messages`                   | Bearer               | List messages in a session       |
-| `PATCH`  | `/sessions/:sessionId`                            | Bearer               | Rename or clear a title          |
-| `DELETE` | `/sessions/:sessionId`                            | Bearer               | Delete a session                 |
-| `GET`    | `/knowledge-bases`                                | Bearer               | Knowledge bases from neuxus      |
-| `GET`    | `/agent-settings`                                 | Bearer (admin)       | Read agent settings              |
-| `PUT`    | `/agent-settings`                                 | Bearer (admin)       | Update agent settings            |
-| `POST`   | `/remember`                                       | Bearer               | Store a personal memory          |
-| `POST`   | `/query`                                          | Bearer               | Ask via neuxus `/v1/messages`    |
-| `POST`   | `/query/stream`                                   | Bearer               | Same, streamed as SSE events     |
-| `POST`   | `/query/async`                                    | Bearer               | Create a durable agent run       |
-| `GET`    | `/query/runs/:runId`                              | Bearer               | Read durable run status          |
-| `GET`    | `/query/runs/:runId/events`                       | Bearer               | Replay/follow run SSE events     |
-| `POST`   | `/query/runs/:runId/questions/:questionId/answer` | Bearer               | Answer a pending question        |
-| `POST`   | `/query/runs/:runId/cancel`                       | Bearer               | Cancel a durable run             |
-| `GET`    | `/log/settings`                                   | Bearer (admin)       | Read log sink settings           |
-| `PUT`    | `/log/settings`                                   | Bearer (admin)       | Update log sink settings         |
-| `POST`   | `/log/settings/reset`                             | Bearer (admin)       | Reset log settings               |
-| `POST`   | `/log/purge`                                      | Bearer (admin)       | Delete all `app_log` rows        |
+| Method   | Path                                                  | Auth                 | Purpose                           |
+| -------- | ----------------------------------------------------- | -------------------- | --------------------------------- |
+| `GET`    | `/api/health`                                         | none                 | Liveness                          |
+| `GET`    | `/api/users`                                          | none                 | List users (sign-in screen)       |
+| `POST`   | `/api/users`                                          | first user or Bearer | Create a user                     |
+| `GET`    | `/api/users/:id`                                      | none                 | Get a user                        |
+| `PATCH`  | `/api/users/:id`                                      | Bearer               | Rotate/set the API key            |
+| `DELETE` | `/api/users/:id`                                      | Bearer               | Delete a user (cascades)          |
+| `GET`    | `/api/users/:id/data`                                 | Bearer               | Memories, sessions, messages      |
+| `GET`    | `/api/users/:id/logs`                                 | Bearer               | Paged user logs from `app_log`    |
+| `DELETE` | `/api/users/:id/memories/:memoryId`                   | Bearer               | Delete a memory                   |
+| `GET`    | `/api/sessions`                                       | Bearer               | List the current user's sessions  |
+| `POST`   | `/api/sessions`                                       | Bearer               | Create a session                  |
+| `GET`    | `/api/sessions/:sessionId/messages`                   | Bearer               | List messages in a session        |
+| `PATCH`  | `/api/sessions/:sessionId`                            | Bearer               | Rename or clear a title           |
+| `DELETE` | `/api/sessions/:sessionId`                            | Bearer               | Delete a session                  |
+| `GET`    | `/api/knowledge-bases`                                | Bearer               | Knowledge bases from neuxus       |
+| `GET`    | `/api/agent-settings`                                 | Bearer (admin)       | Read agent settings               |
+| `PUT`    | `/api/agent-settings`                                 | Bearer (admin)       | Update agent settings             |
+| `POST`   | `/api/remember`                                       | Bearer               | Store a personal memory           |
+| `POST`   | `/api/query`                                          | Bearer               | Ask via neuxus `/api/v1/messages` |
+| `POST`   | `/api/query/stream`                                   | Bearer               | Same, streamed as SSE events      |
+| `POST`   | `/api/query/async`                                    | Bearer               | Create a durable agent run        |
+| `GET`    | `/api/query/runs/:runId`                              | Bearer               | Read durable run status           |
+| `GET`    | `/api/query/runs/:runId/events`                       | Bearer               | Replay/follow run SSE events      |
+| `POST`   | `/api/query/runs/:runId/questions/:questionId/answer` | Bearer               | Answer a pending question         |
+| `POST`   | `/api/query/runs/:runId/cancel`                       | Bearer               | Cancel a durable run              |
+| `GET`    | `/api/log/settings`                                   | Bearer (admin)       | Read log sink settings            |
+| `PUT`    | `/api/log/settings`                                   | Bearer (admin)       | Update log sink settings          |
+| `POST`   | `/api/log/settings/reset`                             | Bearer (admin)       | Reset log settings                |
+| `POST`   | `/api/log/purge`                                      | Bearer (admin)       | Delete all `app_log` rows         |
 
 The service token is for calling `apps/core/core-api`, not for authenticating chat users.
 Chat users authenticate with their own API keys.

@@ -1,3 +1,6 @@
+/** Public route prefix owned by core-api. Caddy forwards it unchanged. */
+export const API_PREFIX = "/api";
+
 /** Single Postgres database for this app (`neuxus`). */
 export function databaseUrl(): string {
   return process.env.DATABASE_URL?.trim() || "";

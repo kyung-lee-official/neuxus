@@ -6,14 +6,14 @@ Vite + React SPA for the neuxus core UI. It is the only frontend that talks to
 
 ## Stack
 
-| Piece                     | Role                                                 |
-| ------------------------- | ---------------------------------------------------- |
-| Vite + React 19           | Dev server on `PORT` (default `3009`), `dist/` build |
-| react-router-dom          | `BrowserRouter` routes in `src/router.tsx`           |
-| shadcn/ui + Radix         | `src/components/ui/*`, icons from `lucide-react`     |
-| Tailwind CSS v4           | `src/index.css`, PostCSS via `@tailwindcss/postcss`  |
-| TanStack Query            | Server state in `src/neuxus/lib/api.ts` callers       |
-| Zustand `persist`         | Service token in `localStorage` (`neuxus-auth`)      |
+| Piece             | Role                                                 |
+| ----------------- | ---------------------------------------------------- |
+| Vite + React 19   | Dev server on `PORT` (default `3009`), `dist/` build |
+| react-router-dom  | `BrowserRouter` routes in `src/router.tsx`           |
+| shadcn/ui + Radix | `src/components/ui/*`, icons from `lucide-react`     |
+| Tailwind CSS v4   | `src/index.css`, PostCSS via `@tailwindcss/postcss`  |
+| TanStack Query    | Server state in `src/neuxus/lib/api.ts` callers      |
+| Zustand `persist` | Service token in `localStorage` (`neuxus-auth`)      |
 
 `bun --bun vite` runs Vite on Bun, so no Node.js install is needed.
 
@@ -23,13 +23,13 @@ The UI uses shadcn/ui's stock dark theme: `index.html` pins `<html class="dark">
 
 ## Routes
 
-| Path                                             | Page                  |
-| ------------------------------------------------ | --------------------- |
-| `/neuxus/server-settings`                        | `ServerSettingsPanel` |
-| `/neuxus/server-settings/providers`              | `ProviderListPanel`   |
-| `/neuxus/server-settings/providers/:providerId`  | `ProviderModelsPanel` |
-| `/neuxus/knowledge-base`                         | `KnowledgeBasePanel`  |
-| `/neuxus/retrieval`                              | `RetrievalPanel` (`?kb=` multi-select) |
+| Path                                            | Page                                   |
+| ----------------------------------------------- | -------------------------------------- |
+| `/neuxus/server-settings`                       | `ServerSettingsPanel`                  |
+| `/neuxus/server-settings/providers`             | `ProviderListPanel`                    |
+| `/neuxus/server-settings/providers/:providerId` | `ProviderModelsPanel`                  |
+| `/neuxus/knowledge-base`                        | `KnowledgeBasePanel`                   |
+| `/neuxus/retrieval`                             | `RetrievalPanel` (`?kb=` multi-select) |
 
 `/` and `/neuxus` redirect to `/neuxus/server-settings`. The old non-prefixed
 paths `/core/*`, `/server-settings/*`, and `/knowledge-base/*` redirect to their
@@ -45,7 +45,7 @@ Copy `.env.local.example` to `.env.local`:
 
 ```dotenv
 PORT=3009
-VITE_API_URL=http://localhost:3008
+VITE_API_URL=http://localhost:3008/api
 VITE_CHAT_WEB_URL=http://localhost:3011
 ```
 

@@ -10,7 +10,7 @@ import { modelProviders } from "./modules/model-providers/route.ts";
 import { models } from "./modules/models/route.ts";
 import { retrieve } from "./modules/retrieve/route.ts";
 import { serverSetting } from "./modules/server-setting/route.ts";
-import { serverPort } from "./shared/config.ts";
+import { API_PREFIX, serverPort } from "./shared/config.ts";
 import { apiTagList, bearerSecurityScheme } from "./shared/openapi.ts";
 import {
   ProtocolError,
@@ -26,7 +26,7 @@ if (usePostgres) {
   );
 }
 
-const app = new Elysia()
+const app = new Elysia({ prefix: API_PREFIX })
   .use(
     openapi({
       documentation: {
@@ -67,7 +67,8 @@ const app = new Elysia()
   .onError(({ code, error, request, set }) => {
     set.headers["X-Request-Id"] = requestIdFrom(request);
     const path = new URL(request.url).pathname;
-    const protocolPath = path === "/retrieve" || path.startsWith("/v1/");
+    const protocolPath =
+      path === `${API_PREFIX}/retrieve` || path.startsWith(`${API_PREFIX}/v1/`);
 
     if (error instanceof ProtocolError) {
       set.headers["X-Neuxus-Code"] = error.code;
@@ -137,25 +138,33 @@ if (usePostgres) {
 }
 
 console.log(`neuxus API listening on http://localhost:${app.server?.port}`);
-console.log(`OpenAPI docs: http://localhost:${app.server?.port}/openapi`);
-console.log(`OpenAPI spec: http://localhost:${app.server?.port}/openapi/json`);
+console.log(
+  `OpenAPI docs: http://localhost:${app.server?.port}${API_PREFIX}/openapi`,
+);
+console.log(
+  `OpenAPI spec: http://localhost:${app.server?.port}${API_PREFIX}/openapi/json`,
+);
 console.log("neuxus routes require NEUXUS_SERVICE_TOKEN.");
 console.log(
-  "Protocol: POST /v1/messages, POST /retrieve, GET /v1/models; GET /knowledge-bases",
-);
-console.log("Knowledge: GET /knowledge/pages, GET /knowledge/pages/*");
-console.log(
-  "Corpus: GET/PUT /knowledge/corpus/settings; POST /knowledge/corpus/clone, /knowledge/corpus/pull, /knowledge/corpus/chunkify, /knowledge/corpus/embed; GET /knowledge/corpus/events",
+  `Protocol: POST ${API_PREFIX}/v1/messages, POST ${API_PREFIX}/retrieve, GET ${API_PREFIX}/v1/models; GET ${API_PREFIX}/knowledge-bases`,
 );
 console.log(
-  "Retriever: GET/PUT /knowledge/retriever/settings; POST /knowledge/retriever/settings/reset",
+  `Knowledge: GET ${API_PREFIX}/knowledge-bases/:kbId/pages, GET ${API_PREFIX}/knowledge-bases/:kbId/pages/*`,
 );
 console.log(
-  "Model providers: GET /model-providers/providers, GET/PUT/DELETE /model-providers/providers/:providerId/connection, POST /model-providers/providers/:providerId/test/embed|chat|image",
+  `Corpus: GET/PUT ${API_PREFIX}/knowledge-bases/:kbId/corpus/settings; POST ${API_PREFIX}/knowledge-bases/:kbId/corpus/clone, /pull, /ingest, /chunkify, /caption; GET ${API_PREFIX}/knowledge-bases/:kbId/corpus/events`,
 );
-console.log("Log: GET/PUT /log/settings; POST /log/settings/reset, /log/purge");
 console.log(
-  "Server setting: GET/PUT /server-setting/task-model-map; POST /server-setting/nuke",
+  `Retriever: GET/PUT ${API_PREFIX}/retriever/settings; POST ${API_PREFIX}/retriever/settings/reset`,
+);
+console.log(
+  `Model providers: GET ${API_PREFIX}/model-providers/providers, GET/PUT/DELETE ${API_PREFIX}/model-providers/providers/:providerId/connection, POST ${API_PREFIX}/model-providers/providers/:providerId/test/embed|chat|image`,
+);
+console.log(
+  `Log: GET/PUT ${API_PREFIX}/log/settings; POST ${API_PREFIX}/log/settings/reset, ${API_PREFIX}/log/purge`,
+);
+console.log(
+  `Server setting: GET/PUT ${API_PREFIX}/server-setting/task-model-map; POST ${API_PREFIX}/server-setting/nuke`,
 );
 
 export type App = typeof app;

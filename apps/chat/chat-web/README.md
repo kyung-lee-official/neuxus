@@ -25,11 +25,11 @@ The UI uses shadcn/ui's stock dark theme: `index.html` pins `<html class="dark">
 
 | Path                | Page                        | Backend calls                         |
 | ------------------- | --------------------------- | ------------------------------------- |
-| `/`                 | `ChatPanel`                 | `POST /query/*`, sessions, KBs, health |
-| `/auth`             | `AuthPanel`                 | `GET/POST /users`, key rotation       |
-| `/settings`         | `GlobalSettingsPanel`       | admin `GET/PUT /agent-settings`       |
-| `/settings/logs`    | `MyLogsPanel`               | `GET /users/:id/logs`                 |
-| `/settings/:userId` | `SettingsPanel`             | `GET /users/:id/data`, `/remember`    |
+| `/`                 | `ChatPanel`                 | `POST /api/query/*`, sessions, KBs, health |
+| `/auth`             | `AuthPanel`                 | `GET/POST /api/users`, key rotation  |
+| `/settings`         | `GlobalSettingsPanel`       | admin `GET/PUT /api/agent-settings`  |
+| `/settings/logs`    | `MyLogsPanel`               | `GET /api/users/:id/logs`            |
+| `/settings/:userId` | `SettingsPanel`             | `GET /api/users/:id/data`, `/api/remember` |
 
 `*` redirects to `/`. The SPA is a pure client bundle: any static host must
 serve `index.html` for unknown paths (Vite dev/preview already do).
@@ -39,7 +39,7 @@ serve `index.html` for unknown paths (Vite dev/preview already do).
 Copy `.env.example` to `.env.local`:
 
 ```dotenv
-VITE_CHAT_API_URL=http://localhost:3010
+VITE_CHAT_API_URL=http://localhost:3010/api
 ```
 
 - `VITE_CHAT_API_URL` — base URL of `apps/chat/chat-api`. CORS is open there

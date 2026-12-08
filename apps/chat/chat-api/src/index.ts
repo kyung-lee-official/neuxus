@@ -12,7 +12,7 @@ import { logRoutes } from "./modules/log/route.ts";
 import { chatSessions } from "./modules/personal-data/chat-sessions/route.ts";
 import { query } from "./modules/query/route.ts";
 import { users } from "./modules/users/route.ts";
-import { serverPort } from "./shared/config.ts";
+import { API_PREFIX, serverPort } from "./shared/config.ts";
 import { apiTagList, bearerSecurityScheme } from "./shared/openapi.ts";
 
 const logSettings = await LogSettings.load();
@@ -31,7 +31,7 @@ if (usePostgres) {
   );
 }
 
-const app = new Elysia()
+const app = new Elysia({ prefix: API_PREFIX })
   .use(
     openapi({
       documentation: {
@@ -97,20 +97,32 @@ if (usePostgres) {
 console.log(
   `neuxus chat API listening on http://localhost:${app.server?.port}`,
 );
-console.log(`OpenAPI docs: http://localhost:${app.server?.port}/openapi`);
-console.log(`OpenAPI spec: http://localhost:${app.server?.port}/openapi/json`);
 console.log(
-  "Users: GET/POST /users, GET/PATCH/DELETE /users/:id, GET /users/:id/data, GET /users/:id/logs, DELETE /users/:id/memories/:memoryId",
+  `OpenAPI docs: http://localhost:${app.server?.port}${API_PREFIX}/openapi`,
 );
-console.log("Sessions: GET/POST /sessions, PATCH/DELETE /sessions/:id");
-console.log("Knowledge bases: GET /knowledge-bases (proxied from neuxus)");
-console.log("Memory: POST /remember");
-console.log("Query: POST /query (JSON), POST /query/stream (SSE)");
 console.log(
-  "Durable runs: POST /query/async; GET /query/runs/:id, /query/runs/:id/events; POST /query/runs/:id/questions/:questionId/answer, /query/runs/:id/cancel",
+  `OpenAPI spec: http://localhost:${app.server?.port}${API_PREFIX}/openapi/json`,
 );
-console.log("Agent settings: GET/PUT /agent-settings (admin)");
-console.log("Log: GET/PUT /log/settings; POST /log/settings/reset, /log/purge");
+console.log(
+  `Users: GET/POST ${API_PREFIX}/users, GET/PATCH/DELETE ${API_PREFIX}/users/:id, GET ${API_PREFIX}/users/:id/data, GET ${API_PREFIX}/users/:id/logs, DELETE ${API_PREFIX}/users/:id/memories/:memoryId`,
+);
+console.log(
+  `Sessions: GET/POST ${API_PREFIX}/sessions, PATCH/DELETE ${API_PREFIX}/sessions/:id`,
+);
+console.log(
+  `Knowledge bases: GET ${API_PREFIX}/knowledge-bases (proxied from neuxus)`,
+);
+console.log(`Memory: POST ${API_PREFIX}/remember`);
+console.log(
+  `Query: POST ${API_PREFIX}/query (JSON), POST ${API_PREFIX}/query/stream (SSE)`,
+);
+console.log(
+  `Durable runs: POST ${API_PREFIX}/query/async; GET ${API_PREFIX}/query/runs/:id, ${API_PREFIX}/query/runs/:id/events; POST ${API_PREFIX}/query/runs/:id/questions/:questionId/answer, ${API_PREFIX}/query/runs/:id/cancel`,
+);
+console.log(`Agent settings: GET/PUT ${API_PREFIX}/agent-settings (admin)`);
+console.log(
+  `Log: GET/PUT ${API_PREFIX}/log/settings; POST ${API_PREFIX}/log/settings/reset, ${API_PREFIX}/log/purge`,
+);
 
 export type App = typeof app;
 export default app;

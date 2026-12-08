@@ -20,7 +20,7 @@ neuxus does not store sessions, messages, memory, or user accounts. The client o
 Send a normal HTTP `POST` to neuxus. Any HTTP client works; an Anthropic SDK pointed at neuxus also works because the body is the Anthropic Messages API.
 
 ```bash
-curl https://neuxus.example/v1/messages \
+curl https://neuxus.example/api/v1/messages \
   -H "x-api-key: $NEUXUS_TOKEN" \
   -H "anthropic-version: 2023-06-01" \
   -H "content-type: application/json" \
@@ -39,7 +39,9 @@ The `model` field is ignored and may be omitted. neuxus selects the `text-synthe
 
 ## HTTP
 
-- Base URL: `https://<neuxus-host>`
+- Base URL: `https://<neuxus-host>/api`
+- Paths below are relative to that base; core-api owns the `/api` prefix and
+  Caddy forwards it unchanged.
 - Request content type: `application/json; charset=utf-8`
 - Streaming: `text/event-stream` (Anthropic SSE events)
 - `GET /health` does not require a token.

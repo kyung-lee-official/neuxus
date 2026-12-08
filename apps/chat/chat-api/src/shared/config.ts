@@ -1,3 +1,6 @@
+/** Public route prefix owned by chat-api. Caddy forwards it unchanged. */
+export const API_PREFIX = "/api";
+
 export function serverPort(): number {
   const raw = process.env.PORT ?? "3010";
   const port = Number.parseInt(raw, 10);
@@ -22,7 +25,7 @@ export function requireDatabaseUrl(): string {
 /** Base URL of the stateless neuxus API. */
 export function neuxusApiUrl(): string {
   return (
-    process.env.NEUXUS_API_URL?.trim() || "http://localhost:3008"
+    process.env.NEUXUS_API_URL?.trim() || "http://localhost:3008/api"
   ).replace(/\/$/, "");
 }
 
