@@ -106,7 +106,7 @@ Set:
 DATABASE_URL=postgresql://postgres:YOUR_PASSWORD@localhost:5432/neuxus-chat
 PORT=3010
 NEUXUS_API_URL=http://localhost:3008/api
-NEUXUS_SERVICE_TOKEN=<same value as apps/core/core-api/.env>
+NEUXUS_SERVICE_TOKEN=<token created in the core admin UI → Service tokens>
 ```
 
 Agent settings (DeepSeek API key, tool iterations, stream timeout, run attempts)

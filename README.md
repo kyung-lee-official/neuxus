@@ -32,6 +32,10 @@ neuxus/
 Both APIs own the `/api` prefix (`core-api` and `chat-api`); local and
 production Caddy forward it unchanged.
 
+Client apps authenticate to the core business API with a per-app service token
+created in the admin UI at `/neuxus/service-tokens`. There is no env-level
+service token.
+
 The chat dialog is being refactored; `/api/query` currently returns `501`. See
 [apps/chat/chat-api/README.md](apps/chat/chat-api/README.md).
 
