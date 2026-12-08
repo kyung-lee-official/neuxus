@@ -240,3 +240,34 @@ model AppLogSettings {
 
     @@map("app_log_settings")
 }
+
+/// Admin allowlist for the core admin UI (`/api/admin/*`). `accountUserId` is
+/// the account-api user id (OIDC `sub`). The CLI replaces the whole table.
+model AppAdmin {
+    accountUserId String   @id @map("account_user_id")
+    createdAt     DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+    @@map("app_admins")
+}
+
+/// Server-side admin session. Tokens are encrypted at rest. `userId` is the
+/// account-api user id (OIDC `sub`). Admin authorization is a separate
+/// `app_admins` lookup, so non-admin sessions may exist.
+model BffSession {
+    id                   String    @id @default(cuid())
+    userId               String    @map("user_id")
+    csrfToken            String    @map("csrf_token")
+    accessToken          String    @map("access_token")
+    refreshToken         String?   @map("refresh_token")
+    idToken              String?   @map("id_token")
+    accessTokenExpiresAt DateTime  @map("access_token_expires_at") @db.Timestamptz(6)
+    expiresAt            DateTime  @map("expires_at") @db.Timestamptz(6)
+    ipAddress            String?   @map("ip_address")
+    userAgent            String?   @map("user_agent")
+    createdAt            DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+    updatedAt            DateTime  @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+    @@index([userId])
+    @@index([expiresAt])
+    @@map("app_bff_sessions")
+}
