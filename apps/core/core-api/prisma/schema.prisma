@@ -250,6 +250,18 @@ model AppAdmin {
     @@map("app_admins")
 }
 
+/// Per-client-app tokens for core-api business routes. Tokens are stored in
+/// plaintext so an admin can reveal them in the core UI. One token per app name.
+model AppServiceToken {
+    id        String   @id @default(cuid())
+    name      String   @unique
+    token     String   @unique
+    createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+    updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+    @@map("app_service_tokens")
+}
+
 /// Server-side admin session. Tokens are encrypted at rest. `userId` is the
 /// account-api user id (OIDC `sub`). Admin authorization is a separate
 /// `app_admins` lookup, so non-admin sessions may exist.
