@@ -52,3 +52,52 @@ services:
       start_period: 10s
       retries: 5
     networks: [default]
+
+  ollama:
+    image: ${OLLAMA_IMAGE:-ollama/ollama:latest}
+    restart: unless-stopped
+    environment:
+      OLLAMA_HOST: "0.0.0.0:11434"
+      OLLAMA_KEEP_ALIVE: "30m"
+      OLLAMA_MAX_LOADED_MODELS: "1"
+      OLLAMA_NUM_PARALLEL: "1"
+    volumes:
+      - ollama-data:/root/.ollama
+    healthcheck:
+      test:
+        - CMD-SHELL
+        - "OLLAMA_HOST=127.0.0.1:11434 ollama list >/dev/null 2>&1"
+      interval: 30s
+      timeout: 5s
+      start_period: 60s
+      retries: 5
+    mem_limit: 4g
+    cpus: 2
+    networks: [default]
+
+  ollama-pull:
+    image: ${OLLAMA_IMAGE:-ollama/ollama:latest}
+    profiles: ["tools"]
+    depends_on:
+      ollama:
+        condition: service_healthy
+    environment:
+      OLLAMA_HOST: "ollama:11434"
+    volumes:
+      - /etc/neuxus/ollama-models.conf:/models.conf:ro
+    entrypoint:
+      - /bin/sh
+      - -c
+      - |
+        set -eu
+        while IFS= read -r model; do
+          [ -n "$$model" ] || continue
+          case "$$model" in \#*) continue;; esac
+          echo "Pulling $$model"
+          ollama pull "$$model"
+        done < /models.conf
+    restart: "no"
+    networks: [default]
+
+volumes:
+  ollama-data:

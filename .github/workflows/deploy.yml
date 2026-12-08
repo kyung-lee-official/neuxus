@@ -110,6 +110,7 @@ jobs:
       core_web: ${{ steps.images.outputs.core_web }}
       compose: ${{ steps.files.outputs.compose }}
       caddy: ${{ steps.files.outputs.caddy }}
+      ollama_models: ${{ steps.files.outputs.ollama_models }}
     env:
       IMAGE_REGISTRY: ${{ vars.IMAGE_REGISTRY || 'ghcr.io' }}
       IMAGE_PREFIX: ${{ vars.IMAGE_PREFIX }}
@@ -179,6 +180,7 @@ jobs:
               deploy/caddy/Caddyfile.tmpl > /tmp/Caddyfile.rendered
           echo "compose=$(base64 -w0 deploy/compose.yaml)" >> "$GITHUB_OUTPUT"
           echo "caddy=$(base64 -w0 /tmp/Caddyfile.rendered)" >> "$GITHUB_OUTPUT"
+          echo "ollama_models=$(base64 -w0 deploy/ollama-models.conf)" >> "$GITHUB_OUTPUT"
 
   deploy:
     needs: [changes, build]
@@ -200,6 +202,8 @@ jobs:
       NEUXUS_CLIENT_SECRET: ${{ secrets.NEUXUS_CLIENT_SECRET }}
       NEUXUS_SESSION_SECRET: ${{ secrets.NEUXUS_SESSION_SECRET }}
       REGISTRY_PULL_PASSWORD: ${{ secrets.REGISTRY_PULL_PASSWORD }}
+      OLLAMA_IMAGE: ${{ vars.OLLAMA_IMAGE || 'ollama/ollama:latest' }}
+      OLLAMA_MODELS_B64: ${{ needs.build.outputs.ollama_models }}
       CORE_API_IMAGE: ${{ needs.build.outputs.core_api }}
       CORE_WEB_IMAGE: ${{ needs.build.outputs.core_web }}
     steps:
@@ -208,6 +212,7 @@ jobs:
         env:
           COMPOSE_B64: ${{ needs.build.outputs.compose }}
           CADDY_B64: ${{ needs.build.outputs.caddy }}
+          OLLAMA_MODELS_B64: ${{ needs.build.outputs.ollama_models }}
           FULL_DEPLOY: ${{ needs.changes.outputs.full }}
           CHANGED_CORE_API: ${{ needs.changes.outputs.core_api }}
           CHANGED_CORE_WEB: ${{ needs.changes.outputs.core_web }}
@@ -218,7 +223,7 @@ jobs:
           password: ${{ secrets.DEPLOY_PASSWORD }}
           port: ${{ vars.DEPLOY_PORT }}
           command_timeout: 30m
-          envs: CORE_API_IMAGE,CORE_WEB_IMAGE,IMAGE_REGISTRY,IMAGE_REGISTRY_USERNAME,REGISTRY_PULL_PASSWORD,NEUXUS_DOMAIN,ACCOUNT_ISSUER,NEUXUS_URL,NEUXUS_CLIENT_ID,NEUXUS_ADMIN_USER_IDS,DATABASE_URL,DATABASE_URL_UNPOOLED,ACCOUNT_INTERNAL_SECRET,NEUXUS_CLIENT_SECRET,NEUXUS_SESSION_SECRET,COMPOSE_B64,CADDY_B64,FULL_DEPLOY,CHANGED_CORE_API,CHANGED_CORE_WEB,MIGRATE
+          envs: CORE_API_IMAGE,CORE_WEB_IMAGE,IMAGE_REGISTRY,IMAGE_REGISTRY_USERNAME,REGISTRY_PULL_PASSWORD,NEUXUS_DOMAIN,ACCOUNT_ISSUER,NEUXUS_URL,NEUXUS_CLIENT_ID,NEUXUS_ADMIN_USER_IDS,DATABASE_URL,DATABASE_URL_UNPOOLED,ACCOUNT_INTERNAL_SECRET,NEUXUS_CLIENT_SECRET,NEUXUS_SESSION_SECRET,COMPOSE_B64,CADDY_B64,OLLAMA_MODELS_B64,OLLAMA_IMAGE,FULL_DEPLOY,CHANGED_CORE_API,CHANGED_CORE_WEB,MIGRATE
           script: |
             set -eu
             set +x
@@ -230,6 +235,7 @@ jobs:
 
             require_value "$COMPOSE_B64" "COMPOSE_B64"
             require_value "$CADDY_B64" "CADDY_B64"
+            require_value "$OLLAMA_MODELS_B64" "OLLAMA_MODELS_B64"
             require_value "$DATABASE_URL" "DATABASE_URL"
             require_value "$DATABASE_URL_UNPOOLED" "DATABASE_URL_UNPOOLED"
             require_value "$ACCOUNT_ISSUER" "ACCOUNT_ISSUER"
@@ -256,6 +262,8 @@ jobs:
 
             printf '%s' "$COMPOSE_B64" | base64 -d | sudo -n tee /etc/neuxus/compose.yaml >/dev/null
             sudo -n chmod 600 /etc/neuxus/compose.yaml
+            printf '%s' "$OLLAMA_MODELS_B64" | base64 -d | sudo -n tee /etc/neuxus/ollama-models.conf >/dev/null
+            sudo -n chmod 644 /etc/neuxus/ollama-models.conf
 
             write_env /etc/neuxus/env <<NEUXUS_ENV
             DATABASE_URL=$DATABASE_URL
@@ -275,6 +283,7 @@ jobs:
               sudo -n env \
                 CORE_API_IMAGE="$CORE_API_IMAGE" \
                 CORE_WEB_IMAGE="$CORE_WEB_IMAGE" \
+                OLLAMA_IMAGE="$OLLAMA_IMAGE" \
                 docker compose -f /etc/neuxus/compose.yaml "$@"
             }
 
@@ -297,7 +306,7 @@ jobs:
             require_value "$CORE_API_IMAGE" "CORE_API_IMAGE"
             require_value "$CORE_WEB_IMAGE" "CORE_WEB_IMAGE"
 
-            compose pull core-api core-web
+            compose pull core-api core-web ollama
 
             if [ "$MIGRATE" = "true" ]; then
               compose run --rm -e DATABASE_URL="$DATABASE_URL_UNPOOLED" \
@@ -311,6 +320,10 @@ jobs:
               [ "$CHANGED_CORE_API" = "true" ] && services="$services core-api"
               [ "$CHANGED_CORE_WEB" = "true" ] && services="$services core-web"
               [ -n "$services" ] && compose up -d --no-deps --force-recreate $services
+            fi
+
+            if [ "$FULL_DEPLOY" = "true" ]; then
+              compose --profile tools run --rm ollama-pull
             fi
 
             sudo -n docker run --rm --network host \
