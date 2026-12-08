@@ -9,6 +9,46 @@ export type AdminSession = {
   expiresAt: string;
 };
 
+export type ServiceToken = {
+  id: string;
+  name: string;
+  token: string;
+  createdAt: string;
+  updatedAt: string;
+};
+
+export async function listServiceTokens(): Promise<ServiceToken[]> {
+  const data = await apiFetch<{ serviceTokens: ServiceToken[] }>(
+    "/admin/service-tokens",
+  );
+  return data.serviceTokens ?? [];
+}
+
+export async function createServiceToken(input: {
+  name: string;
+}): Promise<ServiceToken> {
+  return apiFetch<ServiceToken>("/admin/service-tokens", {
+    method: "POST",
+    body: JSON.stringify({ name: input.name }),
+  });
+}
+
+export async function rotateServiceToken(id: string): Promise<ServiceToken> {
+  return apiFetch<ServiceToken>(
+    `/admin/service-tokens/${encodeURIComponent(id)}/rotate`,
+    { method: "POST" },
+  );
+}
+
+export async function deleteServiceToken(
+  id: string,
+): Promise<{ deleted: boolean; id: string }> {
+  return apiFetch<{ deleted: boolean; id: string }>(
+    `/admin/service-tokens/${encodeURIComponent(id)}`,
+    { method: "DELETE" },
+  );
+}
+
 export async function getAdminSession(): Promise<AdminSession> {
   return apiFetch<AdminSession>("/admin/session");
 }
@@ -18,6 +58,7 @@ export async function logoutAdmin(): Promise<void> {
 }
 
 export const UserQueryKey = {
+  ServiceTokens: ["service-tokens"] as const,
   ModelConfig: ["model-providers"] as const,
   TaskModelMap: ["server-setting", "task-model-map"] as const,
   KnowledgeBases: ["knowledge-bases"] as const,

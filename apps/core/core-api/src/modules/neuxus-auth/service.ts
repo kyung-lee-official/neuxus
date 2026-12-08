@@ -1,15 +1,10 @@
-import { timingSafeEqual } from "node:crypto";
 import { ProtocolError } from "../../shared/protocol.ts";
+import { ServiceTokens } from "../service-tokens/service.ts";
 
 export abstract class NeuxusAuth {
-  static expectedToken(): string {
-    return process.env.NEUXUS_SERVICE_TOKEN?.trim() ?? "";
-  }
-
-  static isValid(headers: Record<string, string | undefined>): boolean {
-    const expected = NeuxusAuth.expectedToken();
-    if (!expected) return false;
-
+  static async isValid(
+    headers: Record<string, string | undefined>,
+  ): Promise<boolean> {
     const header = headers.authorization ?? headers.Authorization ?? "";
     const bearer = header.match(/^Bearer\s+(.+)$/i)?.[1]?.trim();
     const apiKey =
@@ -17,10 +12,7 @@ export abstract class NeuxusAuth {
     const presented = bearer || apiKey;
     if (!presented) return false;
 
-    const expectedBytes = Buffer.from(expected);
-    const presentedBytes = Buffer.from(presented);
-    if (expectedBytes.length !== presentedBytes.length) return false;
-    return timingSafeEqual(expectedBytes, presentedBytes);
+    return ServiceTokens.isValid(presented);
   }
 
   static unauthorized(): never {
@@ -28,7 +20,7 @@ export abstract class NeuxusAuth {
       401,
       "authentication_error",
       "invalid_token",
-      "Unauthorized. Use the neuxus service token.",
+      "Unauthorized. Use a neuxus service token issued by the admin UI.",
     );
   }
 }

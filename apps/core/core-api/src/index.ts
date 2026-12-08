@@ -13,6 +13,7 @@ import { models } from "./modules/models/route.ts";
 import { adminRetrieve } from "./modules/retrieve/admin-route.ts";
 import { retrieve } from "./modules/retrieve/route.ts";
 import { serverSetting } from "./modules/server-setting/route.ts";
+import { serviceTokens } from "./modules/service-tokens/route.ts";
 import { API_PREFIX, serverPort } from "./shared/config.ts";
 import { apiTagList, bearerSecurityScheme } from "./shared/openapi.ts";
 import {
@@ -35,7 +36,8 @@ const admin = new Elysia({ prefix: "/admin" })
   .use(knowledge)
   .use(modelProviders)
   .use(logRoutes)
-  .use(serverSetting);
+  .use(serverSetting)
+  .use(serviceTokens);
 
 const app = new Elysia({ prefix: API_PREFIX })
   .use(
@@ -153,7 +155,9 @@ console.log(
 console.log(
   `OpenAPI spec: http://localhost:${app.server?.port}${API_PREFIX}/openapi/json`,
 );
-console.log("neuxus routes require NEUXUS_SERVICE_TOKEN.");
+console.log(
+  "neuxus business routes require a service token issued by the admin UI.",
+);
 console.log(
   `Business API: POST ${API_PREFIX}/v1/messages, POST ${API_PREFIX}/retrieve, GET ${API_PREFIX}/v1/models; GET ${API_PREFIX}/knowledge-bases`,
 );

@@ -17,6 +17,7 @@ export const API_TAGS = {
   log: "log",
   serverSettingTaskModelMap: "server-setting/task-model-map",
   serverSettingNuke: "server-setting/nuke",
+  serviceTokens: "service-tokens",
 };
 
 export type ApiTag = (typeof API_TAGS)[keyof typeof API_TAGS];
@@ -67,6 +68,10 @@ export const apiTagList: { name: string; description: string }[] = [
   {
     name: API_TAGS.serverSettingNuke,
     description: "Danger zone: hard-wipe app tables",
+  },
+  {
+    name: API_TAGS.serviceTokens,
+    description: "Client-app service tokens for the business API",
   },
 ];
 

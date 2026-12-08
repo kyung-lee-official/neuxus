@@ -7,6 +7,7 @@ import { chatWebUrl } from "@/shared/lib/env";
 import { NeuxusLayout } from "./pages/neuxus-layout";
 import { ProviderPage } from "./pages/provider-page";
 import { RetrievalPage } from "./pages/retrieval-page";
+import { ServiceTokensPage } from "./pages/service-tokens-page";
 
 /** Keeps old non-prefixed paths (`/core`, `/server-settings`, ...) working. */
 function PrefixRedirect({ to }: { to: string }) {
@@ -41,6 +42,7 @@ export function AppRoutes() {
         <Route path="knowledge-base" element={<KnowledgeBasePanel />} />
         <Route path="retrieval" element={<RetrievalPage />} />
         <Route path="server-settings" element={<ServerSettingsPanel />} />
+        <Route path="service-tokens" element={<ServiceTokensPage />} />
         <Route
           path="server-settings/providers"
           element={<ProviderListPanel />}

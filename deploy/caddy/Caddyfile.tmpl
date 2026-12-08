@@ -18,7 +18,7 @@
 #
 # Requirements:
 #   - core-api must own IAM/session auth. It is a public API now, and the browser
-#     must never hold NEUXUS_SERVICE_TOKEN.
+#     must never hold a client-app service token.
 #   - The core-web production build must use `VITE_API_URL=/api` (same origin).
 #   - EdgeOne must have a host rule for __NEUXUS_DOMAIN__ that uses
 #     seoul-origin.chuangbide.com as its origin (HTTPS/443, Host header = the

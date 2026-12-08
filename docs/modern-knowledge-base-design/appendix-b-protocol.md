@@ -75,7 +75,7 @@ Notes:
 
 ## Authentication
 
-Every endpoint except `GET /health` requires a **service token**:
+Every endpoint except `GET /health` requires a **service token issued by the core admin UI**:
 
 ```http
 x-api-key: <service-token>
