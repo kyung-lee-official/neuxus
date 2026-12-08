@@ -23,26 +23,55 @@ function authErrorFromUrl(): string | null {
   return AUTH_ERROR_MESSAGES[reason] ?? `Sign-in failed: ${reason}`;
 }
 
-export function NeuxusAuthPanel({ error }: { error?: string }) {
+export function NeuxusAuthPanel({
+  error,
+  notAdmin = false,
+  onSignOut,
+}: {
+  error?: string;
+  notAdmin?: boolean;
+  onSignOut?: () => void;
+}) {
   const loginUrl = `${apiBaseUrl()}/admin/login`;
   const message = error ?? authErrorFromUrl();
 
   return (
     <Card className="w-full max-w-md">
       <CardHeader>
-        <CardTitle className="text-2xl">NEUXUS admin sign in</CardTitle>
+        <CardTitle className="text-2xl">
+          {notAdmin ? "Not authorized" : "NEUXUS admin sign in"}
+        </CardTitle>
         <CardDescription>
-          Sign in with your account. Only accounts on the neuxus admin allowlist
-          can access this UI.
+          {notAdmin
+            ? "Your account is signed in, but it is not on the neuxus admin allowlist. Ask an existing admin to add your account, or sign out and use another account."
+            : "Sign in with your account. Only accounts on the neuxus admin allowlist can access this UI."}
         </CardDescription>
       </CardHeader>
       <CardContent>
         {message ? (
           <p className="mb-3 text-destructive text-sm">{message}</p>
         ) : null}
-        <Button asChild className="w-full">
-          <a href={loginUrl}>Sign in with account</a>
-        </Button>
+        {notAdmin ? (
+          <div className="flex flex-col gap-2">
+            {onSignOut ? (
+              <Button
+                type="button"
+                variant="outline"
+                className="w-full"
+                onClick={onSignOut}
+              >
+                Sign out
+              </Button>
+            ) : null}
+            <Button asChild className="w-full">
+              <a href={loginUrl}>Sign in with another account</a>
+            </Button>
+          </div>
+        ) : (
+          <Button asChild className="w-full">
+            <a href={loginUrl}>Sign in with account</a>
+          </Button>
+        )}
       </CardContent>
     </Card>
   );

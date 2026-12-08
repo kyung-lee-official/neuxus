@@ -59,15 +59,21 @@ export function NeuxusShell({ children }: { children: ReactNode }) {
 
   if (session.isError) {
     const error = session.error;
+    const unauthenticated = error instanceof ApiError && error.status === 401;
+    const notAdmin = error instanceof ApiError && error.status === 403;
     const message =
-      error instanceof ApiError && error.status === 403
+      unauthenticated || notAdmin
         ? undefined
         : error instanceof Error
           ? error.message
           : "Could not authenticate with neuxus.";
     return (
       <main className="flex min-h-dvh items-center justify-center px-5 py-10">
-        <NeuxusAuthPanel error={message} />
+        <NeuxusAuthPanel
+          error={message}
+          notAdmin={notAdmin}
+          onSignOut={notAdmin ? signOut : undefined}
+        />
       </main>
     );
   }

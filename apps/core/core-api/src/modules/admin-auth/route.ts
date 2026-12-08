@@ -154,22 +154,27 @@ export const adminAuthRoutes = new Elysia()
   .get("/session", async ({ cookie, set }) => {
     set.headers["cache-control"] = "no-store";
 
+    if (!adminAuthConfigured) {
+      set.status = 503;
+      return { error: "auth_not_configured" };
+    }
+
     const sessionId = readCookie(cookie, SESSION_COOKIE);
-    if (!adminAuthConfigured || !sessionId) {
-      set.status = 403;
-      return { error: "forbidden" };
+    if (!sessionId) {
+      set.status = 401;
+      return { error: "unauthenticated" };
     }
 
     const session = await resolveBffSession(sessionId).catch(() => null);
     if (!session) {
       clearCookie(cookie, SESSION_COOKIE);
-      set.status = 403;
-      return { error: "forbidden" };
+      set.status = 401;
+      return { error: "unauthenticated" };
     }
 
     if (!(await isAdmin(session.user.id))) {
       set.status = 403;
-      return { error: "forbidden" };
+      return { error: "not_admin", user: session.user };
     }
 
     return {
