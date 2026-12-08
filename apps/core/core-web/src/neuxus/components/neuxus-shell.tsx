@@ -1,19 +1,14 @@
-import { useQuery } from "@tanstack/react-query";
-import {
-  createContext,
-  type ReactNode,
-  useContext,
-  useEffect,
-  useState,
-} from "react";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { createContext, type ReactNode, useContext, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { Skeleton } from "@/components/ui/skeleton";
-import { ApiError, listKnowledgeBases } from "@/neuxus/lib/api";
-import { useNeuxusAuthStore } from "@/neuxus/lib/auth-store";
+import { ApiError, getAdminSession, logoutAdmin } from "@/neuxus/lib/api";
+import { useAdminSessionStore } from "@/neuxus/lib/auth-store";
 import { NeuxusAuthPanel } from "./neuxus-auth-panel";
 import { NeuxusNavPanel } from "./neuxus-nav-panel";
 
 type NeuxusAuthContextValue = {
+  /// Kept for API call-site compatibility; requests use the session cookie.
   token: string;
   signOut: () => void;
 };
@@ -34,53 +29,41 @@ export function useNeuxusToken(): string {
 
 export function NeuxusShell({ children }: { children: ReactNode }) {
   const navigate = useNavigate();
-  const token = useNeuxusAuthStore((s) => s.token);
-  const clear = useNeuxusAuthStore((s) => s.clear);
-  const [storeReady, setStoreReady] = useState(false);
+  const queryClient = useQueryClient();
+  const setSession = useAdminSessionStore((s) => s.setSession);
+  const clear = useAdminSessionStore((s) => s.clear);
 
-  useEffect(() => {
-    setStoreReady(useNeuxusAuthStore.persist.hasHydrated());
-    return useNeuxusAuthStore.persist.onFinishHydration(() => {
-      setStoreReady(true);
-    });
-  }, []);
-
-  // A knowledge-base read is the cheapest authenticated probe. An empty list
-  // is still a valid token.
-  const validation = useQuery({
-    queryKey: ["neuxus-session", token],
-    queryFn: () => listKnowledgeBases(token ?? ""),
-    enabled: storeReady && Boolean(token),
+  const session = useQuery({
+    queryKey: ["neuxus-admin-session"],
+    queryFn: getAdminSession,
     retry: false,
+    staleTime: 60_000,
   });
 
-  function signOut() {
+  useEffect(() => {
+    if (session.data) {
+      setSession(session.data.user, session.data.csrfToken);
+    }
+  }, [session.data, setSession]);
+
+  async function signOut() {
+    await logoutAdmin().catch(() => undefined);
     clear();
+    queryClient.clear();
     navigate("/neuxus", { replace: true });
   }
 
-  if (!storeReady) {
+  if (session.isLoading) {
     return <Skeleton className="m-5 h-24 w-[calc(100%-2.5rem)]" />;
   }
 
-  if (!token) {
-    return (
-      <main className="flex min-h-dvh items-center justify-center px-5 py-10">
-        <NeuxusAuthPanel />
-      </main>
-    );
-  }
-
-  if (validation.isLoading) {
-    return <Skeleton className="m-5 h-24 w-[calc(100%-2.5rem)]" />;
-  }
-
-  if (validation.isError) {
+  if (session.isError) {
+    const error = session.error;
     const message =
-      validation.error instanceof ApiError && validation.error.status === 401
-        ? "Invalid neuxus service token."
-        : validation.error instanceof Error
-          ? validation.error.message
+      error instanceof ApiError && error.status === 403
+        ? undefined
+        : error instanceof Error
+          ? error.message
           : "Could not authenticate with neuxus.";
     return (
       <main className="flex min-h-dvh items-center justify-center px-5 py-10">
@@ -90,7 +73,7 @@ export function NeuxusShell({ children }: { children: ReactNode }) {
   }
 
   return (
-    <NeuxusAuthContext.Provider value={{ token, signOut }}>
+    <NeuxusAuthContext.Provider value={{ token: "", signOut }}>
       <div className="flex h-dvh overflow-hidden">
         <NeuxusNavPanel onSignOut={signOut} />
         <div className="relative min-h-0 min-w-0 flex-1 overflow-y-auto px-5 pt-8 pb-16">

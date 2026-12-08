@@ -9,9 +9,11 @@ export class ApiError extends Error {
 }
 
 export type ApiInit = RequestInit & {
+  /** Retained for call-site compatibility; the admin UI uses cookies now. */
   apiKey?: string;
-  /** `x-api-key` is the neuxus protocol header; chat uses Bearer. */
+  /** Retained for call-site compatibility; the admin UI uses cookies now. */
   authHeader?: "bearer" | "x-api-key";
+  csrfToken?: string | null;
 };
 
 async function parseJson(res: Response): Promise<unknown> {
@@ -29,19 +31,10 @@ export async function requestJson<T>(
   path: string,
   init?: ApiInit,
 ): Promise<T> {
-  const {
-    apiKey,
-    authHeader = "bearer",
-    headers: initHeaders,
-    ...rest
-  } = init ?? {};
+  const { csrfToken, headers: initHeaders, ...rest } = init ?? {};
   const headers = new Headers(initHeaders);
-  if (apiKey) {
-    if (authHeader === "x-api-key") {
-      headers.set("x-api-key", apiKey);
-    } else {
-      headers.set("Authorization", `Bearer ${apiKey}`);
-    }
+  if (csrfToken) {
+    headers.set("x-csrf-token", csrfToken);
   }
   if (rest.body && !headers.has("Content-Type")) {
     if (rest.body instanceof FormData) {
@@ -52,6 +45,7 @@ export async function requestJson<T>(
   }
 
   const res = await fetch(`${baseUrl}${path}`, {
+    credentials: "include",
     ...rest,
     headers,
     cache: "no-store",

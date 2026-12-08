@@ -1,0 +1,59 @@
+name: neuxus
+
+# Production Compose for the neuxus core apps. The deploy workflow installs this
+# file and the rendered env files under /etc/neuxus. Chat apps are not deployed.
+
+x-app: &app
+  restart: unless-stopped
+
+services:
+  core-api:
+    <<: *app
+    image: ${CORE_API_IMAGE}
+    working_dir: /app/apps/core/core-api
+    command: ["bun", "run", "start"]
+    env_file:
+      - /etc/neuxus/env
+    environment:
+      HOST: "0.0.0.0"
+      PORT: "3008"
+    ports:
+      - "127.0.0.1:${CORE_API_HOST_PORT:-3008}:3008"
+    healthcheck:
+      test:
+        - CMD
+        - bun
+        - -e
+        - "fetch('http://127.0.0.1:3008/api/health').then((r) => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))"
+      interval: 15s
+      timeout: 5s
+      start_period: 20s
+      retries: 5
+    networks: [default]
+
+  core-web:
+    <<: *app
+    image: ${CORE_WEB_IMAGE}
+    working_dir: /app
+    command: ["bun", "run", "start"]
+    environment:
+      HOST: "0.0.0.0"
+      PORT: "3009"
+    ports:
+      - "127.0.0.1:${CORE_WEB_HOST_PORT:-3009}:3009"
+    healthcheck:
+      test:
+        - CMD
+        - bun
+        - -e
+        - "fetch('http://127.0.0.1:3009/').then((r) => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))"
+      interval: 15s
+      timeout: 5s
+      start_period: 10s
+      retries: 5
+    networks: [default]
+
+networks:
+  default:
+    external: true
+    name: ${NEUXUS_NETWORK:?NEUXUS_NETWORK is required}

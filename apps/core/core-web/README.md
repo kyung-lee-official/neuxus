@@ -2,7 +2,9 @@
 
 Vite + React SPA for the neuxus core UI. It is the only frontend that talks to
 [`apps/core/core-api`](../core-api); chat lives in the separate
-[`apps/chat/chat-web`](../../chat/chat-web) SPA.
+[`apps/chat/chat-web`](../../chat/chat-web) SPA. The core UI is admin-only: it
+signs in through `/api/admin/login` and every management call uses the
+`__Host-neuxus_session` cookie plus the CSRF token.
 
 ## Stack
 
@@ -13,7 +15,7 @@ Vite + React SPA for the neuxus core UI. It is the only frontend that talks to
 | shadcn/ui + Radix | `src/components/ui/*`, icons from `lucide-react`     |
 | Tailwind CSS v4   | `src/index.css`, PostCSS via `@tailwindcss/postcss`  |
 | TanStack Query    | Server state in `src/neuxus/lib/api.ts` callers      |
-| Zustand `persist` | Service token in `localStorage` (`neuxus-auth`)      |
+| Zustand           | Admin session user/CSRF in memory                    |
 
 `bun --bun vite` runs Vite on Bun, so no Node.js install is needed.
 

@@ -1,0 +1,370 @@
+name: Build and deploy
+
+# Deploys on every push to main, and can be run manually from the Actions tab.
+# A push rebuilds and redeploys only the affected image; a manual run deploys
+# everything. The admin allowlist is replaced after every deploy, and can be
+# updated independently from the "Sync admins" workflow.
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  packages: write
+
+concurrency:
+  group: deploy-neuxus-production
+  cancel-in-progress: false
+
+jobs:
+  changes:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    outputs:
+      core_api: ${{ steps.detect.outputs.core_api }}
+      core_web: ${{ steps.detect.outputs.core_web }}
+      full: ${{ steps.detect.outputs.full }}
+      migrate: ${{ steps.detect.outputs.migrate }}
+      deploy: ${{ steps.detect.outputs.deploy }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Detect affected images
+        id: detect
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          BEFORE_SHA: ${{ github.event.before }}
+        run: |
+          set -eu
+
+          base="${BEFORE_SHA:-}"
+          files=""
+          full=false
+          core_api=false
+          core_web=false
+          migrate=false
+
+          if [ "$EVENT_NAME" != "push" ] || [ -z "$base" ] || [ "$base" = "0000000000000000000000000000000000000000" ]; then
+            echo "no previous commit to compare against; deploying everything"
+            full=true
+          elif ! git cat-file -e "${base}^{commit}" 2>/dev/null; then
+            echo "commit $base is not in this clone; deploying everything"
+            full=true
+          else
+            files="$(git diff --name-only "$base" "$GITHUB_SHA")"
+          fi
+
+          while IFS= read -r file; do
+            [ -n "$file" ] || continue
+            case "$file" in
+              Dockerfile|.dockerignore|bun.lock|bunfig.toml|turbo.json|package.json|packages/*)
+                full=true
+                ;;
+              deploy/*|.github/workflows/deploy.yml)
+                full=true
+                ;;
+              apps/core/core-api/prisma/*)
+                core_api=true
+                migrate=true
+                ;;
+              apps/core/core-api/*)
+                core_api=true
+                ;;
+              apps/core/core-web/*)
+                core_web=true
+                ;;
+            esac
+          done <<EOF
+          $files
+          EOF
+
+          if [ "$full" = true ]; then
+            core_api=true
+            core_web=true
+            migrate=true
+          fi
+
+          deploy=false
+          if [ "$core_api" = true ] || [ "$core_web" = true ] || [ "$migrate" = true ]; then
+            deploy=true
+          fi
+
+          echo "core_api=$core_api" >> "$GITHUB_OUTPUT"
+          echo "core_web=$core_web" >> "$GITHUB_OUTPUT"
+          echo "full=$full" >> "$GITHUB_OUTPUT"
+          echo "migrate=$migrate" >> "$GITHUB_OUTPUT"
+          echo "deploy=$deploy" >> "$GITHUB_OUTPUT"
+
+  build:
+    needs: changes
+    if: needs.changes.outputs.deploy == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    outputs:
+      core_api: ${{ steps.images.outputs.core_api }}
+      core_web: ${{ steps.images.outputs.core_web }}
+      compose: ${{ steps.files.outputs.compose }}
+      caddy: ${{ steps.files.outputs.caddy }}
+    env:
+      IMAGE_REGISTRY: ${{ vars.IMAGE_REGISTRY || 'ghcr.io' }}
+      IMAGE_PREFIX: ${{ vars.IMAGE_PREFIX }}
+      NEUXUS_DOMAIN: ${{ vars.NEUXUS_DOMAIN || 'neuxus.chuangbide.com' }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set image names
+        id: images
+        run: |
+          set -eu
+          prefix="${IMAGE_PREFIX%/}"
+          if [ -z "$prefix" ]; then
+            echo "IMAGE_PREFIX is not set" >&2
+            exit 1
+          fi
+          echo "core_api=$prefix/core-api:${GITHUB_SHA}" >> "$GITHUB_OUTPUT"
+          echo "core_web=$prefix/core-web:${GITHUB_SHA}" >> "$GITHUB_OUTPUT"
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Log in to the registry
+        uses: docker/login-action@v3
+        with:
+          registry: ${{ env.IMAGE_REGISTRY }}
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Build and push core-api
+        if: needs.changes.outputs.core_api == 'true'
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: Dockerfile
+          target: core-api
+          platforms: linux/amd64
+          push: true
+          tags: ${{ steps.images.outputs.core_api }}
+          cache-from: type=gha,scope=core-api
+          cache-to: type=gha,mode=max,scope=core-api
+
+      - name: Build and push core-web
+        if: needs.changes.outputs.core_web == 'true'
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: Dockerfile
+          target: core-web
+          platforms: linux/amd64
+          push: true
+          tags: ${{ steps.images.outputs.core_web }}
+          build-args: |
+            VITE_API_URL=/api
+          cache-from: type=gha,scope=core-web
+          cache-to: type=gha,mode=max,scope=core-web
+
+      - name: Encode deploy files
+        id: files
+        run: |
+          set -eu
+          [ -n "$NEUXUS_DOMAIN" ] || { echo "NEUXUS_DOMAIN is not set" >&2; exit 1; }
+          sed -e "s|__NEUXUS_DOMAIN__|$NEUXUS_DOMAIN|g" \
+              -e "s|__NEUXUS_CORE_API_PORT__|3008|g" \
+              -e "s|__NEUXUS_CORE_WEB_PORT__|3009|g" \
+              deploy/caddy/Caddyfile.tmpl > /tmp/Caddyfile.rendered
+          echo "compose=$(base64 -w0 deploy/compose.yaml)" >> "$GITHUB_OUTPUT"
+          echo "caddy=$(base64 -w0 /tmp/Caddyfile.rendered)" >> "$GITHUB_OUTPUT"
+
+  deploy:
+    needs: [changes, build]
+    if: needs.changes.outputs.deploy == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      IMAGE_REGISTRY: ${{ vars.IMAGE_REGISTRY || 'ghcr.io' }}
+      IMAGE_REGISTRY_USERNAME: ${{ vars.IMAGE_REGISTRY_USERNAME }}
+      NEUXUS_NETWORK: ${{ vars.NEUXUS_NETWORK }}
+      NEUXUS_DOMAIN: ${{ vars.NEUXUS_DOMAIN || 'neuxus.chuangbide.com' }}
+      ACCOUNT_ISSUER: ${{ vars.ACCOUNT_ISSUER }}
+      ACCOUNT_INTERNAL_URL: ${{ vars.ACCOUNT_INTERNAL_URL }}
+      NEUXUS_URL: ${{ vars.NEUXUS_URL }}
+      NEUXUS_CLIENT_ID: ${{ vars.NEUXUS_CLIENT_ID || 'neuxus' }}
+      NEUXUS_ADMIN_USER_IDS: ${{ vars.NEUXUS_ADMIN_USER_IDS }}
+      DATABASE_URL: ${{ secrets.DATABASE_URL }}
+      DATABASE_URL_UNPOOLED: ${{ secrets.DATABASE_URL_UNPOOLED }}
+      ACCOUNT_INTERNAL_SECRET: ${{ secrets.ACCOUNT_INTERNAL_SECRET }}
+      NEUXUS_CLIENT_SECRET: ${{ secrets.NEUXUS_CLIENT_SECRET }}
+      NEUXUS_SESSION_SECRET: ${{ secrets.NEUXUS_SESSION_SECRET }}
+      NEUXUS_DELETION_WEBHOOK_SECRET: ${{ secrets.NEUXUS_DELETION_WEBHOOK_SECRET }}
+      NEUXUS_SERVICE_TOKEN: ${{ secrets.NEUXUS_SERVICE_TOKEN }}
+      REGISTRY_PULL_PASSWORD: ${{ secrets.REGISTRY_PULL_PASSWORD }}
+      CORE_API_IMAGE: ${{ needs.build.outputs.core_api }}
+      CORE_WEB_IMAGE: ${{ needs.build.outputs.core_web }}
+    steps:
+      - name: Deploy
+        uses: appleboy/ssh-action@v1.2.5
+        env:
+          COMPOSE_B64: ${{ needs.build.outputs.compose }}
+          CADDY_B64: ${{ needs.build.outputs.caddy }}
+          FULL_DEPLOY: ${{ needs.changes.outputs.full }}
+          CHANGED_CORE_API: ${{ needs.changes.outputs.core_api }}
+          CHANGED_CORE_WEB: ${{ needs.changes.outputs.core_web }}
+          MIGRATE: ${{ needs.changes.outputs.migrate }}
+        with:
+          host: ${{ vars.DEPLOY_HOST }}
+          username: ${{ vars.DEPLOY_USER }}
+          password: ${{ secrets.DEPLOY_PASSWORD }}
+          port: ${{ vars.DEPLOY_PORT }}
+          command_timeout: 30m
+          envs: CORE_API_IMAGE,CORE_WEB_IMAGE,IMAGE_REGISTRY,IMAGE_REGISTRY_USERNAME,REGISTRY_PULL_PASSWORD,NEUXUS_NETWORK,NEUXUS_DOMAIN,ACCOUNT_ISSUER,ACCOUNT_INTERNAL_URL,NEUXUS_URL,NEUXUS_CLIENT_ID,NEUXUS_ADMIN_USER_IDS,DATABASE_URL,DATABASE_URL_UNPOOLED,ACCOUNT_INTERNAL_SECRET,NEUXUS_CLIENT_SECRET,NEUXUS_SESSION_SECRET,NEUXUS_DELETION_WEBHOOK_SECRET,NEUXUS_SERVICE_TOKEN,COMPOSE_B64,CADDY_B64,FULL_DEPLOY,CHANGED_CORE_API,CHANGED_CORE_WEB,MIGRATE
+          script: |
+            set -eu
+            set +x
+            umask 077
+
+            require_value() {
+              [ -n "${1:-}" ] || { echo "missing required value: $2" >&2; exit 1; }
+            }
+
+            require_value "$COMPOSE_B64" "COMPOSE_B64"
+            require_value "$CADDY_B64" "CADDY_B64"
+            require_value "$NEUXUS_NETWORK" "NEUXUS_NETWORK"
+            require_value "$DATABASE_URL" "DATABASE_URL"
+            require_value "$DATABASE_URL_UNPOOLED" "DATABASE_URL_UNPOOLED"
+            require_value "$ACCOUNT_ISSUER" "ACCOUNT_ISSUER"
+            require_value "$ACCOUNT_INTERNAL_URL" "ACCOUNT_INTERNAL_URL"
+            require_value "$ACCOUNT_INTERNAL_SECRET" "ACCOUNT_INTERNAL_SECRET"
+            require_value "$NEUXUS_URL" "NEUXUS_URL"
+            require_value "$NEUXUS_CLIENT_SECRET" "NEUXUS_CLIENT_SECRET"
+            require_value "$NEUXUS_SESSION_SECRET" "NEUXUS_SESSION_SECRET"
+            require_value "$NEUXUS_DELETION_WEBHOOK_SECRET" "NEUXUS_DELETION_WEBHOOK_SECRET"
+            require_value "$NEUXUS_SERVICE_TOKEN" "NEUXUS_SERVICE_TOKEN"
+            require_value "$NEUXUS_ADMIN_USER_IDS" "NEUXUS_ADMIN_USER_IDS"
+            require_value "$IMAGE_REGISTRY" "IMAGE_REGISTRY"
+            require_value "$IMAGE_REGISTRY_USERNAME" "IMAGE_REGISTRY_USERNAME"
+            require_value "$REGISTRY_PULL_PASSWORD" "REGISTRY_PULL_PASSWORD"
+
+            sudo -n install -d -m 700 -o root -g root /etc/neuxus
+            sudo -n install -d -m 755 /etc/caddy/conf.d
+
+            write_env() {
+              target="$1"
+              tmp="$(sudo -n mktemp "${target}.XXXXXX")"
+              sudo -n tee "$tmp" >/dev/null
+              sudo -n chown root:root "$tmp"
+              sudo -n chmod 600 "$tmp"
+              sudo -n mv -T "$tmp" "$target"
+            }
+
+            printf '%s' "$COMPOSE_B64" | base64 -d | sudo -n tee /etc/neuxus/compose.yaml >/dev/null
+            sudo -n chmod 600 /etc/neuxus/compose.yaml
+
+            write_env /etc/neuxus/env <<NEUXUS_ENV
+            DATABASE_URL=$DATABASE_URL
+            DATABASE_URL_UNPOOLED=$DATABASE_URL_UNPOOLED
+            ACCOUNT_ISSUER=$ACCOUNT_ISSUER
+            ACCOUNT_INTERNAL_URL=$ACCOUNT_INTERNAL_URL
+            ACCOUNT_INTERNAL_SECRET=$ACCOUNT_INTERNAL_SECRET
+            NEUXUS_URL=$NEUXUS_URL
+            NEUXUS_CLIENT_ID=$NEUXUS_CLIENT_ID
+            NEUXUS_CLIENT_SECRET=$NEUXUS_CLIENT_SECRET
+            NEUXUS_SESSION_SECRET=$NEUXUS_SESSION_SECRET
+            NEUXUS_DELETION_WEBHOOK_SECRET=$NEUXUS_DELETION_WEBHOOK_SECRET
+            NEUXUS_SERVICE_TOKEN=$NEUXUS_SERVICE_TOKEN
+            NEUXUS_ENV
+
+            echo "$REGISTRY_PULL_PASSWORD" \
+              | sudo -n docker login "$IMAGE_REGISTRY" -u "$IMAGE_REGISTRY_USERNAME" --password-stdin
+
+            compose() {
+              sudo -n env \
+                CORE_API_IMAGE="$CORE_API_IMAGE" \
+                CORE_WEB_IMAGE="$CORE_WEB_IMAGE" \
+                NEUXUS_NETWORK="$NEUXUS_NETWORK" \
+                docker compose -f /etc/neuxus/compose.yaml "$@"
+            }
+
+            IMAGES_FILE=/etc/neuxus/images.env
+            recorded_image() {
+              name="$1"
+              if sudo -n test -f "$IMAGES_FILE"; then
+                sudo -n sed -n "s/^${name}=//p" "$IMAGES_FILE" | tail -n1
+              fi
+            }
+
+            if [ "$FULL_DEPLOY" != "true" ]; then
+              if [ "$CHANGED_CORE_API" != "true" ]; then
+                CORE_API_IMAGE="$(recorded_image CORE_API_IMAGE)"
+              fi
+              if [ "$CHANGED_CORE_WEB" != "true" ]; then
+                CORE_WEB_IMAGE="$(recorded_image CORE_WEB_IMAGE)"
+              fi
+            fi
+            require_value "$CORE_API_IMAGE" "CORE_API_IMAGE"
+            require_value "$CORE_WEB_IMAGE" "CORE_WEB_IMAGE"
+
+            sudo -n docker network inspect "$NEUXUS_NETWORK" >/dev/null
+            compose pull core-api core-web
+
+            if [ "$MIGRATE" = "true" ]; then
+              compose run --rm -e DATABASE_URL="$DATABASE_URL_UNPOOLED" \
+                core-api bun x prisma migrate deploy
+            fi
+
+            if [ "$FULL_DEPLOY" = "true" ]; then
+              compose up -d --remove-orphans --force-recreate
+            else
+              services=""
+              [ "$CHANGED_CORE_API" = "true" ] && services="$services core-api"
+              [ "$CHANGED_CORE_WEB" = "true" ] && services="$services core-web"
+              [ -n "$services" ] && compose up -d --no-deps --force-recreate $services
+            fi
+
+            compose run --rm core-api bun run admins:replace \
+              --user-ids "$NEUXUS_ADMIN_USER_IDS"
+
+            curl -fsS http://127.0.0.1:3008/api/health >/dev/null
+            curl -fsS http://127.0.0.1:3009/ >/dev/null
+
+            target=/etc/caddy/conf.d/neuxus.caddy
+            tmp="$(sudo -n mktemp "${target}.XXXXXX")"
+            backup=""
+            cleanup() {
+              sudo -n rm -f "$tmp"
+              [ -z "$backup" ] || sudo -n rm -f "$backup"
+            }
+            trap cleanup EXIT
+            printf '%s' "$CADDY_B64" | base64 -d | sudo -n tee "$tmp" >/dev/null
+            sudo -n chmod 644 "$tmp"
+
+            if sudo -n test -f "$target" && sudo -n cmp -s "$tmp" "$target"; then
+              echo "Caddyfile unchanged"
+            else
+              if sudo -n test -f "$target"; then
+                backup="$(sudo -n mktemp /tmp/neuxus-caddy.XXXXXX)"
+                sudo -n cp "$target" "$backup"
+              fi
+              sudo -n mv -T "$tmp" "$target"
+              if ! sudo -n caddy validate --config /etc/caddy/Caddyfile; then
+                if [ -n "$backup" ]; then
+                  sudo -n mv -T "$backup" "$target"
+                  backup=""
+                else
+                  sudo -n rm -f "$target"
+                fi
+                echo "Caddyfile validation failed; previous config restored" >&2
+                exit 1
+              fi
+              if systemctl is-active --quiet caddy; then
+                sudo -n systemctl reload caddy
+              fi
+            fi
+
+            write_env "$IMAGES_FILE" <<NEUXUS_IMAGES
+            CORE_API_IMAGE=$CORE_API_IMAGE
+            CORE_WEB_IMAGE=$CORE_WEB_IMAGE
+            NEUXUS_IMAGES

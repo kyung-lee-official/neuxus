@@ -6,9 +6,10 @@
 # Placeholders:
 #   __NEUXUS_DOMAIN__          e.g. neuxus.chuangbide.com
 #   __NEUXUS_CORE_API_PORT__   host port of core-api, e.g. 3008
+#   __NEUXUS_CORE_WEB_PORT__   host port of the core-web static server, e.g. 3009
 #
 # Layout:
-#   /        core SPA (`/srv/neuxus/core-web` dist)
+#   /        core-web static server
 #   /api/*   core API; the app owns the `/api` prefix and Caddy forwards it
 #            unchanged
 #
@@ -72,13 +73,8 @@ __NEUXUS_DOMAIN__ {
 	}
 
 	handle {
-		@assets path /assets/*
-		@notAssets not path /assets/*
-		header @notAssets Cache-Control "no-cache"
-		header @assets Cache-Control "public, max-age=31536000, immutable"
-
-		root * /srv/neuxus/core-web
-		try_files {path} /index.html
-		file_server
+		reverse_proxy 127.0.0.1:__NEUXUS_CORE_WEB_PORT__ {
+			import neuxus_edgeone_headers
+		}
 	}
 }

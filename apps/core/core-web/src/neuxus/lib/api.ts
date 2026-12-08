@@ -1,6 +1,21 @@
+import type { AdminUser } from "./auth-store";
 import { ApiError, apiBaseUrl, apiFetch } from "./client";
 
 export { ApiError, apiBaseUrl } from "./client";
+
+export type AdminSession = {
+  user: AdminUser;
+  csrfToken: string;
+  expiresAt: string;
+};
+
+export async function getAdminSession(): Promise<AdminSession> {
+  return apiFetch<AdminSession>("/admin/session");
+}
+
+export async function logoutAdmin(): Promise<void> {
+  await apiFetch<null>("/admin/logout", { method: "POST" });
+}
 
 export const UserQueryKey = {
   ModelConfig: ["model-providers"] as const,
@@ -26,7 +41,7 @@ export async function nukeDatabase(input: {
 }): Promise<{ ok: boolean; nuked: boolean; target: NukeTarget }> {
   const target = input.target ?? "app";
   return apiFetch<{ ok: boolean; nuked: boolean; target: NukeTarget }>(
-    "/server-setting/nuke",
+    "/admin/server-setting/nuke",
     {
       method: "POST",
       apiKey: input.apiKey,
@@ -69,7 +84,9 @@ export type ProvidersResponse = {
 };
 
 export async function getProviders(apiKey: string): Promise<ProvidersResponse> {
-  return apiFetch<ProvidersResponse>("/model-providers/providers", { apiKey });
+  return apiFetch<ProvidersResponse>("/admin/model-providers/providers", {
+    apiKey,
+  });
 }
 
 /** A provider's connection payload is provider-specific. */
@@ -85,7 +102,7 @@ export async function getProviderConnection(
   providerId: string,
 ): Promise<ProviderConnectionResponse> {
   return apiFetch<ProviderConnectionResponse>(
-    `/model-providers/providers/${encodeURIComponent(providerId)}/connection`,
+    `/admin/model-providers/providers/${encodeURIComponent(providerId)}/connection`,
     { apiKey },
   );
 }
@@ -96,7 +113,7 @@ export async function putProviderConnection(input: {
   connection: ProviderConnection;
 }): Promise<ProviderConnectionResponse> {
   return apiFetch<ProviderConnectionResponse>(
-    `/model-providers/providers/${encodeURIComponent(input.providerId)}/connection`,
+    `/admin/model-providers/providers/${encodeURIComponent(input.providerId)}/connection`,
     {
       method: "PUT",
       apiKey: input.apiKey,
@@ -110,7 +127,7 @@ export async function deleteProviderConnection(input: {
   providerId: string;
 }): Promise<{ providerId: string; deleted: true }> {
   return apiFetch<{ providerId: string; deleted: true }>(
-    `/model-providers/providers/${encodeURIComponent(input.providerId)}/connection`,
+    `/admin/model-providers/providers/${encodeURIComponent(input.providerId)}/connection`,
     { method: "DELETE", apiKey: input.apiKey },
   );
 }
@@ -145,7 +162,7 @@ export async function testEmbed(input: {
   modelId: string;
 }): Promise<EmbedTestResult> {
   return apiFetch<EmbedTestResult>(
-    `/model-providers/providers/${encodeURIComponent(input.providerId)}/test/embed`,
+    `/admin/model-providers/providers/${encodeURIComponent(input.providerId)}/test/embed`,
     {
       method: "POST",
       apiKey: input.apiKey,
@@ -165,7 +182,7 @@ export async function testChat(input: {
   modelId: string;
 }): Promise<TextTestResult> {
   return apiFetch<TextTestResult>(
-    `/model-providers/providers/${encodeURIComponent(input.providerId)}/test/chat`,
+    `/admin/model-providers/providers/${encodeURIComponent(input.providerId)}/test/chat`,
     {
       method: "POST",
       apiKey: input.apiKey,
@@ -180,7 +197,7 @@ export async function testImage(input: {
   modelId: string;
 }): Promise<TextTestResult> {
   return apiFetch<TextTestResult>(
-    `/model-providers/providers/${encodeURIComponent(input.providerId)}/test/image`,
+    `/admin/model-providers/providers/${encodeURIComponent(input.providerId)}/test/image`,
     {
       method: "POST",
       apiKey: input.apiKey,
@@ -203,20 +220,26 @@ export type TaskModelMapResponse = {
 export async function getTaskModelMap(
   apiKey: string,
 ): Promise<TaskModelMapResponse> {
-  return apiFetch<TaskModelMapResponse>("/server-setting/task-model-map", {
-    apiKey,
-  });
+  return apiFetch<TaskModelMapResponse>(
+    "/admin/server-setting/task-model-map",
+    {
+      apiKey,
+    },
+  );
 }
 
 export async function putTaskModelMap(input: {
   apiKey: string;
   tasks: Partial<TaskLinks>;
 }): Promise<TaskModelMapResponse> {
-  return apiFetch<TaskModelMapResponse>("/server-setting/task-model-map", {
-    method: "PUT",
-    apiKey: input.apiKey,
-    body: JSON.stringify({ tasks: input.tasks }),
-  });
+  return apiFetch<TaskModelMapResponse>(
+    "/admin/server-setting/task-model-map",
+    {
+      method: "PUT",
+      apiKey: input.apiKey,
+      body: JSON.stringify({ tasks: input.tasks }),
+    },
+  );
 }
 
 export type RetrieveSettings = {
@@ -233,7 +256,7 @@ export type RetrieveSettings = {
 export async function getRetrieveSettings(
   apiKey: string,
 ): Promise<RetrieveSettings> {
-  return apiFetch<RetrieveSettings>("/retriever/settings", {
+  return apiFetch<RetrieveSettings>("/admin/retriever/settings", {
     apiKey,
   });
 }
@@ -246,7 +269,7 @@ export async function putRetrieveSettings(input: {
     maxCharacters: number | null;
   };
 }): Promise<RetrieveSettings> {
-  return apiFetch<RetrieveSettings>("/retriever/settings", {
+  return apiFetch<RetrieveSettings>("/admin/retriever/settings", {
     method: "PUT",
     apiKey: input.apiKey,
     body: JSON.stringify(input.settings),
@@ -256,7 +279,7 @@ export async function putRetrieveSettings(input: {
 export async function resetRetrieveSettings(
   apiKey: string,
 ): Promise<RetrieveSettings> {
-  return apiFetch<RetrieveSettings>("/retriever/settings/reset", {
+  return apiFetch<RetrieveSettings>("/admin/retriever/settings/reset", {
     method: "POST",
     apiKey,
   });
@@ -279,7 +302,7 @@ export type LogSettings = {
 };
 
 export async function getLogSettings(apiKey: string): Promise<LogSettings> {
-  return apiFetch<LogSettings>("/log/settings", { apiKey });
+  return apiFetch<LogSettings>("/admin/log/settings", { apiKey });
 }
 
 export async function putLogSettings(input: {
@@ -291,7 +314,7 @@ export async function putLogSettings(input: {
     pretty: boolean | null;
   };
 }): Promise<LogSettings> {
-  return apiFetch<LogSettings>("/log/settings", {
+  return apiFetch<LogSettings>("/admin/log/settings", {
     method: "PUT",
     apiKey: input.apiKey,
     body: JSON.stringify(input.settings),
@@ -299,7 +322,7 @@ export async function putLogSettings(input: {
 }
 
 export async function resetLogSettings(apiKey: string): Promise<LogSettings> {
-  return apiFetch<LogSettings>("/log/settings/reset", {
+  return apiFetch<LogSettings>("/admin/log/settings/reset", {
     method: "POST",
     apiKey,
   });
@@ -308,7 +331,7 @@ export async function resetLogSettings(apiKey: string): Promise<LogSettings> {
 export async function purgeLogSettings(
   apiKey: string,
 ): Promise<{ deleted: number }> {
-  return apiFetch<{ deleted: number }>("/log/purge", {
+  return apiFetch<{ deleted: number }>("/admin/log/purge", {
     method: "POST",
     apiKey,
   });
@@ -333,7 +356,7 @@ export async function listKnowledgeBases(
   apiKey: string,
 ): Promise<KnowledgeBase[]> {
   const data = await apiFetch<{ knowledgeBases: KnowledgeBase[] }>(
-    "/knowledge-bases",
+    "/admin/knowledge-bases",
     { apiKey },
   );
   return data.knowledgeBases ?? [];
@@ -345,7 +368,7 @@ export async function createKnowledgeBase(input: {
   name: string;
   writable?: boolean;
 }): Promise<KnowledgeBase> {
-  return apiFetch<KnowledgeBase>("/knowledge-bases", {
+  return apiFetch<KnowledgeBase>("/admin/knowledge-bases", {
     method: "POST",
     apiKey: input.apiKey,
     body: JSON.stringify({
@@ -362,7 +385,7 @@ export async function updateKnowledgeBase(input: {
   name?: string;
 }): Promise<KnowledgeBase> {
   return apiFetch<KnowledgeBase>(
-    `/knowledge-bases/${encodeURIComponent(input.id)}`,
+    `/admin/knowledge-bases/${encodeURIComponent(input.id)}`,
     {
       method: "PATCH",
       apiKey: input.apiKey,
@@ -378,7 +401,7 @@ export async function deleteKnowledgeBase(input: {
   id: string;
 }): Promise<{ deleted: boolean; id: string }> {
   return apiFetch<{ deleted: boolean; id: string }>(
-    `/knowledge-bases/${encodeURIComponent(input.id)}`,
+    `/admin/knowledge-bases/${encodeURIComponent(input.id)}`,
     { method: "DELETE", apiKey: input.apiKey },
   );
 }
@@ -388,7 +411,7 @@ export async function getCorpusSettings(
   knowledgeBaseId: string,
 ): Promise<CorpusSettings> {
   return apiFetch<CorpusSettings>(
-    `/knowledge-bases/${encodeURIComponent(knowledgeBaseId)}/corpus/settings`,
+    `/admin/knowledge-bases/${encodeURIComponent(knowledgeBaseId)}/corpus/settings`,
     { apiKey },
   );
 }
@@ -402,7 +425,7 @@ export async function putCorpusSettings(input: {
   };
 }): Promise<CorpusSettings> {
   return apiFetch<CorpusSettings>(
-    `/knowledge-bases/${encodeURIComponent(input.knowledgeBaseId)}/corpus/settings`,
+    `/admin/knowledge-bases/${encodeURIComponent(input.knowledgeBaseId)}/corpus/settings`,
     {
       method: "PUT",
       apiKey: input.apiKey,
@@ -416,7 +439,7 @@ export async function cloneCorpus(
   knowledgeBaseId: string,
 ): Promise<CorpusSettings> {
   return apiFetch<CorpusSettings>(
-    `/knowledge-bases/${encodeURIComponent(knowledgeBaseId)}/corpus/clone`,
+    `/admin/knowledge-bases/${encodeURIComponent(knowledgeBaseId)}/corpus/clone`,
     { method: "POST", apiKey },
   );
 }
@@ -426,7 +449,7 @@ export async function pullCorpus(
   knowledgeBaseId: string,
 ): Promise<CorpusSettings> {
   return apiFetch<CorpusSettings>(
-    `/knowledge-bases/${encodeURIComponent(knowledgeBaseId)}/corpus/pull`,
+    `/admin/knowledge-bases/${encodeURIComponent(knowledgeBaseId)}/corpus/pull`,
     { method: "POST", apiKey },
   );
 }
@@ -544,7 +567,7 @@ export async function startIngest(
   knowledgeBaseId: string,
 ): Promise<{ ok: true }> {
   return apiFetch<{ ok: true }>(
-    `/knowledge-bases/${encodeURIComponent(knowledgeBaseId)}/corpus/ingest`,
+    `/admin/knowledge-bases/${encodeURIComponent(knowledgeBaseId)}/corpus/ingest`,
     { method: "POST", apiKey },
   );
 }
@@ -554,7 +577,7 @@ export async function startChunkify(
   knowledgeBaseId: string,
 ): Promise<{ ok: true }> {
   return apiFetch<{ ok: true }>(
-    `/knowledge-bases/${encodeURIComponent(knowledgeBaseId)}/corpus/chunkify`,
+    `/admin/knowledge-bases/${encodeURIComponent(knowledgeBaseId)}/corpus/chunkify`,
     { method: "POST", apiKey },
   );
 }
@@ -564,7 +587,7 @@ export async function startCaption(
   knowledgeBaseId: string,
 ): Promise<{ ok: true }> {
   return apiFetch<{ ok: true }>(
-    `/knowledge-bases/${encodeURIComponent(knowledgeBaseId)}/corpus/caption`,
+    `/admin/knowledge-bases/${encodeURIComponent(knowledgeBaseId)}/corpus/caption`,
     { method: "POST", apiKey },
   );
 }
@@ -658,17 +681,17 @@ function consumeCorpusSseBuffer(
   return rest;
 }
 
-/** Stay-open SSE via fetch (Bearer). Resolves when the stream ends. */
+/** Stay-open SSE via fetch (admin session cookie). Resolves when the stream ends. */
 export async function subscribeCorpusEvents(
-  apiKey: string,
+  _apiKey: string,
   knowledgeBaseId: string,
   onStatus: (status: CorpusStatus) => void,
   signal: AbortSignal,
 ): Promise<void> {
   const res = await fetch(
-    `${apiBaseUrl()}/knowledge-bases/${encodeURIComponent(knowledgeBaseId)}/corpus/events`,
+    `${apiBaseUrl()}/admin/knowledge-bases/${encodeURIComponent(knowledgeBaseId)}/corpus/events`,
     {
-      headers: { "x-api-key": apiKey },
+      credentials: "include",
       signal,
       cache: "no-store",
     },
@@ -737,7 +760,7 @@ function knowledgePageApiPath(knowledgeBaseId: string, id: string): string {
     .split("/")
     .map((segment) => encodeURIComponent(segment))
     .join("/");
-  return `/knowledge-bases/${encodeURIComponent(knowledgeBaseId)}/pages/${encoded}`;
+  return `/admin/knowledge-bases/${encodeURIComponent(knowledgeBaseId)}/pages/${encoded}`;
 }
 
 export async function listKnowledgePages(
@@ -745,7 +768,7 @@ export async function listKnowledgePages(
   knowledgeBaseId: string,
 ): Promise<{ pages: KnowledgePageListItem[] }> {
   return apiFetch<{ pages: KnowledgePageListItem[] }>(
-    `/knowledge-bases/${encodeURIComponent(knowledgeBaseId)}/pages`,
+    `/admin/knowledge-bases/${encodeURIComponent(knowledgeBaseId)}/pages`,
     { apiKey },
   );
 }
@@ -784,7 +807,7 @@ export async function listKnowledgeImages(
   if (query?.policy) params.set("policy", query.policy);
   const qs = params.toString();
   return apiFetch<{ images: KnowledgeImageListItem[] }>(
-    `/knowledge-bases/${encodeURIComponent(knowledgeBaseId)}/images${qs ? `?${qs}` : ""}`,
+    `/admin/knowledge-bases/${encodeURIComponent(knowledgeBaseId)}/images${qs ? `?${qs}` : ""}`,
     { apiKey },
   );
 }
@@ -858,7 +881,7 @@ export async function retrieveEvidence(input: {
   question: string;
   includeChildren?: boolean;
 }): Promise<RetrieveResponse> {
-  return apiFetch<RetrieveResponse>("/retrieve", {
+  return apiFetch<RetrieveResponse>("/admin/retrieve", {
     method: "POST",
     apiKey: input.apiKey,
     body: JSON.stringify({

@@ -1,4 +1,5 @@
 import { type ApiInit, requestJson } from "@/shared/lib/http";
+import { currentCsrfToken } from "./auth-store";
 
 export { ApiError } from "@/shared/lib/http";
 
@@ -12,6 +13,7 @@ export function apiBaseUrl(): string {
 export function apiFetch<T>(path: string, init?: ApiInit): Promise<T> {
   return requestJson<T>(apiBaseUrl(), path, {
     ...init,
-    authHeader: "x-api-key",
+    credentials: "include",
+    csrfToken: currentCsrfToken(),
   });
 }

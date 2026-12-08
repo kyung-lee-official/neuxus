@@ -23,7 +23,7 @@ neuxus/
 | ------------------------ | ---------------------------------------------------- |
 | Postgres (`neuxus`)      | Knowledge, model providers, logs, settings           |
 | Postgres (`neuxus-chat`) | Users, memories, sessions, messages                  |
-| `apps/core/core-api`     | Service-token API: knowledge, models, logs, settings |
+| `apps/core/core-api`     | Business service-token API + admin UI API            |
 | `apps/chat/chat-api`     | User API keys, sessions, memory, logs, chat adapter  |
 | `apps/core/core-web`     | Vite `/neuxus` core settings SPA                     |
 | `apps/chat/chat-web`     | Vite + React chat SPA (users, sessions, chat)        |

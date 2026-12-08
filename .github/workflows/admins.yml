@@ -1,0 +1,62 @@
+name: Sync admins
+
+# Independent admin-list update. No image build or service recreation: it runs
+# the `admins:replace` script in a one-off core-api container from the deployed
+# image. The full comma-separated list is stored in the NEUXUS_ADMIN_USER_IDS
+# repository/environment variable.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      NEUXUS_NETWORK: ${{ vars.NEUXUS_NETWORK }}
+      NEUXUS_ADMIN_USER_IDS: ${{ vars.NEUXUS_ADMIN_USER_IDS }}
+    steps:
+      - name: Replace admin allowlist
+        uses: appleboy/ssh-action@v1.2.5
+        env:
+          ADMIN_USER_IDS: ${{ vars.NEUXUS_ADMIN_USER_IDS }}
+        with:
+          host: ${{ vars.DEPLOY_HOST }}
+          username: ${{ vars.DEPLOY_USER }}
+          password: ${{ secrets.DEPLOY_PASSWORD }}
+          port: ${{ vars.DEPLOY_PORT }}
+          command_timeout: 10m
+          envs: ADMIN_USER_IDS,NEUXUS_NETWORK
+          script: |
+            set -eu
+            set +x
+            umask 077
+
+            require_value() {
+              [ -n "${1:-}" ] || { echo "missing required value: $2" >&2; exit 1; }
+            }
+
+            require_value "$ADMIN_USER_IDS" "NEUXUS_ADMIN_USER_IDS"
+            require_value "$NEUXUS_NETWORK" "NEUXUS_NETWORK"
+
+            IMAGES_FILE=/etc/neuxus/images.env
+            recorded_image() {
+              name="$1"
+              if sudo -n test -f "$IMAGES_FILE"; then
+                sudo -n sed -n "s/^${name}=//p" "$IMAGES_FILE" | tail -n1
+              fi
+            }
+
+            CORE_API_IMAGE="$(recorded_image CORE_API_IMAGE)"
+            CORE_WEB_IMAGE="$(recorded_image CORE_WEB_IMAGE)"
+            require_value "$CORE_API_IMAGE" "CORE_API_IMAGE"
+            require_value "$CORE_WEB_IMAGE" "CORE_WEB_IMAGE"
+
+            sudo -n env \
+              CORE_API_IMAGE="$CORE_API_IMAGE" \
+              CORE_WEB_IMAGE="$CORE_WEB_IMAGE" \
+              NEUXUS_NETWORK="$NEUXUS_NETWORK" \
+              docker compose -f /etc/neuxus/compose.yaml run --rm core-api \
+              bun run admins:replace --user-ids "$ADMIN_USER_IDS"

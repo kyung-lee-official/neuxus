@@ -1,13 +1,17 @@
 import { openapi } from "@elysia/openapi";
 import { cors } from "@elysiajs/cors";
 import { Elysia, status } from "elysia";
+import { adminAuthRoutes } from "./modules/admin-auth/route.ts";
 import { health } from "./modules/health/route.ts";
+import { internalDeletions } from "./modules/internal-deletions/route.ts";
+import { knowledgeBasesRead } from "./modules/knowledge/knowledge-bases/read-route.ts";
 import { knowledge } from "./modules/knowledge/route.ts";
 import { Logger, LogSettings, PostgresTransport } from "./modules/log/index.ts";
 import { logRoutes } from "./modules/log/route.ts";
 import { messages } from "./modules/messages/route.ts";
 import { modelProviders } from "./modules/model-providers/route.ts";
 import { models } from "./modules/models/route.ts";
+import { adminRetrieve } from "./modules/retrieve/admin-route.ts";
 import { retrieve } from "./modules/retrieve/route.ts";
 import { serverSetting } from "./modules/server-setting/route.ts";
 import { API_PREFIX, serverPort } from "./shared/config.ts";
@@ -25,6 +29,14 @@ if (usePostgres) {
     new PostgresTransport({ capacity: logSettings.queueSize }),
   );
 }
+
+const admin = new Elysia({ prefix: "/admin" })
+  .use(adminAuthRoutes)
+  .use(adminRetrieve)
+  .use(knowledge)
+  .use(modelProviders)
+  .use(logRoutes)
+  .use(serverSetting);
 
 const app = new Elysia({ prefix: API_PREFIX })
   .use(
@@ -126,10 +138,9 @@ const app = new Elysia({ prefix: API_PREFIX })
   .use(messages)
   .use(retrieve)
   .use(models)
-  .use(knowledge)
-  .use(modelProviders)
-  .use(logRoutes)
-  .use(serverSetting)
+  .use(knowledgeBasesRead)
+  .use(internalDeletions)
+  .use(admin)
   .listen(serverPort());
 
 if (usePostgres) {
@@ -146,25 +157,19 @@ console.log(
 );
 console.log("neuxus routes require NEUXUS_SERVICE_TOKEN.");
 console.log(
-  `Protocol: POST ${API_PREFIX}/v1/messages, POST ${API_PREFIX}/retrieve, GET ${API_PREFIX}/v1/models; GET ${API_PREFIX}/knowledge-bases`,
+  `Business API: POST ${API_PREFIX}/v1/messages, POST ${API_PREFIX}/retrieve, GET ${API_PREFIX}/v1/models; GET ${API_PREFIX}/knowledge-bases`,
 );
 console.log(
-  `Knowledge: GET ${API_PREFIX}/knowledge-bases/:kbId/pages, GET ${API_PREFIX}/knowledge-bases/:kbId/pages/*`,
+  `Admin auth: GET ${API_PREFIX}/admin/login, ${API_PREFIX}/admin/callback, ${API_PREFIX}/admin/session; POST ${API_PREFIX}/admin/logout`,
 );
 console.log(
-  `Corpus: GET/PUT ${API_PREFIX}/knowledge-bases/:kbId/corpus/settings; POST ${API_PREFIX}/knowledge-bases/:kbId/corpus/clone, /pull, /ingest, /chunkify, /caption; GET ${API_PREFIX}/knowledge-bases/:kbId/corpus/events`,
+  `Admin knowledge: ${API_PREFIX}/admin/knowledge-bases, ${API_PREFIX}/admin/knowledge-bases/:kbId/pages, /corpus/*`,
 );
 console.log(
-  `Retriever: GET/PUT ${API_PREFIX}/retriever/settings; POST ${API_PREFIX}/retriever/settings/reset`,
+  `Admin settings: ${API_PREFIX}/admin/retriever/settings, ${API_PREFIX}/admin/model-providers, ${API_PREFIX}/admin/log, ${API_PREFIX}/admin/server-setting`,
 );
 console.log(
-  `Model providers: GET ${API_PREFIX}/model-providers/providers, GET/PUT/DELETE ${API_PREFIX}/model-providers/providers/:providerId/connection, POST ${API_PREFIX}/model-providers/providers/:providerId/test/embed|chat|image`,
-);
-console.log(
-  `Log: GET/PUT ${API_PREFIX}/log/settings; POST ${API_PREFIX}/log/settings/reset, ${API_PREFIX}/log/purge`,
-);
-console.log(
-  `Server setting: GET/PUT ${API_PREFIX}/server-setting/task-model-map; POST ${API_PREFIX}/server-setting/nuke`,
+  `Internal: POST ${API_PREFIX}/internal/deletions (Compose network only)`,
 );
 
 export type App = typeof app;

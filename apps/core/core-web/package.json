@@ -7,6 +7,7 @@
     "dev": "bun --bun vite",
     "build": "bun --bun tsc --noEmit && bun --bun vite build",
     "preview": "bun --bun vite preview",
+    "start": "bun run server.ts",
     "check-types": "bun --bun tsc --noEmit"
   },
   "dependencies": {
