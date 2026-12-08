@@ -1,0 +1,76 @@
+# neuxus Caddy fragment. Render this template and install it as
+# /etc/caddy/conf.d/neuxus.caddy. The host root /etc/caddy/Caddyfile defines the
+# global options and ends with `import /etc/caddy/conf.d/*.caddy`; this file only
+# owns the neuxus site.
+#
+# Placeholders:
+#   __NEUXUS_DOMAIN__    e.g. neuxus.chuangbide.com
+#   __NEUXUS_BFF_PORT__  host port of the neuxus BFF, e.g. 3012
+#
+# Static build is served from:
+#   /srv/neuxus/core-web   core SPA (`apps/core/core-web` dist)
+#
+# Chat (`apps/chat/chat-api`, `apps/chat/chat-web`) is development-only and is
+# not deployed to this production site. `/chat*` returns 404 below.
+#
+# Requirements:
+#   - The BFF owns OIDC, BffSession, CSRF, and the `/api/*` proxies. Do not point
+#     `/api/*` at core-api (3008); the browser must never hold the service token.
+#   - EdgeOne must have a host rule for __NEUXUS_DOMAIN__ that uses
+#     seoul-origin.chuangbide.com as its origin (HTTPS/443, Host header = the
+#     accelerated hostname). The `*.chuangbide.com` origin certificate covers a
+#     single-level name such as neuxus.chuangbide.com.
+#
+# Validate and reload after rendering:
+#   sudo caddy validate --config /etc/caddy/Caddyfile
+#   sudo systemctl reload caddy
+
+(neuxus_edgeone_headers) {
+	header_up Host {host}
+	header_up X-Forwarded-Proto {http.request.header.X-Forwarded-Proto}
+	header_up X-Forwarded-For {http.request.header.X-Forwarded-For}
+	header_up X-Real-IP {http.request.header.X-Real-IP}
+	header_up EO-Client-IPCountry {http.request.header.EO-Client-IPCountry}
+}
+
+__NEUXUS_DOMAIN__ {
+	tls /etc/caddy/certs/origin.crt /etc/caddy/certs/origin.key
+	encode gzip zstd
+
+	header {
+		Strict-Transport-Security "max-age=31536000; includeSubDomains"
+		X-Robots-Tag "noindex, nofollow"
+		-Server
+	}
+
+	# Deletion callbacks are reached by account-api over the Compose network,
+	# never through the public hostname.
+	handle /api/internal/* {
+		respond 404
+	}
+
+	handle /api/* {
+		header Cache-Control "no-store"
+		reverse_proxy 127.0.0.1:__NEUXUS_BFF_PORT__ {
+			import neuxus_edgeone_headers
+			flush_interval -1
+		}
+	}
+
+	# Chat is not deployed in production. Block the legacy chat paths so the
+	# core SPA cannot redirect them to a developer-localhost URL.
+	handle /chat* {
+		respond 404
+	}
+
+	handle {
+		@assets path /assets/*
+		@notAssets not path /assets/*
+		header @notAssets Cache-Control "no-cache"
+		header @assets Cache-Control "public, max-age=31536000, immutable"
+
+		root * /srv/neuxus/core-web
+		try_files {path} /index.html
+		file_server
+	}
+}

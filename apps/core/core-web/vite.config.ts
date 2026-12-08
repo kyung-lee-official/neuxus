@@ -18,6 +18,7 @@ export default defineConfig(({ mode }) => {
     server: {
       port,
       strictPort: true,
+      allowedHosts: [".local.chuangbide.com"],
     },
     preview: {
       port,

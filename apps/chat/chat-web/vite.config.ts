@@ -12,6 +12,7 @@ export default defineConfig({
   server: {
     port: 3011,
     strictPort: true,
+    allowedHosts: [".local.chuangbide.com"],
   },
   preview: {
     port: 3011,
