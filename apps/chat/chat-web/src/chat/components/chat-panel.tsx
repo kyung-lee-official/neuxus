@@ -453,7 +453,7 @@ export function ChatPanel() {
           ) : null}
         </header>
 
-        <main className="min-h-0 flex-1 overflow-y-auto px-5 py-6">
+        <main className="relative min-h-0 flex-1 overflow-y-auto px-5 py-6">
           <div className="mx-auto flex w-full max-w-3xl flex-col gap-4">
             {messagesQuery.isLoading ? (
               <p className="m-0 text-muted-foreground text-sm">

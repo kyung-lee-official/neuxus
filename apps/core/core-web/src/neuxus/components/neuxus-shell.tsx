@@ -93,7 +93,7 @@ export function NeuxusShell({ children }: { children: ReactNode }) {
     <NeuxusAuthContext.Provider value={{ token, signOut }}>
       <div className="flex h-dvh overflow-hidden">
         <NeuxusNavPanel onSignOut={signOut} />
-        <div className="min-h-0 min-w-0 flex-1 overflow-y-auto px-5 pt-8 pb-16">
+        <div className="relative min-h-0 min-w-0 flex-1 overflow-y-auto px-5 pt-8 pb-16">
           <div className="mx-auto w-full max-w-4xl">{children}</div>
         </div>
       </div>
