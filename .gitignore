@@ -4,7 +4,6 @@ node_modules/
 
 # Secrets
 .env
-.env.local
 
 # OS
 .DS_Store

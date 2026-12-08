@@ -43,7 +43,7 @@ Vite dev and preview already do.
 
 ## Env
 
-Copy `.env.local.example` to `.env.local`:
+Copy `.env.example` to `.env`:
 
 ```dotenv
 PORT=3009

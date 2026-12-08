@@ -47,8 +47,8 @@ CREATE DATABASE neuxus;
 
 ```powershell
 Copy-Item apps/core/core-api/.env.example apps/core/core-api/.env
-Copy-Item apps/core/core-web/.env.local.example apps/core/core-web/.env.local
-Copy-Item apps/chat/chat-web/.env.example apps/chat/chat-web/.env.local
+Copy-Item apps/core/core-web/.env.example apps/core/core-web/.env
+Copy-Item apps/chat/chat-web/.env.example apps/chat/chat-web/.env
 # edit DATABASE_URL if your local Postgres differs
 ```
 
@@ -74,7 +74,7 @@ bun run dev
 
 - neuxus API: http://localhost:3008/api
 - Chat API: http://localhost:3010/api
-- Core UI: `http://localhost:<PORT>` from `apps/core/core-web/.env.local` (default `3009`)
+- Core UI: `http://localhost:<PORT>` from `apps/core/core-web/.env` (default `3009`)
 - Chat SPA: `http://localhost:3011` (`vite.config.ts`)
 - OpenAPI (neuxus): http://localhost:3008/api/openapi
 - OpenAPI (chat): http://localhost:3010/api/openapi

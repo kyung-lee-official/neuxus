@@ -36,7 +36,7 @@ serve `index.html` for unknown paths (Vite dev/preview already do).
 
 ## Env
 
-Copy `.env.example` to `.env.local`:
+Copy `.env.example` to `.env`:
 
 ```dotenv
 VITE_CHAT_API_URL=http://localhost:3010/api
