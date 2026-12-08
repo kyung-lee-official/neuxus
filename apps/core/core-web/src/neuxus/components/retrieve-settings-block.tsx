@@ -3,6 +3,16 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect } from "react";
 import { useForm } from "react-hook-form";
 import { z } from "zod";
+import { Button } from "@/components/ui/button";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
 import {
   ApiError,
   getRetrieveSettings,
@@ -103,96 +113,101 @@ export function RetrieveSettingsBlock({
   const placeholders = settingsQuery.data?.defaults;
 
   return (
-    <section className="flex flex-col gap-3.5 rounded-md border border-line bg-surface p-6">
-      <h2 className="m-0 font-display text-ink text-lg">Retrieve</h2>
-      <p className="m-0 text-muted text-sm">
-        Knobs for the Ask-mode KB retrieval pass: top-K child hits from cosine
-        search, then dedupe + cap by parent count and total parent text. Empty
-        fields use app defaults at runtime.
-      </p>
+    <Card>
+      <CardHeader>
+        <CardTitle className="text-lg">Retrieve</CardTitle>
+        <CardDescription>
+          Knobs for the Ask-mode KB retrieval pass: top-K child hits from cosine
+          search, then dedupe + cap by parent count and total parent text. Empty
+          fields use app defaults at runtime.
+        </CardDescription>
+      </CardHeader>
+      <CardContent>
+        {settingsQuery.isLoading ? (
+          <p className="m-0 text-muted-foreground text-sm">
+            Loading retrieve settings…
+          </p>
+        ) : (
+          <form
+            className="flex flex-col gap-4"
+            onSubmit={form.handleSubmit((values) =>
+              saveMutation.mutate(values),
+            )}
+          >
+            <div className="flex flex-col gap-1.5">
+              <Label htmlFor="retrieve-child-limit">Child limit (top-K)</Label>
+              <Input
+                id="retrieve-child-limit"
+                inputMode="numeric"
+                placeholder={
+                  placeholders ? String(placeholders.childLimit) : undefined
+                }
+                disabled={busy}
+                {...form.register("childLimit")}
+              />
+              <p className="m-0 text-muted-foreground text-xs">
+                Top-K child rows from the vector distance scan, before deduping
+                by parent.
+              </p>
+            </div>
 
-      {settingsQuery.isLoading ? (
-        <p className="m-0 text-muted text-sm">Loading retrieve settings…</p>
-      ) : (
-        <form
-          className="flex flex-col gap-3"
-          onSubmit={form.handleSubmit((values) => saveMutation.mutate(values))}
-        >
-          <label className="flex flex-col gap-1.5 text-sm">
-            <span>Child limit (top-K)</span>
-            <input
-              className="w-full rounded border border-line bg-canvas px-2.5 py-2 text-ink disabled:opacity-60"
-              inputMode="numeric"
-              placeholder={
-                placeholders ? String(placeholders.childLimit) : undefined
-              }
-              disabled={busy}
-              {...form.register("childLimit")}
-            />
-            <span className="text-muted text-xs">
-              Top-K child rows from the vector distance scan, before deduping by
-              parent.
-            </span>
-          </label>
+            <div className="flex flex-col gap-1.5">
+              <Label htmlFor="retrieve-max-parents">Max parents</Label>
+              <Input
+                id="retrieve-max-parents"
+                inputMode="numeric"
+                placeholder={
+                  placeholders ? String(placeholders.maxParents) : undefined
+                }
+                disabled={busy}
+                {...form.register("maxParents")}
+              />
+              <p className="m-0 text-muted-foreground text-xs">
+                Max unique parents included in the LLM context.
+              </p>
+            </div>
 
-          <label className="flex flex-col gap-1.5 text-sm">
-            <span>Max parents</span>
-            <input
-              className="w-full rounded border border-line bg-canvas px-2.5 py-2 text-ink disabled:opacity-60"
-              inputMode="numeric"
-              placeholder={
-                placeholders ? String(placeholders.maxParents) : undefined
-              }
-              disabled={busy}
-              {...form.register("maxParents")}
-            />
-            <span className="text-muted text-xs">
-              Max unique parents included in the LLM context.
-            </span>
-          </label>
+            <div className="flex flex-col gap-1.5">
+              <Label htmlFor="retrieve-max-characters">
+                Max characters (parent text)
+              </Label>
+              <Input
+                id="retrieve-max-characters"
+                inputMode="numeric"
+                placeholder={
+                  placeholders ? String(placeholders.maxCharacters) : undefined
+                }
+                disabled={busy}
+                {...form.register("maxCharacters")}
+              />
+              <p className="m-0 text-muted-foreground text-xs">
+                Hard cap on total parent-text characters (truncates after this).
+              </p>
+            </div>
 
-          <label className="flex flex-col gap-1.5 text-sm">
-            <span>Max characters (parent text)</span>
-            <input
-              className="w-full rounded border border-line bg-canvas px-2.5 py-2 text-ink disabled:opacity-60"
-              inputMode="numeric"
-              placeholder={
-                placeholders ? String(placeholders.maxCharacters) : undefined
-              }
-              disabled={busy}
-              {...form.register("maxCharacters")}
-            />
-            <span className="text-muted text-xs">
-              Hard cap on total parent-text characters (truncates after this).
-            </span>
-          </label>
+            {actionError ? (
+              <p className="m-0 text-destructive text-sm">{actionError}</p>
+            ) : null}
+            {saveMutation.isSuccess || resetMutation.isSuccess ? (
+              <p className="m-0 text-ok text-sm">Saved.</p>
+            ) : null}
 
-          {actionError ? (
-            <p className="m-0 text-danger text-sm">{actionError}</p>
-          ) : null}
-          {saveMutation.isSuccess || resetMutation.isSuccess ? (
-            <p className="m-0 text-ok text-sm">Saved.</p>
-          ) : null}
-
-          <div className="flex flex-wrap gap-2">
-            <button
-              type="submit"
-              className="rounded border border-accent bg-accent px-3.5 py-1.5 text-sm text-white disabled:cursor-not-allowed disabled:opacity-60"
-              disabled={busy}
-            >
-              {saveMutation.isPending ? "Saving…" : "Save retrieve settings"}
-            </button>
-            <button
-              type="button"
-              className="rounded border border-line bg-transparent px-3.5 py-1.5 text-ink text-sm disabled:cursor-not-allowed disabled:opacity-60"
-              disabled={busy}
-              onClick={() => resetMutation.mutate()}
-            >
-              Reset to defaults
-            </button>
-          </div>
-        </form>
-      )}
-    </section>
+            <div className="flex flex-wrap gap-2">
+              <Button type="submit" disabled={busy}>
+                {saveMutation.isPending ? "Saving…" : "Save retrieve settings"}
+              </Button>
+              <Button
+                type="button"
+                variant="outline"
+                disabled={busy}
+                onClick={() => resetMutation.mutate()}
+              >
+                Reset to defaults
+              </Button>
+            </div>
+          </form>
+        )}
+      </CardContent>
+    </Card>
   );
 }

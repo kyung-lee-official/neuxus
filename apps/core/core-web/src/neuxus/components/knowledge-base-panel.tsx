@@ -4,6 +4,16 @@ import { Suspense, useEffect, useState } from "react";
 import { useForm } from "react-hook-form";
 import { Link } from "react-router-dom";
 import { z } from "zod";
+import { Button } from "@/components/ui/button";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
 import {
   ApiError,
   createKnowledgeBase,
@@ -23,15 +33,6 @@ function errorMessage(err: unknown): string {
   if (err instanceof Error) return err.message;
   return String(err);
 }
-
-const primaryButton =
-  "rounded border border-accent bg-accent px-3.5 py-1.5 text-sm text-white disabled:cursor-not-allowed disabled:opacity-60";
-const secondaryButton =
-  "rounded border border-line bg-transparent px-3.5 py-1.5 text-ink text-sm disabled:cursor-not-allowed disabled:opacity-60";
-const dangerButton =
-  "rounded border border-danger bg-transparent px-3.5 py-1.5 text-danger text-sm disabled:cursor-not-allowed disabled:opacity-60";
-const inputClass =
-  "w-full rounded border border-line bg-canvas px-2.5 py-2 text-ink disabled:opacity-60";
 
 const createSchema = z.object({
   id: z
@@ -83,61 +84,57 @@ function CreateBaseForm({
 
   return (
     <form
-      className="flex flex-col gap-3 rounded border border-line bg-canvas p-4"
+      className="flex flex-col gap-3 rounded-md border border-border bg-background p-4"
       onSubmit={form.handleSubmit((values) => createMutation.mutate(values))}
     >
-      <h3 className="m-0 font-display text-base text-ink">
+      <h3 className="m-0 font-display text-base text-foreground">
         New knowledge base
       </h3>
-      <label className="flex flex-col gap-1.5 text-sm">
-        <span>Id</span>
-        <input
-          className={inputClass}
+      <div className="flex flex-col gap-1.5">
+        <Label htmlFor="kb-create-id">Id</Label>
+        <Input
+          id="kb-create-id"
           placeholder="docs"
           disabled={createMutation.isPending}
           {...form.register("id")}
         />
         {form.formState.errors.id ? (
-          <span className="text-danger text-xs">
+          <span className="text-destructive text-xs">
             {form.formState.errors.id.message}
           </span>
         ) : null}
-      </label>
-      <label className="flex flex-col gap-1.5 text-sm">
-        <span>Name</span>
-        <input
-          className={inputClass}
+      </div>
+      <div className="flex flex-col gap-1.5">
+        <Label htmlFor="kb-create-name">Name</Label>
+        <Input
+          id="kb-create-name"
           placeholder="Product docs"
           disabled={createMutation.isPending}
           {...form.register("name")}
         />
         {form.formState.errors.name ? (
-          <span className="text-danger text-xs">
+          <span className="text-destructive text-xs">
             {form.formState.errors.name.message}
           </span>
         ) : null}
-      </label>
+      </div>
       {createMutation.isError ? (
-        <p className="m-0 text-danger text-sm">
+        <p className="m-0 text-destructive text-sm">
           {errorMessage(createMutation.error)}
         </p>
       ) : null}
       <div className="flex flex-wrap gap-2">
-        <button
-          type="submit"
-          className={primaryButton}
-          disabled={createMutation.isPending}
-        >
+        <Button type="submit" disabled={createMutation.isPending}>
           {createMutation.isPending ? "Creating…" : "Create"}
-        </button>
-        <button
+        </Button>
+        <Button
           type="button"
-          className={secondaryButton}
+          variant="outline"
           disabled={createMutation.isPending}
           onClick={onCancel}
         >
           Cancel
-        </button>
+        </Button>
       </div>
     </form>
   );
@@ -178,44 +175,42 @@ function RenameBaseForm({
 
   return (
     <form
-      className="flex flex-col gap-3 rounded border border-line bg-canvas p-4"
+      className="flex flex-col gap-3 rounded-md border border-border bg-background p-4"
       onSubmit={form.handleSubmit((values) => renameMutation.mutate(values))}
     >
-      <h3 className="m-0 font-display text-base text-ink">Rename {base.id}</h3>
-      <label className="flex flex-col gap-1.5 text-sm">
-        <span>Name</span>
-        <input
-          className={inputClass}
+      <h3 className="m-0 font-display text-base text-foreground">
+        Rename {base.id}
+      </h3>
+      <div className="flex flex-col gap-1.5">
+        <Label htmlFor="kb-rename-name">Name</Label>
+        <Input
+          id="kb-rename-name"
           disabled={renameMutation.isPending}
           {...form.register("name")}
         />
         {form.formState.errors.name ? (
-          <span className="text-danger text-xs">
+          <span className="text-destructive text-xs">
             {form.formState.errors.name.message}
           </span>
         ) : null}
-      </label>
+      </div>
       {renameMutation.isError ? (
-        <p className="m-0 text-danger text-sm">
+        <p className="m-0 text-destructive text-sm">
           {errorMessage(renameMutation.error)}
         </p>
       ) : null}
       <div className="flex flex-wrap gap-2">
-        <button
-          type="submit"
-          className={primaryButton}
-          disabled={renameMutation.isPending}
-        >
+        <Button type="submit" disabled={renameMutation.isPending}>
           {renameMutation.isPending ? "Saving…" : "Save"}
-        </button>
-        <button
+        </Button>
+        <Button
           type="button"
-          className={secondaryButton}
+          variant="outline"
           disabled={renameMutation.isPending}
           onClick={onCancel}
         >
           Cancel
-        </button>
+        </Button>
       </div>
     </form>
   );
@@ -245,33 +240,33 @@ function DeleteBaseConfirm({
   });
 
   return (
-    <div className="flex flex-col gap-3 rounded border border-danger bg-canvas p-4">
-      <p className="m-0 text-ink text-sm">
+    <div className="flex flex-col gap-3 rounded-md border border-destructive/60 bg-background p-4">
+      <p className="m-0 text-foreground text-sm">
         Delete <span className="font-mono">{base.id}</span>? This removes its
         pages, chunks, and vectors.
       </p>
       {deleteMutation.isError ? (
-        <p className="m-0 text-danger text-sm">
+        <p className="m-0 text-destructive text-sm">
           {errorMessage(deleteMutation.error)}
         </p>
       ) : null}
       <div className="flex flex-wrap gap-2">
-        <button
+        <Button
           type="button"
-          className={dangerButton}
+          variant="destructive"
           disabled={deleteMutation.isPending}
           onClick={() => deleteMutation.mutate()}
         >
           {deleteMutation.isPending ? "Deleting…" : "Delete"}
-        </button>
-        <button
+        </Button>
+        <Button
           type="button"
-          className={secondaryButton}
+          variant="outline"
           disabled={deleteMutation.isPending}
           onClick={onCancel}
         >
           Cancel
-        </button>
+        </Button>
       </div>
     </div>
   );
@@ -304,118 +299,133 @@ export function KnowledgeBasePanel() {
 
   return (
     <div className="flex w-full flex-col gap-4">
-      <section className="flex flex-col gap-3 rounded-md border border-line bg-surface p-6 shadow-sm">
-        <h1 className="m-0 font-display text-2xl text-ink">Knowledge base</h1>
-        <p className="m-0 text-muted text-sm">
-          Pick a knowledge base, then inspect ingested pages and manage its
-          corpus.
-        </p>
-        <div className="flex flex-wrap items-end gap-2">
-          <KnowledgeBaseSelector
-            actorApiKey={token}
-            selectedId={kbId}
-            onSelect={(id) => {
-              setKbId(id);
-              setPanel("none");
-            }}
-          />
-          <button
-            type="button"
-            className={secondaryButton}
-            onClick={() => switchPanel("create")}
-          >
-            New
-          </button>
-          <button
-            type="button"
-            className={secondaryButton}
-            disabled={!selected}
-            onClick={() => switchPanel("rename")}
-          >
-            Rename
-          </button>
-          <button
-            type="button"
-            className={secondaryButton}
-            disabled={!selected}
-            onClick={() => switchPanel("delete")}
-          >
-            Delete
-          </button>
-          {selected ? (
-            <Link
-              to={`/neuxus/retrieval?kb=${encodeURIComponent(selected.id)}`}
-              className={`${secondaryButton} inline-block no-underline`}
+      <Card>
+        <CardHeader>
+          <CardTitle className="text-2xl">Knowledge base</CardTitle>
+          <CardDescription>
+            Pick a knowledge base, then inspect ingested pages and manage its
+            corpus.
+          </CardDescription>
+        </CardHeader>
+        <CardContent className="flex flex-col gap-3">
+          <div className="flex flex-wrap items-end gap-2">
+            <KnowledgeBaseSelector
+              actorApiKey={token}
+              selectedId={kbId}
+              onSelect={(id) => {
+                setKbId(id);
+                setPanel("none");
+              }}
+            />
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => switchPanel("create")}
             >
-              Test retrieval
-            </Link>
+              New
+            </Button>
+            <Button
+              type="button"
+              variant="outline"
+              disabled={!selected}
+              onClick={() => switchPanel("rename")}
+            >
+              Rename
+            </Button>
+            <Button
+              type="button"
+              variant="outline"
+              disabled={!selected}
+              onClick={() => switchPanel("delete")}
+            >
+              Delete
+            </Button>
+            {selected ? (
+              <Button asChild variant="outline">
+                <Link
+                  to={`/neuxus/retrieval?kb=${encodeURIComponent(selected.id)}`}
+                >
+                  Test retrieval
+                </Link>
+              </Button>
+            ) : null}
+          </div>
+          {panel === "create" ? (
+            <CreateBaseForm
+              apiKey={token}
+              onCreated={(base) => {
+                setKbId(base.id);
+                setPanel("none");
+              }}
+              onCancel={() => setPanel("none")}
+            />
           ) : null}
-        </div>
-        {panel === "create" ? (
-          <CreateBaseForm
-            apiKey={token}
-            onCreated={(base) => {
-              setKbId(base.id);
-              setPanel("none");
-            }}
-            onCancel={() => setPanel("none")}
-          />
-        ) : null}
-        {panel === "rename" && selected ? (
-          <RenameBaseForm
-            key={selected.id}
-            apiKey={token}
-            base={selected}
-            onDone={() => setPanel("none")}
-            onCancel={() => setPanel("none")}
-          />
-        ) : null}
-        {panel === "delete" && selected ? (
-          <DeleteBaseConfirm
-            key={selected.id}
-            apiKey={token}
-            base={selected}
-            onDeleted={() => {
-              setKbId(null);
-              setPanel("none");
-            }}
-            onCancel={() => setPanel("none")}
-          />
-        ) : null}
-      </section>
+          {panel === "rename" && selected ? (
+            <RenameBaseForm
+              key={selected.id}
+              apiKey={token}
+              base={selected}
+              onDone={() => setPanel("none")}
+              onCancel={() => setPanel("none")}
+            />
+          ) : null}
+          {panel === "delete" && selected ? (
+            <DeleteBaseConfirm
+              key={selected.id}
+              apiKey={token}
+              base={selected}
+              onDeleted={() => {
+                setKbId(null);
+                setPanel("none");
+              }}
+              onCancel={() => setPanel("none")}
+            />
+          ) : null}
+        </CardContent>
+      </Card>
 
       {basesQuery.isLoading ? (
-        <section className="flex flex-col gap-2 rounded-md border border-line bg-surface p-6">
-          <p className="m-0 text-muted text-sm">Loading knowledge bases…</p>
-        </section>
+        <Card>
+          <CardContent>
+            <p className="m-0 text-muted-foreground text-sm">
+              Loading knowledge bases…
+            </p>
+          </CardContent>
+        </Card>
       ) : basesQuery.isError ? (
-        <section className="flex flex-col items-start gap-2 rounded-md border border-line bg-surface p-6">
-          <p className="m-0 text-danger text-sm">
-            {errorMessage(basesQuery.error)}
-          </p>
-          <button
-            type="button"
-            className={secondaryButton}
-            onClick={() => void basesQuery.refetch()}
-          >
-            Retry
-          </button>
-        </section>
+        <Card>
+          <CardContent className="flex flex-col items-start gap-2">
+            <p className="m-0 text-destructive text-sm">
+              {errorMessage(basesQuery.error)}
+            </p>
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => void basesQuery.refetch()}
+            >
+              Retry
+            </Button>
+          </CardContent>
+        </Card>
       ) : !selected ? (
-        <section className="flex flex-col gap-2 rounded-md border border-line bg-surface p-6">
-          <p className="m-0 text-muted text-sm">
-            No knowledge bases yet. Use <strong>New</strong> to create one.
-          </p>
-        </section>
+        <Card>
+          <CardContent>
+            <p className="m-0 text-muted-foreground text-sm">
+              No knowledge bases yet. Use <strong>New</strong> to create one.
+            </p>
+          </CardContent>
+        </Card>
       ) : (
         <>
           {selected.writable ? (
-            <section className="flex flex-col gap-2 rounded-md border border-line bg-surface p-6">
-              <p className="m-0 text-muted text-sm">
-                Direct-write knowledge base — no corpus. Page editing is coming
-                later.
-              </p>
-            </section>
+            <Card>
+              <CardContent>
+                <p className="m-0 text-muted-foreground text-sm">
+                  Direct-write knowledge base — no corpus. Page editing is
+                  coming later.
+                </p>
+              </CardContent>
+            </Card>
           ) : (
             <CorpusSettingsBlock
               actorApiKey={token}
@@ -424,9 +434,13 @@ export function KnowledgeBasePanel() {
           )}
           <Suspense
             fallback={
-              <section className="flex flex-col gap-2 rounded-md border border-line bg-surface p-6">
-                <p className="m-0 text-muted text-sm">Loading pages…</p>
-              </section>
+              <Card>
+                <CardContent>
+                  <p className="m-0 text-muted-foreground text-sm">
+                    Loading pages…
+                  </p>
+                </CardContent>
+              </Card>
             }
           >
             <KnowledgePagesBlock

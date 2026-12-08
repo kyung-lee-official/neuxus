@@ -11,6 +11,7 @@ the legacy chat paths here.
 | ---------------------- | ------------------------------------------------------- |
 | Vite + React 19        | SPA dev server on `:3005`, static build in `dist/`      |
 | react-router-dom       | `BrowserRouter` routes in `src/router.tsx`              |
+| shadcn/ui + Radix      | `src/components/ui/*`, icons from `lucide-react`        |
 | Tailwind CSS v4        | `src/index.css`, PostCSS via `@tailwindcss/postcss`     |
 | TanStack Query         | Server state, same stale/retry defaults as before       |
 | Zustand `persist`      | Active user/session in `localStorage` (`neuxus-active-user`) |

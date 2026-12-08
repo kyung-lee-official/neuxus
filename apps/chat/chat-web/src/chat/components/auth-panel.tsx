@@ -13,7 +13,27 @@ import {
   regenerateUserKey,
   UserQueryKey,
 } from "@/chat/lib/api";
-import { AdminBadge } from "@/shared/components/admin-badge";
+import {
+  AlertDialog,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogTrigger,
+} from "@/components/ui/alert-dialog";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
 import { displayName } from "@/shared/lib/display-name";
 
 const createUserSchema = z.object({
@@ -133,51 +153,52 @@ export function AuthPanel() {
   }
 
   return (
-    <section className="flex w-full max-w-md flex-col overflow-hidden rounded-md border border-line bg-surface shadow-sm">
-      <div className="shrink-0 px-6 pt-6">
-        <div className="mb-4 flex items-center justify-between gap-2">
-          <h1 className="m-0 font-display text-2xl text-ink">Sign in</h1>
-          <button
+    <Card className="w-full max-w-md gap-0 overflow-hidden py-0">
+      <CardHeader className="px-6 pt-6">
+        <div className="flex items-center justify-between gap-2">
+          <CardTitle className="text-2xl">Sign in</CardTitle>
+          <Button
             type="button"
-            className="rounded border border-line bg-transparent px-2 py-0.5 text-muted text-xs hover:border-ink hover:text-ink disabled:cursor-not-allowed disabled:opacity-60"
+            variant="outline"
+            size="xs"
             onClick={() => void usersQuery.refetch()}
             disabled={busy}
           >
             Refresh
-          </button>
+          </Button>
         </div>
-        <p className="mt-0 mb-4 text-muted text-sm">
+        <CardDescription>
           Select a user, then Sign in. Switching users here does not change the
           conversation session until you sign in.
-        </p>
+        </CardDescription>
         {signedInUserId ? (
-          <p className="mt-0 mb-4 text-muted text-sm">
+          <p className="m-0 text-muted-foreground text-sm">
             Currently signed in as{" "}
-            <strong className="inline-flex items-center gap-1.5 text-ink">
+            <strong className="inline-flex items-center gap-1.5 text-foreground">
               {signedInUserId}
               {users.some(
                 (u) => u.id === signedInUserId && u.role === "admin",
               ) ? (
-                <AdminBadge />
+                <Badge variant="outline">admin</Badge>
               ) : null}
             </strong>
             . You can keep that session or sign in as someone else.
           </p>
         ) : null}
         {actionError ? (
-          <p className="mt-0 mb-3 text-danger text-sm">{actionError}</p>
+          <p className="m-0 text-destructive text-sm">{actionError}</p>
         ) : null}
-      </div>
+      </CardHeader>
 
-      <div className="max-h-66 min-h-0 overflow-y-auto px-6">
+      <div className="max-h-66 min-h-0 overflow-y-auto px-6 py-4">
         {usersQuery.isLoading ? (
-          <p className="m-0 text-muted text-sm">Loading users…</p>
+          <p className="m-0 text-muted-foreground text-sm">Loading users…</p>
         ) : users.length === 0 ? (
-          <p className="m-0 text-muted text-sm">
+          <p className="m-0 text-muted-foreground text-sm">
             No users yet. Create one below to get started.
           </p>
         ) : (
-          <ul className="m-0 flex list-none flex-col gap-2.5 p-0 pb-2">
+          <ul className="m-0 flex list-none flex-col gap-2.5 p-0">
             {users.map((user) => {
               const selected = user.id === selectedId;
               const signedIn = user.id === signedInUserId;
@@ -186,56 +207,75 @@ export function AuthPanel() {
                   key={user.id}
                   className={
                     selected
-                      ? "flex w-full items-stretch gap-2 rounded border border-accent border-l-4 bg-accent/15 px-2.5 py-2"
-                      : "flex w-full items-stretch gap-2 rounded border border-line bg-canvas px-2.5 py-2"
+                      ? "flex w-full items-stretch gap-2 rounded-md border border-primary bg-primary/10 px-2.5 py-2"
+                      : "flex w-full items-stretch gap-2 rounded-md border border-border bg-background px-2.5 py-2"
                   }
                 >
                   <button
                     type="button"
-                    className="flex min-w-0 flex-1 cursor-pointer flex-col gap-1 border-0 bg-transparent p-0 text-left text-ink disabled:cursor-not-allowed disabled:opacity-60"
+                    className="flex min-w-0 flex-1 cursor-pointer flex-col gap-1 border-0 bg-transparent p-0 text-left text-foreground disabled:cursor-not-allowed disabled:opacity-60"
                     onClick={() => setSelectedId(user.id)}
                     disabled={busy}
                   >
                     <span className="flex items-center gap-2 font-display text-base">
                       {displayName(user.id)}
-                      {user.role === "admin" ? <AdminBadge /> : null}
+                      {user.role === "admin" ? (
+                        <Badge variant="outline">admin</Badge>
+                      ) : null}
                       {signedIn ? (
-                        <span className="font-mono text-muted text-xs">
+                        <span className="font-mono text-muted-foreground text-xs">
                           (signed in)
                         </span>
                       ) : null}
                     </span>
-                    <code className="break-all font-mono text-muted text-xs">
+                    <code className="break-all font-mono text-muted-foreground text-xs">
                       {user.apiKey}
                     </code>
                   </button>
                   <div className="flex shrink-0 items-center gap-1.5">
-                    <button
+                    <Button
                       type="button"
-                      className="rounded border border-line bg-transparent px-2 py-0.5 text-muted text-xs hover:border-ink hover:text-ink disabled:cursor-not-allowed disabled:opacity-60"
+                      variant="outline"
+                      size="xs"
                       onClick={() => regenerateMutation.mutate(user.id)}
                       disabled={busy || !actorApiKey}
                       title="Regenerate API key"
                     >
                       New key
-                    </button>
-                    <button
-                      type="button"
-                      className="rounded border border-line bg-transparent px-2 py-0.5 text-muted text-xs hover:border-danger hover:text-danger disabled:cursor-not-allowed disabled:opacity-60"
-                      onClick={() => {
-                        if (
-                          !window.confirm(
-                            `Delete user "${user.id}"? Memories and chat will cascade.`,
-                          )
-                        ) {
-                          return;
-                        }
-                        deleteMutation.mutate(user.id);
-                      }}
-                      disabled={busy || !actorApiKey}
-                    >
-                      Delete
-                    </button>
+                    </Button>
+                    <AlertDialog>
+                      <AlertDialogTrigger asChild>
+                        <Button
+                          type="button"
+                          variant="outline"
+                          size="xs"
+                          disabled={busy || !actorApiKey}
+                        >
+                          Delete
+                        </Button>
+                      </AlertDialogTrigger>
+                      <AlertDialogContent>
+                        <AlertDialogHeader>
+                          <AlertDialogTitle>
+                            Delete user “{user.id}”?
+                          </AlertDialogTitle>
+                          <AlertDialogDescription>
+                            Memories, sessions, and chat messages for this user
+                            are deleted with it. This cannot be undone.
+                          </AlertDialogDescription>
+                        </AlertDialogHeader>
+                        <AlertDialogFooter>
+                          <AlertDialogCancel>Cancel</AlertDialogCancel>
+                          <Button
+                            type="button"
+                            variant="destructive"
+                            onClick={() => deleteMutation.mutate(user.id)}
+                          >
+                            Delete user
+                          </Button>
+                        </AlertDialogFooter>
+                      </AlertDialogContent>
+                    </AlertDialog>
                   </div>
                 </li>
               );
@@ -244,15 +284,15 @@ export function AuthPanel() {
         )}
       </div>
 
-      <div className="shrink-0 border-line border-t px-6 pt-4 pb-6">
-        <button
+      <CardContent className="border-border border-t px-6 pt-4 pb-6">
+        <Button
           type="button"
-          className="mb-4 w-full rounded border border-accent bg-accent px-3.5 py-2 text-white disabled:cursor-not-allowed disabled:opacity-60"
+          className="mb-4 w-full"
           disabled={busy || !selectedId}
           onClick={signIn}
         >
           Sign in{selectedId ? ` as ${displayName(selectedId)}` : ""}
-        </button>
+        </Button>
 
         <form
           className="flex flex-col gap-2"
@@ -260,29 +300,30 @@ export function AuthPanel() {
             createMutation.mutate(values),
           )}
         >
-          <label className="flex flex-col gap-1.5 text-sm">
-            <span>New user id</span>
-            <input
-              className="w-full rounded border border-line bg-canvas px-2.5 py-2 text-ink disabled:opacity-60"
+          <div className="flex flex-col gap-1.5">
+            <Label htmlFor="new-user-id">New user id</Label>
+            <Input
+              id="new-user-id"
               placeholder="e.g. mina"
               disabled={busy}
               {...createForm.register("id")}
             />
-          </label>
+          </div>
           {createForm.formState.errors.id ? (
-            <p className="m-0 text-danger text-sm">
+            <p className="m-0 text-destructive text-sm">
               {createForm.formState.errors.id.message}
             </p>
           ) : null}
-          <button
+          <Button
             type="submit"
-            className="self-start rounded border border-line bg-transparent px-3.5 py-1.5 text-ink disabled:cursor-not-allowed disabled:opacity-60"
+            variant="outline"
+            className="self-start"
             disabled={busy}
           >
             Create user
-          </button>
+          </Button>
         </form>
-      </div>
-    </section>
+      </CardContent>
+    </Card>
   );
 }

@@ -1,8 +1,25 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
+import {
+  AlertDialog,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogTrigger,
+} from "@/components/ui/alert-dialog";
+import { Button } from "@/components/ui/button";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
 import { ApiError, nukeDatabase } from "@/neuxus/lib/api";
-import { Modal } from "@/shared/components/modal";
 import { LogSettingsBlock } from "./log-settings-block";
 import { ModelConfigPanel } from "./model-config-panel";
 import { useNeuxusAuth } from "./neuxus-shell";
@@ -59,48 +76,58 @@ function NukeDbBlock({
   });
 
   return (
-    <section className="flex flex-col gap-3 rounded-md border border-line bg-surface p-6">
-      <h2 className="m-0 font-display text-ink text-lg">Danger zone</h2>
-      <p className="m-0 text-muted text-sm">
-        Hard-wipe the neuxus database. Re-run Prisma migrate and seed afterward.
-      </p>
-      {nukeMutation.isError ? (
-        <p className="m-0 text-danger text-sm">
-          {errorMessage(nukeMutation.error)}
-        </p>
-      ) : null}
-      <button
-        type="button"
-        className="self-start rounded border border-danger bg-transparent px-3.5 py-2 text-danger hover:bg-danger/10 disabled:cursor-not-allowed disabled:opacity-60"
-        disabled={nukeMutation.isPending}
-        onClick={() => onConfirmOpen(true)}
-      >
-        Nuke DB
-      </button>
-      <Modal
-        open={confirmOpen}
-        title="Nuke DB?"
-        titleId="nuke-dialog-title"
-        onClose={() => onConfirmOpen(false)}
-        closeDisabled={nukeMutation.isPending}
-      >
-        <p className="m-0 text-muted text-sm">
-          Drops the entire <code className="font-mono text-xs">public</code>{" "}
-          schema on <code className="font-mono text-xs">DATABASE_URL</code>{" "}
-          (tables and extensions). Cannot be undone. Afterward run Prisma
-          migrate and <code className="font-mono text-xs">bun run seed</code>.
-        </p>
-        <div className="mt-4 flex justify-end">
-          <button
-            type="button"
-            className="rounded border border-danger bg-danger px-3.5 py-2 text-sm text-white disabled:cursor-not-allowed disabled:opacity-60"
-            disabled={nukeMutation.isPending}
-            onClick={() => nukeMutation.mutate()}
-          >
-            {nukeMutation.isPending ? "Nuking…" : "Nuke DB"}
-          </button>
-        </div>
-      </Modal>
-    </section>
+    <Card className="border-destructive/40">
+      <CardHeader>
+        <CardTitle className="text-destructive text-lg">Danger zone</CardTitle>
+        <CardDescription>
+          Hard-wipe the neuxus database. Re-run Prisma migrate and seed
+          afterward.
+        </CardDescription>
+      </CardHeader>
+      <CardContent className="flex flex-col gap-3">
+        {nukeMutation.isError ? (
+          <p className="m-0 text-destructive text-sm">
+            {errorMessage(nukeMutation.error)}
+          </p>
+        ) : null}
+        <AlertDialog open={confirmOpen} onOpenChange={onConfirmOpen}>
+          <AlertDialogTrigger asChild>
+            <Button
+              type="button"
+              variant="outline"
+              className="self-start border-destructive text-destructive hover:bg-destructive/10"
+              disabled={nukeMutation.isPending}
+            >
+              Nuke DB
+            </Button>
+          </AlertDialogTrigger>
+          <AlertDialogContent>
+            <AlertDialogHeader>
+              <AlertDialogTitle>Nuke DB?</AlertDialogTitle>
+              <AlertDialogDescription>
+                Drops the entire{" "}
+                <code className="font-mono text-xs">public</code> schema on{" "}
+                <code className="font-mono text-xs">DATABASE_URL</code> (tables
+                and extensions). Cannot be undone. Afterward run Prisma migrate
+                and <code className="font-mono text-xs">bun run seed</code>.
+              </AlertDialogDescription>
+            </AlertDialogHeader>
+            <AlertDialogFooter>
+              <AlertDialogCancel disabled={nukeMutation.isPending}>
+                Cancel
+              </AlertDialogCancel>
+              <Button
+                type="button"
+                variant="destructive"
+                disabled={nukeMutation.isPending}
+                onClick={() => nukeMutation.mutate()}
+              >
+                {nukeMutation.isPending ? "Nuking…" : "Nuke DB"}
+              </Button>
+            </AlertDialogFooter>
+          </AlertDialogContent>
+        </AlertDialog>
+      </CardContent>
+    </Card>
   );
 }

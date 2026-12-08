@@ -10,6 +10,7 @@ Vite + React SPA for the neuxus core UI. It is the only frontend that talks to
 | ------------------------- | ---------------------------------------------------- |
 | Vite + React 19           | Dev server on `PORT` (default `3000`), `dist/` build |
 | react-router-dom          | `BrowserRouter` routes in `src/router.tsx`           |
+| shadcn/ui + Radix         | `src/components/ui/*`, icons from `lucide-react`     |
 | Tailwind CSS v4           | `src/index.css`, PostCSS via `@tailwindcss/postcss`  |
 | TanStack Query            | Server state in `src/neuxus/lib/api.ts` callers       |
 | Zustand `persist`         | Service token in `localStorage` (`neuxus-auth`)      |

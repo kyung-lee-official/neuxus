@@ -1,6 +1,14 @@
 import { useQuery } from "@tanstack/react-query";
 import { useMemo } from "react";
 import { Link } from "react-router-dom";
+import { Badge } from "@/components/ui/badge";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
 import {
   getProviderConnections,
   getProviders,
@@ -34,9 +42,9 @@ function isFullyConfiguredClient(
 }
 
 /**
- * `/server-settings/providers` — list every catalog provider as a
- * navigation entry. Each row links to `/server-settings/providers/[providerId]`
- * where the user configures that provider's connection.
+ * `/neuxus/server-settings/providers` — list every catalog provider as a
+ * navigation entry. Each row links to the provider detail page where the user
+ * configures that provider's connection.
  */
 export function ProviderListPanel() {
   const token = useNeuxusToken();
@@ -78,17 +86,19 @@ export function ProviderListPanel() {
 
   return (
     <div className="flex w-full flex-col gap-4">
-      <section className="flex flex-col gap-2 rounded-md border border-line bg-surface p-6 shadow-sm">
-        <h1 className="m-0 font-display text-2xl text-ink">Providers</h1>
-        <p className="m-0 text-muted text-sm">
-          Each provider hosts one or more catalog models. Pick a provider to
-          configure its connection — fully-configured providers make every model
-          under them selectable on the Server settings page.
-        </p>
-      </section>
+      <Card>
+        <CardHeader>
+          <CardTitle className="text-2xl">Providers</CardTitle>
+          <CardDescription>
+            Each provider hosts one or more catalog models. Pick a provider to
+            configure its connection — fully-configured providers make every
+            model under them selectable on the Server settings page.
+          </CardDescription>
+        </CardHeader>
+      </Card>
 
       {providersQuery.isLoading ? (
-        <p className="m-0 text-muted text-sm">Loading providers…</p>
+        <p className="m-0 text-muted-foreground text-sm">Loading providers…</p>
       ) : (
         <div className="flex flex-col gap-3">
           {rows.map((row) => (
@@ -144,48 +154,41 @@ function ProviderRow({ row }: { row: ProviderRow }) {
   return (
     <Link
       to={`/neuxus/server-settings/providers/${encodeURIComponent(provider.id)}`}
-      className="flex flex-col gap-2 rounded-md border border-line bg-surface p-6 no-underline hover:border-accent"
+      className="group no-underline"
     >
-      <div className="flex flex-wrap items-baseline justify-between gap-2">
-        <div>
-          <h2 className="m-0 font-display text-ink text-lg">
-            {provider.displayName}
-          </h2>
-          <p className="m-0 text-muted text-xs">
-            <span className="font-mono">{provider.id}</span>
-            {provider.baseUrl ? (
-              <>
-                {" · "}
-                <span className="font-mono">{provider.baseUrl}</span>
-              </>
-            ) : null}
-          </p>
-          <p className="m-0 text-muted text-xs">
+      <Card className="gap-2 transition-colors group-hover:border-primary">
+        <CardHeader>
+          <CardTitle className="flex flex-wrap items-baseline justify-between gap-2 text-lg">
+            <span>{provider.displayName}</span>
+            <span className="flex flex-wrap items-center gap-1.5">
+              {anyInUse ? <Badge variant="secondary">in use</Badge> : null}
+              {modelCount === 0 ? (
+                <Badge variant="outline">no models</Badge>
+              ) : configured ? (
+                <Badge className="border-transparent bg-ok/15 text-ok">
+                  configured · {modelCount} model
+                  {modelCount === 1 ? "" : "s"}
+                </Badge>
+              ) : (
+                <Badge className="border-transparent bg-warning/15 text-warning">
+                  not configured · {modelCount} model
+                  {modelCount === 1 ? "" : "s"}
+                </Badge>
+              )}
+            </span>
+          </CardTitle>
+          <CardDescription className="font-mono text-xs">
+            {provider.id}
+            {provider.baseUrl ? ` · ${provider.baseUrl}` : ""}
+          </CardDescription>
+        </CardHeader>
+        <CardContent>
+          <p className="m-0 text-muted-foreground text-xs">
             Capabilities:{" "}
             {capabilities.length > 0 ? capabilities.join(", ") : "—"}
           </p>
-        </div>
-        <div className="flex flex-wrap items-center gap-2">
-          {anyInUse ? (
-            <span className="rounded bg-accent/15 px-2 py-0.5 font-mono text-accent text-xs">
-              in use
-            </span>
-          ) : null}
-          {modelCount === 0 ? (
-            <span className="rounded bg-line px-2 py-0.5 font-mono text-muted text-xs">
-              no models
-            </span>
-          ) : configured ? (
-            <span className="rounded bg-ok/15 px-2 py-0.5 font-mono text-ok text-xs">
-              configured · {modelCount} model{modelCount === 1 ? "" : "s"}
-            </span>
-          ) : (
-            <span className="rounded bg-warning/15 px-2 py-0.5 font-mono text-warning text-xs">
-              not configured · {modelCount} model{modelCount === 1 ? "" : "s"}
-            </span>
-          )}
-        </div>
-      </div>
+        </CardContent>
+      </Card>
     </Link>
   );
 }

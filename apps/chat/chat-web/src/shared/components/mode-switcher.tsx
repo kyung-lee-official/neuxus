@@ -1,4 +1,5 @@
 import { Link } from "react-router-dom";
+import { Button } from "@/components/ui/button";
 
 const DEFAULT_NEUXUS_WEB_URL = "http://localhost:3000";
 
@@ -13,20 +14,19 @@ export function ModeSwitcher() {
   return (
     <nav
       aria-label="Switch app"
-      className="fixed top-3 left-3 z-50 flex items-center gap-1 rounded-full border border-line bg-surface p-1 shadow-sm"
+      className="fixed top-3 left-3 z-50 flex items-center gap-1 rounded-full border border-border bg-card p-1 shadow-sm"
     >
-      <a
-        href={neuxusWebUrl()}
-        className="rounded-full px-3 py-1 font-display text-muted text-xs no-underline hover:text-ink"
+      <Button
+        asChild
+        size="xs"
+        variant="ghost"
+        className="rounded-full font-display"
       >
-        NEUXUS
-      </a>
-      <Link
-        to="/"
-        className="rounded-full bg-accent px-3 py-1 font-display text-white text-xs no-underline"
-      >
-        Chat
-      </Link>
+        <a href={neuxusWebUrl()}>NEUXUS</a>
+      </Button>
+      <Button asChild size="xs" className="rounded-full font-display">
+        <Link to="/">Chat</Link>
+      </Button>
     </nav>
   );
 }

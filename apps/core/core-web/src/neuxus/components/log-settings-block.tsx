@@ -4,6 +4,28 @@ import { useEffect, useMemo, useState } from "react";
 import { useForm } from "react-hook-form";
 import { z } from "zod";
 import {
+  AlertDialog,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogTrigger,
+} from "@/components/ui/alert-dialog";
+import { Button } from "@/components/ui/button";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
+import { Checkbox } from "@/components/ui/checkbox";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Separator } from "@/components/ui/separator";
+import {
   ApiError,
   getLogSettings,
   type LogSink,
@@ -12,7 +34,6 @@ import {
   resetLogSettings,
   UserQueryKey,
 } from "@/neuxus/lib/api";
-import { Modal } from "@/shared/components/modal";
 
 const logSchema = z.object({
   console: z.boolean(),
@@ -134,193 +155,206 @@ export function LogSettingsBlock({ actorApiKey }: { actorApiKey: string }) {
   );
 
   return (
-    <section className="flex flex-col gap-3.5 rounded-md border border-line bg-surface p-6">
-      <h2 className="m-0 font-display text-ink text-lg">Logger</h2>
-      <p className="m-0 text-muted text-sm">
-        Runtime config for the structured logger. Empty fields use app defaults
-        at runtime. Changes apply to new log records only — the process must be
-        restarted to apply a new queue capacity.
-      </p>
+    <Card>
+      <CardHeader>
+        <CardTitle className="text-lg">Logger</CardTitle>
+        <CardDescription>
+          Runtime config for the structured logger. Empty fields use app
+          defaults at runtime. Changes apply to new log records only — the
+          process must be restarted to apply a new queue capacity.
+        </CardDescription>
+      </CardHeader>
+      <CardContent className="flex flex-col gap-4">
+        {settingsQuery.isLoading ? (
+          <p className="m-0 text-muted-foreground text-sm">
+            Loading log settings…
+          </p>
+        ) : (
+          <form
+            className="flex flex-col gap-4"
+            onSubmit={form.handleSubmit((values) =>
+              saveMutation.mutate(values),
+            )}
+          >
+            <fieldset className="flex flex-col gap-3 rounded-md border border-border p-3">
+              <legend className="px-1 text-sm">Sinks</legend>
+              <p className="m-0 text-muted-foreground text-xs">
+                Defaults:{" "}
+                {Array.from(defaultSinks).length > 0
+                  ? Array.from(defaultSinks).join(", ")
+                  : "—"}
+              </p>
+              <div className="flex items-start gap-2.5">
+                <Checkbox
+                  id="log-console"
+                  checked={form.watch("console")}
+                  disabled={busy}
+                  onCheckedChange={(checked) =>
+                    form.setValue("console", checked === true)
+                  }
+                />
+                <Label htmlFor="log-console" className="font-normal text-sm">
+                  <code className="font-mono text-xs">console</code> — stdout
+                  (always available)
+                </Label>
+              </div>
+              <div className="flex items-start gap-2.5">
+                <Checkbox
+                  id="log-postgres"
+                  checked={form.watch("postgres")}
+                  disabled={busy}
+                  onCheckedChange={(checked) =>
+                    form.setValue("postgres", checked === true)
+                  }
+                />
+                <Label htmlFor="log-postgres" className="font-normal text-sm">
+                  <code className="font-mono text-xs">postgres</code> — INSERT
+                  rows into <code className="font-mono text-xs">app_log</code>
+                </Label>
+              </div>
+            </fieldset>
 
-      {settingsQuery.isLoading ? (
-        <p className="m-0 text-muted text-sm">Loading log settings…</p>
-      ) : (
-        <form
-          className="flex flex-col gap-3"
-          onSubmit={form.handleSubmit((values) => saveMutation.mutate(values))}
-        >
-          <fieldset className="flex flex-col gap-2 rounded border border-line p-3">
-            <legend className="px-1 text-sm">Sinks</legend>
-            <p className="m-0 text-muted text-xs">
-              Defaults:{" "}
-              {Array.from(defaultSinks).length > 0
-                ? Array.from(defaultSinks).join(", ")
-                : "—"}
+            <div className="flex flex-col gap-1.5">
+              <Label htmlFor="log-queue-size">Queue size</Label>
+              <Input
+                id="log-queue-size"
+                inputMode="numeric"
+                placeholder={
+                  placeholders ? String(placeholders.queueSize) : undefined
+                }
+                disabled={busy}
+                {...form.register("queueSize")}
+              />
+              <p className="m-0 text-muted-foreground text-xs">
+                Bounded queue capacity for the postgres sink. Records past the
+                cap are dropped (oldest first).
+              </p>
+            </div>
+
+            <div className="flex flex-col gap-1.5">
+              <Label htmlFor="log-drain-timeout">Drain timeout (ms)</Label>
+              <Input
+                id="log-drain-timeout"
+                inputMode="numeric"
+                placeholder={
+                  placeholders ? String(placeholders.drainTimeoutMs) : undefined
+                }
+                disabled={busy}
+                {...form.register("drainTimeoutMs")}
+              />
+              <p className="m-0 text-muted-foreground text-xs">
+                Budget for draining the queue on shutdown / SIGTERM.
+              </p>
+            </div>
+
+            <div className="flex items-center gap-2.5">
+              <Checkbox
+                id="log-pretty"
+                checked={form.watch("pretty")}
+                disabled={busy}
+                onCheckedChange={(checked) =>
+                  form.setValue("pretty", checked === true)
+                }
+              />
+              <Label htmlFor="log-pretty" className="font-normal text-sm">
+                Pretty stdout (pino-pretty)
+              </Label>
+            </div>
+
+            {actionError ? (
+              <p className="m-0 text-destructive text-sm">{actionError}</p>
+            ) : null}
+            {saveMutation.isSuccess || resetMutation.isSuccess ? (
+              <p className="m-0 text-ok text-sm">Saved.</p>
+            ) : null}
+
+            <div className="flex flex-wrap gap-2">
+              <Button type="submit" disabled={busy}>
+                {saveMutation.isPending ? "Saving…" : "Save log settings"}
+              </Button>
+              <Button
+                type="button"
+                variant="outline"
+                disabled={busy}
+                onClick={() => resetMutation.mutate()}
+              >
+                Reset to defaults
+              </Button>
+            </div>
+          </form>
+        )}
+
+        <Separator />
+
+        <div className="flex flex-col gap-2">
+          <h3 className="m-0 font-display text-base text-destructive">
+            Danger zone
+          </h3>
+          <p className="m-0 text-muted-foreground text-sm">
+            Drop every row currently in{" "}
+            <code className="font-mono text-xs">app_log</code>. Configuration is
+            untouched.
+          </p>
+          {purgeDeletedCount !== null && !purgeMutation.isError ? (
+            <p className="m-0 text-ok text-sm">
+              Deleted {purgeDeletedCount}{" "}
+              {purgeDeletedCount === 1 ? "row" : "rows"} from{" "}
+              <code className="font-mono text-xs">app_log</code>.
             </p>
-            <label className="flex items-center gap-2 text-sm">
-              <input
-                type="checkbox"
-                disabled={busy}
-                {...form.register("console")}
-              />
-              <span>
-                <code className="font-mono text-xs">console</code> — stdout
-                (always available)
-              </span>
-            </label>
-            <label className="flex items-center gap-2 text-sm">
-              <input
-                type="checkbox"
-                disabled={busy}
-                {...form.register("postgres")}
-              />
-              <span>
-                <code className="font-mono text-xs">postgres</code> — INSERT
-                rows into <code className="font-mono text-xs">app_log</code>
-              </span>
-            </label>
-          </fieldset>
-
-          <label className="flex flex-col gap-1.5 text-sm">
-            <span>Queue size</span>
-            <input
-              className="w-full rounded border border-line bg-canvas px-2.5 py-2 text-ink disabled:opacity-60"
-              inputMode="numeric"
-              placeholder={
-                placeholders ? String(placeholders.queueSize) : undefined
-              }
-              disabled={busy}
-              {...form.register("queueSize")}
-            />
-            <span className="text-muted text-xs">
-              Bounded queue capacity for the postgres sink. Records past the cap
-              are dropped (oldest first).
-            </span>
-          </label>
-
-          <label className="flex flex-col gap-1.5 text-sm">
-            <span>Drain timeout (ms)</span>
-            <input
-              className="w-full rounded border border-line bg-canvas px-2.5 py-2 text-ink disabled:opacity-60"
-              inputMode="numeric"
-              placeholder={
-                placeholders ? String(placeholders.drainTimeoutMs) : undefined
-              }
-              disabled={busy}
-              {...form.register("drainTimeoutMs")}
-            />
-            <span className="text-muted text-xs">
-              Budget for draining the queue on shutdown / SIGTERM.
-            </span>
-          </label>
-
-          <label className="flex items-center gap-2 text-sm">
-            <input
-              type="checkbox"
-              disabled={busy}
-              {...form.register("pretty")}
-            />
-            <span>Pretty stdout (pino-pretty)</span>
-          </label>
-
-          {actionError ? (
-            <p className="m-0 text-danger text-sm">{actionError}</p>
           ) : null}
-          {saveMutation.isSuccess || resetMutation.isSuccess ? (
-            <p className="m-0 text-ok text-sm">Saved.</p>
+          {purgeMutation.isError ? (
+            <p className="m-0 text-destructive text-sm">{actionError}</p>
           ) : null}
 
-          <div className="flex flex-wrap gap-2">
-            <button
-              type="submit"
-              className="rounded border border-accent bg-accent px-3.5 py-1.5 text-sm text-white disabled:cursor-not-allowed disabled:opacity-60"
-              disabled={busy}
-            >
-              {saveMutation.isPending ? "Saving…" : "Save log settings"}
-            </button>
-            <button
-              type="button"
-              className="rounded border border-line bg-transparent px-3.5 py-1.5 text-ink text-sm disabled:cursor-not-allowed disabled:opacity-60"
-              disabled={busy}
-              onClick={() => resetMutation.mutate()}
-            >
-              Reset to defaults
-            </button>
-          </div>
-        </form>
-      )}
-
-      <div className="mt-2 flex flex-col gap-2 border-line border-t pt-3">
-        <h3 className="m-0 font-display text-base text-danger">Danger zone</h3>
-        <p className="m-0 text-muted text-sm">
-          Drop every row currently in{" "}
-          <code className="font-mono text-xs">app_log</code>. Configuration is
-          untouched.
-        </p>
-        {purgeDeletedCount !== null && !purgeMutation.isError ? (
-          <p className="m-0 text-ok text-sm">
-            Deleted {purgeDeletedCount}{" "}
-            {purgeDeletedCount === 1 ? "row" : "rows"} from{" "}
-            <code className="font-mono text-xs">app_log</code>.
-          </p>
-        ) : null}
-        {purgeMutation.isError ? (
-          <p className="m-0 text-danger text-sm">{actionError}</p>
-        ) : null}
-        <button
-          type="button"
-          className="self-start rounded border border-danger bg-transparent px-3.5 py-2 text-danger text-sm disabled:cursor-not-allowed disabled:opacity-60"
-          disabled={busy}
-          onClick={() => {
-            setPurgeDeletedCount(null);
-            setPurgeConfirmOpen(true);
-          }}
-        >
-          Delete all logs
-        </button>
-      </div>
-
-      <Modal
-        open={purgeConfirmOpen}
-        title="Delete all logs?"
-        titleId="purge-logs-dialog-title"
-        onClose={() => {
-          if (!purgeMutation.isPending) setPurgeConfirmOpen(false);
-        }}
-        closeDisabled={purgeMutation.isPending}
-      >
-        <p className="m-0 text-ink text-sm">
-          Delete every row in <code className="font-mono text-xs">app_log</code>
-          ?
-        </p>
-        <p className="mt-2 mb-0 text-muted text-sm">
-          This cannot be undone. Log configuration (sinks, queue size, drain
-          timeout, pretty) is not affected.
-        </p>
-        {purgeMutation.isError ? (
-          <p className="mt-3 mb-0 text-danger text-sm">
-            {errorMessage(purgeMutation.error)}
-          </p>
-        ) : null}
-        <div className="mt-4 flex justify-end gap-2">
-          <button
-            type="button"
-            className="rounded border border-line bg-transparent px-3.5 py-2 text-ink text-sm disabled:cursor-not-allowed disabled:opacity-60"
-            disabled={purgeMutation.isPending}
-            onClick={() => setPurgeConfirmOpen(false)}
+          <AlertDialog
+            open={purgeConfirmOpen}
+            onOpenChange={(open) => {
+              if (!purgeMutation.isPending) setPurgeConfirmOpen(open);
+            }}
           >
-            Cancel
-          </button>
-          <button
-            type="button"
-            className="rounded border border-danger bg-danger px-3.5 py-2 text-sm text-white disabled:cursor-not-allowed disabled:opacity-60"
-            disabled={purgeMutation.isPending}
-            onClick={() => purgeMutation.mutate()}
-          >
-            {purgeMutation.isPending ? "Deleting…" : "Delete all logs"}
-          </button>
+            <AlertDialogTrigger asChild>
+              <Button
+                type="button"
+                variant="outline"
+                className="self-start border-destructive text-destructive hover:bg-destructive/10"
+                disabled={busy}
+                onClick={() => setPurgeDeletedCount(null)}
+              >
+                Delete all logs
+              </Button>
+            </AlertDialogTrigger>
+            <AlertDialogContent>
+              <AlertDialogHeader>
+                <AlertDialogTitle>Delete all logs?</AlertDialogTitle>
+                <AlertDialogDescription>
+                  Delete every row in{" "}
+                  <code className="font-mono text-xs">app_log</code>? This
+                  cannot be undone. Log configuration (sinks, queue size, drain
+                  timeout, pretty) is not affected.
+                </AlertDialogDescription>
+              </AlertDialogHeader>
+              {purgeMutation.isError ? (
+                <p className="m-0 text-destructive text-sm">
+                  {errorMessage(purgeMutation.error)}
+                </p>
+              ) : null}
+              <AlertDialogFooter>
+                <AlertDialogCancel disabled={purgeMutation.isPending}>
+                  Cancel
+                </AlertDialogCancel>
+                <Button
+                  type="button"
+                  variant="destructive"
+                  disabled={purgeMutation.isPending}
+                  onClick={() => purgeMutation.mutate()}
+                >
+                  {purgeMutation.isPending ? "Deleting…" : "Delete all logs"}
+                </Button>
+              </AlertDialogFooter>
+            </AlertDialogContent>
+          </AlertDialog>
         </div>
-      </Modal>
-    </section>
+      </CardContent>
+    </Card>
   );
 }

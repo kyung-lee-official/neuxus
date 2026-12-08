@@ -3,6 +3,15 @@ import { useEffect, useMemo, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { useActiveUserStore } from "@/chat/lib/active-user-store";
 import { listUsers, UserQueryKey } from "@/chat/lib/api";
+import { Button } from "@/components/ui/button";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
+import { Skeleton } from "@/components/ui/skeleton";
 import { AgentSettingsBlock } from "./agent-settings-block";
 
 export function GlobalSettingsPanel() {
@@ -46,21 +55,21 @@ export function GlobalSettingsPanel() {
 
   if (!storeReady || !activeUserId) {
     return (
-      <p className="m-0 text-muted text-sm">
+      <p className="m-0 text-muted-foreground text-sm">
         {!storeReady ? "Loading…" : "Redirecting…"}
       </p>
     );
   }
 
   if (usersQuery.isLoading) {
-    return <p className="m-0 text-muted text-sm">Loading user…</p>;
+    return <Skeleton className="h-24 w-full" />;
   }
 
   if (!active) {
     return (
-      <p className="m-0 text-danger text-sm">
+      <p className="m-0 text-destructive text-sm">
         User not found.{" "}
-        <Link to="/auth" className="text-accent">
+        <Link to="/auth" className="text-primary">
           Sign in
         </Link>
       </p>
@@ -69,39 +78,37 @@ export function GlobalSettingsPanel() {
 
   if (active.role !== "admin") {
     return (
-      <section className="w-full max-w-2xl rounded-md border border-line bg-surface p-6">
-        <h1 className="m-0 font-display text-ink text-xl">Admin only</h1>
-        <p className="mt-2 mb-4 text-muted text-sm">
-          Global chat settings can only be changed by an admin.
-        </p>
-        <Link
-          to="/"
-          className="rounded border border-line bg-transparent px-3.5 py-1.5 text-ink text-sm no-underline hover:border-ink"
-        >
-          Back to chat
-        </Link>
-      </section>
+      <Card className="w-full max-w-2xl">
+        <CardHeader>
+          <CardTitle className="text-xl">Admin only</CardTitle>
+          <CardDescription>
+            Global chat settings can only be changed by an admin.
+          </CardDescription>
+        </CardHeader>
+        <CardContent>
+          <Button asChild variant="outline">
+            <Link to="/">Back to chat</Link>
+          </Button>
+        </CardContent>
+      </Card>
     );
   }
 
   return (
     <div className="flex w-full max-w-2xl flex-col gap-4">
-      <section className="flex items-center justify-between gap-2">
+      <div className="flex items-center justify-between gap-2">
         <div>
-          <h1 className="m-0 font-display text-2xl text-ink">
+          <h1 className="m-0 font-display text-2xl text-foreground">
             Global settings
           </h1>
-          <p className="mt-1 mb-0 text-muted text-sm">
+          <p className="mt-1 mb-0 text-muted-foreground text-sm">
             Applies to every chat user and agent run.
           </p>
         </div>
-        <Link
-          to="/"
-          className="rounded border border-line bg-transparent px-2 py-0.5 text-muted text-xs no-underline hover:border-ink hover:text-ink"
-        >
-          Back to chat
-        </Link>
-      </section>
+        <Button asChild variant="outline" size="xs">
+          <Link to="/">Back to chat</Link>
+        </Button>
+      </div>
 
       <AgentSettingsBlock apiKey={active.apiKey} />
     </div>

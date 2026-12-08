@@ -3,6 +3,16 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useRef, useState } from "react";
 import { useForm } from "react-hook-form";
 import { z } from "zod";
+import { Button } from "@/components/ui/button";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
 import {
   ApiError,
   type CorpusOperation,
@@ -53,8 +63,8 @@ type ActionKey =
 
 function hintClass(tone: SyncHint["tone"]): string {
   if (tone === "ok") return "m-0 text-ok text-sm";
-  if (tone === "danger") return "m-0 text-danger text-sm";
-  return "m-0 text-muted text-sm";
+  if (tone === "danger") return "m-0 text-destructive text-sm";
+  return "m-0 text-muted-foreground text-sm";
 }
 
 const STAGE_LABELS: Record<Exclude<CorpusStatus["stage"], null>, string> = {
@@ -323,124 +333,127 @@ export function CorpusSettingsBlock({
     running && status?.operation === op ? `${stageLabel(status.stage)}…` : idle;
 
   return (
-    <section className="flex flex-col gap-3.5 rounded-md border border-line bg-surface p-6">
-      <h2 className="m-0 font-display text-ink text-lg">Corpus repo</h2>
-      <p className="m-0 text-muted text-sm">
-        Git remote for the markdown corpus. Empty URL means no clone.
-      </p>
-      <p className="m-0 text-danger/60 text-sm">
-        Add this machine's SSH public key to the git repo (deploy key or
-        collaborator). Otherwise clone and pull may fail.
-      </p>
+    <Card>
+      <CardHeader>
+        <CardTitle className="text-lg">Corpus repo</CardTitle>
+        <CardDescription>
+          Git remote for the markdown corpus. Empty URL means no clone.
+        </CardDescription>
+      </CardHeader>
+      <CardContent className="flex flex-col gap-4">
+        <p className="m-0 text-destructive/80 text-sm">
+          Add this machine's SSH public key to the git repo (deploy key or
+          collaborator). Otherwise clone and pull may fail.
+        </p>
 
-      {settingsQuery.isLoading ? (
-        <p className="m-0 text-muted text-sm">Loading corpus settings…</p>
-      ) : (
-        <form
-          className="flex flex-col gap-3"
-          onSubmit={form.handleSubmit((values) => {
-            setLastAction("save");
-            saveMutation.mutate(values);
-          })}
-        >
-          <label className="flex flex-col gap-1.5 text-sm">
-            <span>Repo URL</span>
-            <input
-              className="w-full rounded border border-line bg-canvas px-2.5 py-2 text-ink disabled:opacity-60"
-              placeholder="https://github.com/org/kb.git"
-              disabled={busy}
-              {...form.register("repoUrl")}
-            />
-          </label>
-          <label className="flex flex-col gap-1.5 text-sm">
-            <span>Branch</span>
-            <input
-              className="w-full rounded border border-line bg-canvas px-2.5 py-2 text-ink disabled:opacity-60"
-              placeholder="main"
-              disabled={busy}
-              {...form.register("branch")}
-            />
-          </label>
-          <p className="m-0 font-mono text-muted text-xs">
-            Last synced SHA: {lastSyncedSha ?? "none"}
+        {settingsQuery.isLoading ? (
+          <p className="m-0 text-muted-foreground text-sm">
+            Loading corpus settings…
           </p>
-          {hint ? <p className={hintClass(hint.tone)}>{hint.text}</p> : null}
-          {saveMutation.isSuccess ? (
-            <p className="m-0 text-ok text-sm">Saved.</p>
-          ) : null}
-          <div className="flex flex-wrap gap-2">
-            <button
-              type="submit"
-              className="rounded border border-accent bg-accent px-3.5 py-1.5 text-sm text-white disabled:cursor-not-allowed disabled:opacity-60"
-              disabled={busy}
-            >
-              {saveMutation.isPending ? "Saving…" : "Save corpus"}
-            </button>
-            <button
-              type="button"
-              className="rounded border border-line bg-transparent px-3.5 py-1.5 text-ink text-sm disabled:cursor-not-allowed disabled:opacity-60"
-              disabled={busy || !hasSavedRepo}
-              onClick={() => {
-                setLastAction("clone");
-                cloneMutation.mutate();
-              }}
-            >
-              {opButtonLabel("clone", "Clone")}
-            </button>
-            <button
-              type="button"
-              className="rounded border border-line bg-transparent px-3.5 py-1.5 text-ink text-sm disabled:cursor-not-allowed disabled:opacity-60"
-              disabled={busy || !hasSavedRepo}
-              onClick={() => {
-                setLastAction("pull");
-                pullMutation.mutate();
-              }}
-            >
-              {opButtonLabel("pull", "Pull")}
-            </button>
-            <button
-              type="button"
-              className="rounded border border-line bg-transparent px-3.5 py-1.5 text-ink text-sm disabled:cursor-not-allowed disabled:opacity-60"
-              disabled={busy || !hasSavedRepo}
-              onClick={() => {
-                setLastAction("ingest");
-                ingestMutation.mutate();
-              }}
-            >
-              {opButtonLabel("ingest", "Ingest")}
-            </button>
-            <button
-              type="button"
-              className="rounded border border-line bg-transparent px-3.5 py-1.5 text-ink text-sm disabled:cursor-not-allowed disabled:opacity-60"
-              disabled={busy || !hasPages}
-              onClick={() => {
-                setLastAction("chunkify");
-                chunkifyMutation.mutate();
-              }}
-            >
-              {opButtonLabel("chunkify", "Chunkify")}
-            </button>
-            <button
-              type="button"
-              className="rounded border border-line bg-transparent px-3.5 py-1.5 text-ink text-sm disabled:cursor-not-allowed disabled:opacity-60"
-              disabled={busy || !hasPages}
-              onClick={() => {
-                setLastAction("caption");
-                captionMutation.mutate();
-              }}
-            >
-              {opButtonLabel("caption", "Caption")}
-            </button>
-          </div>
-          {!running ? (
-            <p className="m-0 text-muted text-xs">
-              Clone and Pull only update the git checkout. Ingest walks the
-              checkout into pages. Chunkify re-chunks all pages and re-embeds
-              their children. Caption re-captions and embeds image descriptions.
+        ) : (
+          <form
+            className="flex flex-col gap-4"
+            onSubmit={form.handleSubmit((values) => {
+              setLastAction("save");
+              saveMutation.mutate(values);
+            })}
+          >
+            <div className="flex flex-col gap-1.5">
+              <Label htmlFor="corpus-repo-url">Repo URL</Label>
+              <Input
+                id="corpus-repo-url"
+                placeholder="https://github.com/org/kb.git"
+                disabled={busy}
+                {...form.register("repoUrl")}
+              />
+            </div>
+            <div className="flex flex-col gap-1.5">
+              <Label htmlFor="corpus-branch">Branch</Label>
+              <Input
+                id="corpus-branch"
+                placeholder="main"
+                disabled={busy}
+                {...form.register("branch")}
+              />
+            </div>
+            <p className="m-0 font-mono text-muted-foreground text-xs">
+              Last synced SHA: {lastSyncedSha ?? "none"}
             </p>
-          ) : null}
-        </form>
-      )}
-    </section>
+            {hint ? <p className={hintClass(hint.tone)}>{hint.text}</p> : null}
+            {saveMutation.isSuccess ? (
+              <p className="m-0 text-ok text-sm">Saved.</p>
+            ) : null}
+            <div className="flex flex-wrap gap-2">
+              <Button type="submit" disabled={busy}>
+                {saveMutation.isPending ? "Saving…" : "Save corpus"}
+              </Button>
+              <Button
+                type="button"
+                variant="outline"
+                disabled={busy || !hasSavedRepo}
+                onClick={() => {
+                  setLastAction("clone");
+                  cloneMutation.mutate();
+                }}
+              >
+                {opButtonLabel("clone", "Clone")}
+              </Button>
+              <Button
+                type="button"
+                variant="outline"
+                disabled={busy || !hasSavedRepo}
+                onClick={() => {
+                  setLastAction("pull");
+                  pullMutation.mutate();
+                }}
+              >
+                {opButtonLabel("pull", "Pull")}
+              </Button>
+              <Button
+                type="button"
+                variant="outline"
+                disabled={busy || !hasSavedRepo}
+                onClick={() => {
+                  setLastAction("ingest");
+                  ingestMutation.mutate();
+                }}
+              >
+                {opButtonLabel("ingest", "Ingest")}
+              </Button>
+              <Button
+                type="button"
+                variant="outline"
+                disabled={busy || !hasPages}
+                onClick={() => {
+                  setLastAction("chunkify");
+                  chunkifyMutation.mutate();
+                }}
+              >
+                {opButtonLabel("chunkify", "Chunkify")}
+              </Button>
+              <Button
+                type="button"
+                variant="outline"
+                disabled={busy || !hasPages}
+                onClick={() => {
+                  setLastAction("caption");
+                  captionMutation.mutate();
+                }}
+              >
+                {opButtonLabel("caption", "Caption")}
+              </Button>
+            </div>
+            {!running ? (
+              <p className="m-0 text-muted-foreground text-xs">
+                Clone and Pull only update the git checkout. Ingest walks the
+                checkout into pages. Chunkify re-chunks all pages and re-embeds
+                their children. Caption re-captions and embeds image
+                descriptions.
+              </p>
+            ) : null}
+          </form>
+        )}
+      </CardContent>
+    </Card>
   );
 }

@@ -1,4 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { ExternalLink, Pencil, Plus, Trash2 } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { useActiveUserStore } from "@/chat/lib/active-user-store";
@@ -14,8 +15,28 @@ import {
   UserQueryKey,
   type UserSessionRow,
 } from "@/chat/lib/api";
-import { AdminBadge } from "@/shared/components/admin-badge";
-import { Modal } from "@/shared/components/modal";
+import {
+  AlertDialog,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Separator } from "@/components/ui/separator";
 import { formatDateTime } from "@/shared/lib/date-time";
 import { displayName } from "@/shared/lib/display-name";
 
@@ -32,49 +53,6 @@ function errorMessage(err: unknown): string {
   if (err instanceof ApiError) return err.message;
   if (err instanceof Error) return err.message;
   return String(err);
-}
-
-function PencilIcon({ className }: { className?: string }) {
-  return (
-    <svg
-      className={className}
-      width="12"
-      height="12"
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="2"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      aria-hidden
-    >
-      <path d="M12 20h9" />
-      <path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z" />
-    </svg>
-  );
-}
-
-function TrashIcon({ className }: { className?: string }) {
-  return (
-    <svg
-      className={className}
-      width="12"
-      height="12"
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="2"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      aria-hidden
-    >
-      <path d="M3 6h18" />
-      <path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" />
-      <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6" />
-      <path d="M10 11v6" />
-      <path d="M14 11v6" />
-    </svg>
-  );
 }
 
 export function ActiveUserPanel({ active }: { active: ApiUser | null }) {
@@ -213,21 +191,21 @@ export function ActiveUserPanel({ active }: { active: ApiUser | null }) {
   }
 
   return (
-    <aside className="sticky top-0 flex h-dvh w-64 shrink-0 flex-col gap-3 border-line border-r bg-surface px-4 pt-14 pb-4">
+    <aside className="sticky top-0 flex h-dvh w-64 shrink-0 flex-col gap-3 border-border border-r bg-card px-4 pt-14 pb-4">
       <div className="flex shrink-0 items-center justify-between gap-2">
         <Link
           to="/"
-          className="m-0 font-display text-ink text-xl uppercase no-underline hover:text-accent"
+          className="m-0 font-display text-xl uppercase no-underline hover:text-primary"
         >
           CHAT
         </Link>
       </div>
-      <div className="shrink-0 border-line border-t" />
+      <Separator />
       {!live ? (
-        <div className="mt-auto flex shrink-0 flex-col gap-1.5 border-line border-t pt-3">
-          <p className="m-0 text-muted text-sm">
+        <div className="mt-auto flex shrink-0 flex-col gap-1.5 border-border border-t pt-3">
+          <p className="m-0 text-muted-foreground text-sm">
             Nobody signed in.{" "}
-            <Link to="/auth" className="text-accent">
+            <Link to="/auth" className="text-primary">
               Go to Sign in
             </Link>
           </p>
@@ -235,25 +213,30 @@ export function ActiveUserPanel({ active }: { active: ApiUser | null }) {
       ) : (
         <>
           {err ? (
-            <p className="m-0 shrink-0 text-danger text-sm">{err}</p>
+            <p className="m-0 shrink-0 text-destructive text-sm">{err}</p>
           ) : null}
 
           <div className="flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto pt-1">
             <div className="flex shrink-0 items-center justify-between gap-2">
-              <h3 className="m-0 font-display text-base text-ink">Chats</h3>
-              <button
+              <h3 className="m-0 font-display text-base text-foreground">
+                Chats
+              </h3>
+              <Button
                 type="button"
-                className="rounded border border-accent bg-accent px-2 py-0.5 text-white text-xs disabled:cursor-not-allowed disabled:opacity-60"
+                size="xs"
                 disabled={createSessionMutation.isPending}
                 onClick={() => createSessionMutation.mutate()}
               >
-                New chat
-              </button>
+                <Plus data-icon="inline-start" />
+                New
+              </Button>
             </div>
             {sessionsQuery.isLoading ? (
-              <p className="m-0 text-muted text-xs">Loading chats…</p>
+              <p className="m-0 text-muted-foreground text-xs">
+                Loading chats…
+              </p>
             ) : sessions.length === 0 ? (
-              <p className="m-0 text-muted text-xs">
+              <p className="m-0 text-muted-foreground text-xs">
                 No chats yet. Start one with New chat or Ask.
               </p>
             ) : (
@@ -265,47 +248,48 @@ export function ActiveUserPanel({ active }: { active: ApiUser | null }) {
                       <div
                         className={
                           selected
-                            ? "flex w-full items-start gap-1 rounded border border-accent border-l-4 bg-accent/15 px-2 py-1.5"
-                            : "flex w-full items-start gap-1 rounded border border-line bg-canvas px-2 py-1.5"
+                            ? "flex w-full items-start gap-1 rounded-md border border-primary bg-primary/10 px-2 py-1.5"
+                            : "flex w-full items-start gap-1 rounded-md border border-border bg-background px-2 py-1.5"
                         }
                       >
                         <button
                           type="button"
-                          className="flex min-w-0 flex-1 cursor-pointer flex-col gap-0.5 border-0 bg-transparent p-0 text-left text-ink"
+                          className="flex min-w-0 flex-1 cursor-pointer flex-col gap-0.5 border-0 bg-transparent p-0 text-left text-foreground"
                           onClick={() => setActiveSessionId(session.id)}
                         >
-                          <span className="truncate font-display text-ink text-sm">
+                          <span className="truncate font-display text-foreground text-sm">
                             {sessionLabel(session)}
                           </span>
-                          <span className="font-mono text-muted text-xs">
+                          <span className="font-mono text-muted-foreground text-xs">
                             {formatDateTime(session.updatedAt)}
                           </span>
                         </button>
-                        <button
+                        <Button
                           type="button"
-                          className="mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded border border-transparent text-muted hover:border-line hover:text-ink"
+                          variant="ghost"
+                          size="icon-xs"
                           aria-label={`Edit title for ${sessionLabel(session)}`}
-                          title="Edit title"
                           onClick={(e) => {
                             e.stopPropagation();
                             openEditTitle(session);
                           }}
                         >
-                          <PencilIcon />
-                        </button>
-                        <button
+                          <Pencil />
+                        </Button>
+                        <Button
                           type="button"
-                          className="mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded border border-transparent text-muted hover:border-danger hover:text-danger"
+                          variant="ghost"
+                          size="icon-xs"
+                          className="text-muted-foreground hover:text-destructive"
                           aria-label={`Delete chat ${sessionLabel(session)}`}
-                          title="Delete chat"
                           disabled={deleteMutation.isPending}
                           onClick={(e) => {
                             e.stopPropagation();
                             setDeletingSession(session);
                           }}
                         >
-                          <TrashIcon />
-                        </button>
+                          <Trash2 />
+                        </Button>
                       </div>
                     </li>
                   );
@@ -314,150 +298,141 @@ export function ActiveUserPanel({ active }: { active: ApiUser | null }) {
             )}
           </div>
 
-          <div className="flex shrink-0 flex-col gap-1.5 border-line border-t pt-3">
-            <h2 className="m-0 flex items-center gap-2 font-display text-ink text-lg">
+          <div className="flex shrink-0 flex-col gap-1.5 border-border border-t pt-3">
+            <h2 className="m-0 flex items-center gap-2 font-display text-foreground text-lg">
               {displayName(live.id)}
-              {live.role === "admin" ? <AdminBadge /> : null}
+              {live.role === "admin" ? (
+                <Badge variant="outline">admin</Badge>
+              ) : null}
             </h2>
-            <Link
-              to={`/settings/${encodeURIComponent(live.id)}`}
-              className="rounded border border-line bg-transparent px-2 py-1.5 text-center text-muted text-xs no-underline hover:border-ink hover:text-ink"
-            >
-              Settings
-            </Link>
-            {live.role === "admin" ? (
-              <Link
-                to="/settings"
-                className="rounded border border-line bg-transparent px-2 py-1.5 text-center text-muted text-xs no-underline hover:border-ink hover:text-ink"
-              >
-                Global settings
+            <Button asChild variant="outline" size="xs" className="w-full">
+              <Link to={`/settings/${encodeURIComponent(live.id)}`}>
+                Settings
               </Link>
+            </Button>
+            {live.role === "admin" ? (
+              <Button asChild variant="outline" size="xs" className="w-full">
+                <Link to="/settings">Global settings</Link>
+              </Button>
             ) : null}
-            <a
-              href={`${chatApiBaseUrl()}/openapi`}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="rounded border border-line bg-transparent px-2 py-1.5 text-center text-muted text-xs no-underline hover:border-ink hover:text-ink"
-            >
-              OpenAPI
-            </a>
-            <Link
-              to="/auth"
-              className="rounded border border-line bg-transparent px-2 py-1.5 text-center text-muted text-xs no-underline hover:border-ink hover:text-ink"
-            >
-              Switch Account
-            </Link>
+            <Button asChild variant="outline" size="xs" className="w-full">
+              <a
+                href={`${chatApiBaseUrl()}/openapi`}
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                OpenAPI
+                <ExternalLink data-icon="inline-end" />
+              </a>
+            </Button>
+            <Button asChild variant="outline" size="xs" className="w-full">
+              <Link to="/auth">Switch Account</Link>
+            </Button>
           </div>
         </>
       )}
 
-      <Modal
+      <Dialog
         open={editingSession !== null}
-        title="Edit chat title"
-        titleId="edit-session-title-dialog"
-        onClose={() => {
-          if (!renameMutation.isPending) setEditingSession(null);
+        onOpenChange={(open) => {
+          if (!open && !renameMutation.isPending) setEditingSession(null);
         }}
-        closeDisabled={renameMutation.isPending}
       >
-        <p className="m-0 mb-3 font-mono text-muted text-xs">
-          {editingSession ? shortSessionId(editingSession.id) : ""}
-        </p>
-        <label className="flex flex-col gap-1.5 text-sm">
-          <span>Title</span>
-          <input
-            className="w-full rounded border border-line bg-canvas px-2.5 py-2 text-ink disabled:opacity-60"
-            value={titleDraft}
-            disabled={renameMutation.isPending}
-            placeholder="Optional display name"
-            ref={titleInputRef}
-            onChange={(e) => setTitleDraft(e.target.value)}
-            onKeyDown={(e) => {
-              if (e.key === "Enter") {
-                e.preventDefault();
-                saveTitle();
-              }
-            }}
-          />
-        </label>
-        <p className="mt-2 mb-0 text-muted text-xs">
-          Leave empty to clear and show the short session id.
-        </p>
-        {renameMutation.isError ? (
-          <p className="mt-3 mb-0 text-danger text-sm">
-            {errorMessage(renameMutation.error)}
-          </p>
-        ) : null}
-        <div className="mt-4 flex justify-end gap-2">
-          <button
-            type="button"
-            className="rounded border border-line bg-transparent px-3.5 py-2 text-ink text-sm disabled:cursor-not-allowed disabled:opacity-60"
-            disabled={renameMutation.isPending}
-            onClick={() => setEditingSession(null)}
-          >
-            Cancel
-          </button>
-          <button
-            type="button"
-            className="rounded border border-accent bg-accent px-3.5 py-2 text-sm text-white disabled:cursor-not-allowed disabled:opacity-60"
-            disabled={renameMutation.isPending}
-            onClick={saveTitle}
-          >
-            {renameMutation.isPending ? "Saving…" : "Save"}
-          </button>
-        </div>
-      </Modal>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Edit chat title</DialogTitle>
+            <DialogDescription className="font-mono text-xs">
+              {editingSession ? shortSessionId(editingSession.id) : ""}
+            </DialogDescription>
+          </DialogHeader>
+          <div className="flex flex-col gap-1.5">
+            <Label htmlFor="session-title">Title</Label>
+            <Input
+              id="session-title"
+              ref={titleInputRef}
+              value={titleDraft}
+              disabled={renameMutation.isPending}
+              placeholder="Optional display name"
+              onChange={(e) => setTitleDraft(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === "Enter") {
+                  e.preventDefault();
+                  saveTitle();
+                }
+              }}
+            />
+            <p className="m-0 text-muted-foreground text-xs">
+              Leave empty to clear and show the short session id.
+            </p>
+          </div>
+          {renameMutation.isError ? (
+            <p className="m-0 text-destructive text-sm">
+              {errorMessage(renameMutation.error)}
+            </p>
+          ) : null}
+          <DialogFooter>
+            <Button
+              type="button"
+              variant="outline"
+              disabled={renameMutation.isPending}
+              onClick={() => setEditingSession(null)}
+            >
+              Cancel
+            </Button>
+            <Button
+              type="button"
+              disabled={renameMutation.isPending}
+              onClick={saveTitle}
+            >
+              {renameMutation.isPending ? "Saving…" : "Save"}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
 
-      <Modal
+      <AlertDialog
         open={deletingSession !== null}
-        title="Delete chat?"
-        titleId="delete-session-dialog"
-        onClose={() => {
-          if (!deleteMutation.isPending) setDeletingSession(null);
+        onOpenChange={(open) => {
+          if (!open && !deleteMutation.isPending) setDeletingSession(null);
         }}
-        closeDisabled={deleteMutation.isPending}
       >
-        <p className="m-0 mb-2 text-ink text-sm">
-          Delete{" "}
-          <span className="font-display">
-            {deletingSession ? sessionLabel(deletingSession) : ""}
-          </span>
-          ?
-        </p>
-        <p className="m-0 mb-1 font-mono text-muted text-xs">
-          {deletingSession ? shortSessionId(deletingSession.id) : ""}
-        </p>
-        <p className="m-0 mt-3 text-muted text-sm">
-          All messages in this chat are removed along with it. This cannot be
-          undone.
-        </p>
-        {deleteMutation.isError ? (
-          <p className="mt-3 mb-0 text-danger text-sm">
-            {errorMessage(deleteMutation.error)}
-          </p>
-        ) : null}
-        <div className="mt-4 flex justify-end gap-2">
-          <button
-            type="button"
-            className="rounded border border-line bg-transparent px-3.5 py-2 text-ink text-sm disabled:cursor-not-allowed disabled:opacity-60"
-            disabled={deleteMutation.isPending}
-            onClick={() => setDeletingSession(null)}
-          >
-            Cancel
-          </button>
-          <button
-            type="button"
-            className="rounded border border-danger bg-danger px-3.5 py-2 text-sm text-white disabled:cursor-not-allowed disabled:opacity-60"
-            disabled={deleteMutation.isPending}
-            onClick={() => {
-              if (!deletingSession) return;
-              deleteMutation.mutate({ sessionId: deletingSession.id });
-            }}
-          >
-            {deleteMutation.isPending ? "Deleting…" : "Delete chat"}
-          </button>
-        </div>
-      </Modal>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>
+              Delete {deletingSession ? sessionLabel(deletingSession) : "chat"}?
+            </AlertDialogTitle>
+            <AlertDialogDescription>
+              <span className="font-mono text-xs">
+                {deletingSession ? shortSessionId(deletingSession.id) : ""}
+              </span>
+              <br />
+              All messages in this chat are removed along with it. This cannot
+              be undone.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          {deleteMutation.isError ? (
+            <p className="m-0 text-destructive text-sm">
+              {errorMessage(deleteMutation.error)}
+            </p>
+          ) : null}
+          <AlertDialogFooter>
+            <AlertDialogCancel disabled={deleteMutation.isPending}>
+              Cancel
+            </AlertDialogCancel>
+            <Button
+              type="button"
+              variant="destructive"
+              disabled={deleteMutation.isPending}
+              onClick={() => {
+                if (!deletingSession) return;
+                deleteMutation.mutate({ sessionId: deletingSession.id });
+              }}
+            >
+              {deleteMutation.isPending ? "Deleting…" : "Delete chat"}
+            </Button>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </aside>
   );
 }

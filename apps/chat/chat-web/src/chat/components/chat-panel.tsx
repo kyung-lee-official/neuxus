@@ -1,4 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { ChevronsUpDown } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useActiveUserStore } from "@/chat/lib/active-user-store";
@@ -15,6 +16,17 @@ import {
   streamDurableQuery,
   UserQueryKey,
 } from "@/chat/lib/api";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent } from "@/components/ui/card";
+import {
+  DropdownMenu,
+  DropdownMenuCheckboxItem,
+  DropdownMenuContent,
+  DropdownMenuLabel,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
+import { Textarea } from "@/components/ui/textarea";
 import { ActiveUserPanel } from "./active-user-panel";
 import { MarkdownBubble } from "./markdown-bubble";
 import { QuestionCard } from "./question-card";
@@ -29,7 +41,7 @@ function errorMessage(err: unknown): string {
 function CenteredHint({ text }: { text: string }) {
   return (
     <main className="flex min-h-dvh items-center justify-center px-5 py-10">
-      <p className="m-0 text-muted text-sm">{text}</p>
+      <p className="m-0 text-muted-foreground text-sm">{text}</p>
     </main>
   );
 }
@@ -319,25 +331,27 @@ export function ChatPanel() {
   if (usersQuery.isError) {
     return (
       <main className="flex min-h-dvh items-center justify-center px-5 py-10">
-        <section className="flex w-full max-w-md flex-col gap-3 rounded-md border border-line bg-surface p-6">
-          <h1 className="m-0 font-display text-ink text-xl">
-            Cannot load chat users
-          </h1>
-          <p className="m-0 text-danger text-sm">
-            {errorMessage(usersQuery.error)}
-          </p>
-          <p className="m-0 text-muted text-sm">
-            Check that the chat API is running at{" "}
-            <code className="font-mono text-xs">{chatApiBaseUrl()}</code>.
-          </p>
-          <button
-            type="button"
-            className="self-start rounded border border-accent bg-accent px-3.5 py-2 text-sm text-white"
-            onClick={() => void usersQuery.refetch()}
-          >
-            Retry
-          </button>
-        </section>
+        <Card className="w-full max-w-md">
+          <CardContent className="flex flex-col gap-3">
+            <h1 className="m-0 font-display text-foreground text-xl">
+              Cannot load chat users
+            </h1>
+            <p className="m-0 text-destructive text-sm">
+              {errorMessage(usersQuery.error)}
+            </p>
+            <p className="m-0 text-muted-foreground text-sm">
+              Check that the chat API is running at{" "}
+              <code className="font-mono text-xs">{chatApiBaseUrl()}</code>.
+            </p>
+            <Button
+              type="button"
+              className="self-start"
+              onClick={() => void usersQuery.refetch()}
+            >
+              Retry
+            </Button>
+          </CardContent>
+        </Card>
       </main>
     );
   }
@@ -369,60 +383,71 @@ export function ChatPanel() {
           </div>
         </div>
 
-        <header className="shrink-0 border-line border-b bg-surface px-5 py-3 pl-14">
+        <header className="shrink-0 border-border border-b bg-card px-5 py-3 pl-14">
           <div className="mx-auto flex w-full max-w-3xl flex-wrap items-end justify-between gap-3">
             <div>
-              <p className="m-0 font-display text-muted text-xs uppercase tracking-wide">
+              <p className="m-0 font-display text-muted-foreground text-xs uppercase tracking-wide">
                 CHAT
               </p>
-              <h1 className="mt-1 mb-0 font-display text-ink text-xl">
+              <h1 className="mt-1 mb-0 font-display text-foreground text-xl">
                 Ask the knowledge base
               </h1>
             </div>
             <div className="flex min-w-64 flex-col gap-1 text-sm">
-              <span className="text-muted text-xs">
+              <span className="text-muted-foreground text-xs">
                 Knowledge bases ({knowledgeBaseIds.length})
               </span>
-              <details className="relative">
-                <summary className="cursor-pointer list-none rounded border border-line bg-canvas px-2.5 py-2 text-ink disabled:opacity-60">
-                  {knowledgeBases.length === 0
-                    ? "No knowledge bases"
-                    : knowledgeBases
-                        .filter((base) => knowledgeBaseIds.includes(base.id))
-                        .map((base) => base.name)
-                        .join(", ") || "Select knowledge bases"}
-                </summary>
-                <div className="absolute right-0 z-30 mt-1 max-h-64 w-72 overflow-y-auto rounded border border-line bg-surface p-2 shadow-lg">
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                  <Button
+                    variant="outline"
+                    className="w-full justify-between font-normal"
+                    disabled={knowledgeBasesQuery.isLoading || sending}
+                  >
+                    <span className="truncate">
+                      {knowledgeBases.length === 0
+                        ? "No knowledge bases"
+                        : knowledgeBases
+                            .filter((base) =>
+                              knowledgeBaseIds.includes(base.id),
+                            )
+                            .map((base) => base.name)
+                            .join(", ") || "Select knowledge bases"}
+                    </span>
+                    <ChevronsUpDown data-icon="inline-end" />
+                  </Button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="end" className="w-72">
+                  <DropdownMenuLabel>Knowledge bases</DropdownMenuLabel>
+                  <DropdownMenuSeparator />
                   {knowledgeBases.length === 0 ? (
-                    <p className="m-0 text-muted text-sm">No knowledge bases</p>
+                    <p className="m-0 px-2 py-1.5 text-muted-foreground text-sm">
+                      No knowledge bases
+                    </p>
                   ) : (
                     knowledgeBases.map((base) => (
-                      <label
+                      <DropdownMenuCheckboxItem
                         key={base.id}
-                        className="flex cursor-pointer items-center gap-2 rounded px-2 py-1.5 text-sm hover:bg-canvas"
+                        checked={knowledgeBaseIds.includes(base.id)}
+                        disabled={knowledgeBasesQuery.isLoading || sending}
+                        onCheckedChange={(checked) => {
+                          setKnowledgeBaseIds((current) =>
+                            checked
+                              ? [...current, base.id]
+                              : current.filter((id) => id !== base.id),
+                          );
+                        }}
                       >
-                        <input
-                          type="checkbox"
-                          checked={knowledgeBaseIds.includes(base.id)}
-                          disabled={knowledgeBasesQuery.isLoading || sending}
-                          onChange={(event) => {
-                            setKnowledgeBaseIds((current) =>
-                              event.target.checked
-                                ? [...current, base.id]
-                                : current.filter((id) => id !== base.id),
-                            );
-                          }}
-                        />
-                        <span>{base.name}</span>
-                      </label>
+                        {base.name}
+                      </DropdownMenuCheckboxItem>
                     ))
                   )}
-                </div>
-              </details>
+                </DropdownMenuContent>
+              </DropdownMenu>
             </div>
           </div>
           {knowledgeBasesQuery.isError ? (
-            <p className="mx-auto mt-2 mb-0 w-full max-w-3xl text-danger text-sm">
+            <p className="mx-auto mt-2 mb-0 w-full max-w-3xl text-destructive text-sm">
               {errorMessage(knowledgeBasesQuery.error)}
             </p>
           ) : null}
@@ -431,14 +456,16 @@ export function ChatPanel() {
         <main className="min-h-0 flex-1 overflow-y-auto px-5 py-6">
           <div className="mx-auto flex w-full max-w-3xl flex-col gap-4">
             {messagesQuery.isLoading ? (
-              <p className="m-0 text-muted text-sm">Loading messages…</p>
+              <p className="m-0 text-muted-foreground text-sm">
+                Loading messages…
+              </p>
             ) : messagesQuery.isError ? (
-              <p className="m-0 text-danger text-sm">
+              <p className="m-0 text-destructive text-sm">
                 {errorMessage(messagesQuery.error)}
               </p>
             ) : messages.length === 0 && !sending ? (
-              <div className="rounded-md border border-line bg-surface p-5">
-                <p className="m-0 text-muted text-sm">
+              <div className="rounded-md border border-border bg-card p-5">
+                <p className="m-0 text-muted-foreground text-sm">
                   No messages yet. Ask a question and the answer will use the
                   selected knowledge bases.
                 </p>
@@ -447,14 +474,14 @@ export function ChatPanel() {
               messages.map((message) =>
                 message.role === "user" ? (
                   <div key={message.id} className="flex justify-end">
-                    <div className="max-w-[85%] whitespace-pre-wrap rounded-md border border-accent bg-accent px-3.5 py-2.5 text-sm text-white">
+                    <div className="max-w-[85%] whitespace-pre-wrap rounded-md border border-primary bg-primary px-3.5 py-2.5 text-primary-foreground text-sm">
                       {message.content}
                     </div>
                   </div>
                 ) : (
                   <div
                     key={message.id}
-                    className="rounded-md border border-line bg-surface px-3.5 py-2.5"
+                    className="rounded-md border border-border bg-card px-3.5 py-2.5"
                   >
                     <MarkdownBubble source={message.content} />
                   </div>
@@ -463,30 +490,30 @@ export function ChatPanel() {
             )}
 
             {sending ? (
-              <div className="flex flex-col gap-3 rounded-md border border-line bg-surface px-3.5 py-2.5">
+              <div className="flex flex-col gap-3 rounded-md border border-border bg-card px-3.5 py-2.5">
                 {streamTools.length > 0 ? (
                   <div className="flex flex-col gap-2">
                     {streamTools.map((tool) => (
                       <div
                         key={tool.id}
-                        className="rounded border border-line bg-canvas p-2.5"
+                        className="rounded border border-border bg-background p-2.5"
                       >
                         <div className="flex items-center gap-2">
                           <span
                             className={
                               tool.status === "calling"
-                                ? "h-2 w-2 animate-pulse rounded-full bg-accent"
+                                ? "h-2 w-2 animate-pulse rounded-full bg-primary"
                                 : tool.isError
-                                  ? "h-2 w-2 rounded-full bg-danger"
+                                  ? "h-2 w-2 rounded-full bg-destructive"
                                   : "h-2 w-2 rounded-full bg-ok"
                             }
                           />
-                          <span className="font-display text-ink text-sm">
+                          <span className="font-display text-foreground text-sm">
                             {toolTitle(tool)}
                           </span>
                         </div>
                         {tool.preview ? (
-                          <pre className="m-0 mt-2 max-h-32 overflow-auto whitespace-pre-wrap break-words font-mono text-muted text-xs leading-snug">
+                          <pre className="m-0 mt-2 max-h-32 overflow-auto whitespace-pre-wrap break-words font-mono text-muted-foreground text-xs leading-snug">
                             {tool.preview}
                           </pre>
                         ) : null}
@@ -508,8 +535,8 @@ export function ChatPanel() {
                 {streamedAnswer ? (
                   <MarkdownBubble source={streamedAnswer} />
                 ) : pendingQuestion ? null : (
-                  <div className="flex items-center gap-2 text-muted text-sm">
-                    <span className="h-2 w-2 animate-pulse rounded-full bg-accent" />
+                  <div className="flex items-center gap-2 text-muted-foreground text-sm">
+                    <span className="h-2 w-2 animate-pulse rounded-full bg-primary" />
                     {streamTools.length > 0
                       ? "Waiting for the model…"
                       : "Retrieving evidence and asking the model…"}
@@ -521,7 +548,7 @@ export function ChatPanel() {
           </div>
         </main>
 
-        <footer className="shrink-0 border-line border-t bg-surface px-5 py-4">
+        <footer className="shrink-0 border-border border-t bg-card px-5 py-4">
           <form
             className="mx-auto flex w-full max-w-3xl flex-col gap-2"
             onSubmit={(event) => {
@@ -532,8 +559,8 @@ export function ChatPanel() {
             }}
           >
             <div className="flex items-end gap-2">
-              <textarea
-                className="min-h-20 flex-1 resize-y rounded border border-line bg-canvas px-3 py-2 text-ink text-sm disabled:opacity-60"
+              <Textarea
+                className="min-h-20 flex-1 resize-y"
                 placeholder="Ask a question…"
                 value={draft}
                 disabled={sending || knowledgeBaseIds.length === 0}
@@ -546,29 +573,26 @@ export function ChatPanel() {
                 }}
               />
               {sending ? (
-                <button
+                <Button
                   type="button"
-                  className="rounded border border-danger bg-transparent px-4 py-2 text-danger text-sm"
+                  variant="outline"
+                  className="border-destructive text-destructive hover:bg-destructive/10"
                   onClick={() => void stopRun()}
                 >
                   Stop
-                </button>
+                </Button>
               ) : (
-                <button
-                  type="submit"
-                  className="rounded border border-accent bg-accent px-4 py-2 text-sm text-white disabled:cursor-not-allowed disabled:opacity-60"
-                  disabled={!canSend}
-                >
+                <Button type="submit" disabled={!canSend}>
                   Send
-                </button>
+                </Button>
               )}
             </div>
             {sendError ? (
-              <p className="m-0 text-danger text-sm">
+              <p className="m-0 text-destructive text-sm">
                 {errorMessage(sendError)}
               </p>
             ) : null}
-            <p className="m-0 text-muted text-xs">
+            <p className="m-0 text-muted-foreground text-xs">
               Enter sends · Shift+Enter adds a newline
             </p>
           </form>

@@ -1,6 +1,17 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
 import {
   ApiError,
   getProviderConnection,
@@ -37,8 +48,8 @@ const FIELD_LABEL: Record<string, string> = {
 };
 
 /**
- * `/server-settings/providers/[providerId]` — edit the connection for
- * `providerId` and list the catalog models it serves.
+ * `/neuxus/server-settings/providers/:providerId` — edit the connection for
+ * the provider and list the catalog models it serves.
  */
 export function ProviderModelsPanel({ providerId }: { providerId: string }) {
   const token = useNeuxusToken();
@@ -85,28 +96,31 @@ export function ProviderModelsPanel({ providerId }: { providerId: string }) {
   });
 
   if (providersQuery.isLoading) {
-    return <p className="m-0 text-muted text-sm">Loading provider…</p>;
+    return (
+      <p className="m-0 text-muted-foreground text-sm">Loading provider…</p>
+    );
   }
 
   if (!provider) {
     return (
       <div className="flex w-full flex-col gap-4">
         <Breadcrumb providerLabel={providerId} />
-        <section className="flex flex-col gap-2 rounded-md border border-line bg-surface p-6 shadow-sm">
-          <h1 className="m-0 font-display text-2xl text-ink">
-            Provider not found
-          </h1>
-          <p className="m-0 text-muted text-sm">
-            No provider with id <span className="font-mono">{providerId}</span>{" "}
-            in the catalog.
-          </p>
-          <Link
-            to="/neuxus/server-settings/providers"
-            className="self-start rounded border border-line bg-transparent px-3.5 py-1.5 text-ink text-sm no-underline hover:border-accent"
-          >
-            ← Back to providers
-          </Link>
-        </section>
+        <Card>
+          <CardHeader>
+            <CardTitle className="text-2xl">Provider not found</CardTitle>
+            <CardDescription>
+              No provider with id{" "}
+              <span className="font-mono">{providerId}</span> in the catalog.
+            </CardDescription>
+          </CardHeader>
+          <CardContent>
+            <Button asChild variant="outline">
+              <Link to="/neuxus/server-settings/providers">
+                Back to providers
+              </Link>
+            </Button>
+          </CardContent>
+        </Card>
       </div>
     );
   }
@@ -115,20 +129,15 @@ export function ProviderModelsPanel({ providerId }: { providerId: string }) {
     <div className="flex w-full flex-col gap-4">
       <Breadcrumb providerLabel={provider.displayName} />
 
-      <section className="flex flex-col gap-2 rounded-md border border-line bg-surface p-6 shadow-sm">
-        <h1 className="m-0 font-display text-2xl text-ink">
-          {provider.displayName}
-        </h1>
-        <p className="m-0 text-muted text-xs">
-          <span className="font-mono">{provider.id}</span>
-          {provider.baseUrl ? (
-            <>
-              {" · "}
-              <span className="font-mono">{provider.baseUrl}</span>
-            </>
-          ) : null}
-        </p>
-      </section>
+      <Card>
+        <CardHeader>
+          <CardTitle className="text-2xl">{provider.displayName}</CardTitle>
+          <CardDescription className="font-mono text-xs">
+            {provider.id}
+            {provider.baseUrl ? ` · ${provider.baseUrl}` : ""}
+          </CardDescription>
+        </CardHeader>
+      </Card>
 
       <ProviderConnectionCard
         provider={provider}
@@ -138,9 +147,13 @@ export function ProviderModelsPanel({ providerId }: { providerId: string }) {
       />
 
       {models.length === 0 ? (
-        <section className="rounded-md border border-line bg-surface p-6 text-muted text-sm">
-          No models are catalogued under this provider.
-        </section>
+        <Card>
+          <CardContent>
+            <p className="m-0 text-muted-foreground text-sm">
+              No models are catalogued under this provider.
+            </p>
+          </CardContent>
+        </Card>
       ) : (
         <ModelsUnderProvider
           providerId={provider.id}
@@ -151,7 +164,7 @@ export function ProviderModelsPanel({ providerId }: { providerId: string }) {
       )}
 
       {saveMutation.isError ? (
-        <p className="m-0 text-danger text-sm">
+        <p className="m-0 text-destructive text-sm">
           {errorMessage(saveMutation.error)}
         </p>
       ) : null}
@@ -184,57 +197,63 @@ function ProviderConnectionCard({
   });
 
   return (
-    <section className="flex flex-col gap-3 rounded-md border border-line bg-surface p-6">
-      <div className="flex flex-wrap items-baseline justify-between gap-2">
-        <h2 className="m-0 font-display text-ink text-lg">Connection</h2>
-        {fullyConfigured ? (
-          <span className="rounded bg-ok/15 px-2 py-0.5 font-mono text-ok text-xs">
-            fully configured
-          </span>
-        ) : (
-          <span className="rounded bg-warning/15 px-2 py-0.5 font-mono text-warning text-xs">
-            incomplete
-          </span>
-        )}
-      </div>
+    <Card>
+      <CardHeader>
+        <CardTitle className="flex flex-wrap items-baseline justify-between gap-2 text-lg">
+          <span>Connection</span>
+          {fullyConfigured ? (
+            <Badge className="border-transparent bg-ok/15 text-ok">
+              fully configured
+            </Badge>
+          ) : (
+            <Badge className="border-transparent bg-warning/15 text-warning">
+              incomplete
+            </Badge>
+          )}
+        </CardTitle>
+      </CardHeader>
+      <CardContent className="flex flex-col gap-3">
+        <div className="flex flex-col gap-3">
+          {fields.map((field) => (
+            <div key={field} className="flex flex-col gap-1.5">
+              <Label htmlFor={`connection-${field}`}>
+                {FIELD_LABEL[field] ?? field}
+              </Label>
+              <Input
+                id={`connection-${field}`}
+                type={field === "apiKey" ? "password" : "text"}
+                autoComplete="off"
+                value={String(draft[field] ?? "")}
+                disabled={busy}
+                onChange={(e) => {
+                  const raw = e.target.value;
+                  setDraft({
+                    ...draft,
+                    [field]:
+                      raw === "" ? null : field === "port" ? Number(raw) : raw,
+                  });
+                }}
+              />
+            </div>
+          ))}
+        </div>
 
-      <div className="flex flex-col gap-3">
-        {fields.map((field) => (
-          <label key={field} className="flex flex-col gap-1.5 text-sm">
-            <span>{FIELD_LABEL[field] ?? field}</span>
-            <input
-              type={field === "apiKey" ? "password" : "text"}
-              autoComplete="off"
-              className="w-full rounded border border-line bg-canvas px-2.5 py-2 text-ink disabled:opacity-60"
-              value={String(draft[field] ?? "")}
-              disabled={busy}
-              onChange={(e) => {
-                const raw = e.target.value;
-                setDraft({
-                  ...draft,
-                  [field]:
-                    raw === "" ? null : field === "port" ? Number(raw) : raw,
-                });
-              }}
-            />
-          </label>
-        ))}
-      </div>
-
-      <div className="flex flex-wrap items-center gap-2">
-        <button
-          type="button"
-          className="rounded border border-accent bg-accent px-3.5 py-1.5 text-sm text-white disabled:cursor-not-allowed disabled:opacity-60"
-          disabled={busy || !dirty}
-          onClick={() => onSave(draft)}
-        >
-          {busy ? "Saving…" : "Save"}
-        </button>
-        {dirty ? (
-          <span className="text-muted text-xs">unsaved changes</span>
-        ) : null}
-      </div>
-    </section>
+        <div className="flex flex-wrap items-center gap-2">
+          <Button
+            type="button"
+            disabled={busy || !dirty}
+            onClick={() => onSave(draft)}
+          >
+            {busy ? "Saving…" : "Save"}
+          </Button>
+          {dirty ? (
+            <span className="text-muted-foreground text-xs">
+              unsaved changes
+            </span>
+          ) : null}
+        </div>
+      </CardContent>
+    </Card>
   );
 }
 
@@ -250,20 +269,24 @@ function ModelsUnderProvider({
   canTest: boolean;
 }) {
   return (
-    <section className="flex flex-col gap-3 rounded-md border border-line bg-surface p-6">
-      <h2 className="m-0 font-display text-ink text-lg">Models</h2>
-      <ul className="m-0 flex list-none flex-col gap-2 p-0">
-        {models.map((model) => (
-          <ModelRow
-            key={model.identifier}
-            providerId={providerId}
-            model={model}
-            inUse={assigned.has(model.identifier)}
-            canTest={canTest}
-          />
-        ))}
-      </ul>
-    </section>
+    <Card>
+      <CardHeader>
+        <CardTitle className="text-lg">Models</CardTitle>
+      </CardHeader>
+      <CardContent>
+        <ul className="m-0 flex list-none flex-col gap-2 p-0">
+          {models.map((model) => (
+            <ModelRow
+              key={model.identifier}
+              providerId={providerId}
+              model={model}
+              inUse={assigned.has(model.identifier)}
+              canTest={canTest}
+            />
+          ))}
+        </ul>
+      </CardContent>
+    </Card>
   );
 }
 
@@ -287,29 +310,24 @@ function ModelRow({
   const token = useNeuxusToken();
 
   return (
-    <li className="flex flex-col rounded border border-line bg-canvas p-3">
+    <li className="flex flex-col rounded-md border border-border bg-background p-3">
       <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
         <div className="flex flex-col">
-          <p className="m-0 font-display text-ink text-sm">
+          <p className="m-0 font-display text-foreground text-sm">
             {model.displayName}
           </p>
-          <p className="m-0 font-mono text-muted text-xs">{model.identifier}</p>
+          <p className="m-0 font-mono text-muted-foreground text-xs">
+            {model.identifier}
+          </p>
         </div>
 
         <div className="flex flex-wrap items-center gap-1.5">
           {Object.keys(model.capabilities).map((cap) => (
-            <span
-              key={cap}
-              className="rounded bg-line/40 px-1.5 py-0.5 font-mono text-muted text-xs"
-            >
+            <Badge key={cap} variant="outline" className="font-mono">
               {CAPABILITY_LABEL[cap as keyof typeof CAPABILITY_LABEL] ?? cap}
-            </span>
+            </Badge>
           ))}
-          {inUse ? (
-            <span className="rounded bg-accent/15 px-1.5 py-0.5 font-mono text-accent text-xs">
-              in use
-            </span>
-          ) : null}
+          {inUse ? <Badge variant="secondary">in use</Badge> : null}
         </div>
 
         {model.capabilities.embedding ? (
@@ -343,15 +361,15 @@ function ModelRow({
 
 function Breadcrumb({ providerLabel }: { providerLabel: string }) {
   return (
-    <nav className="flex items-center gap-1 text-muted text-sm">
+    <nav className="flex items-center gap-1 text-muted-foreground text-sm">
       <Link
         to="/neuxus/server-settings/providers"
-        className="text-accent no-underline hover:underline"
+        className="text-primary no-underline hover:underline"
       >
         Providers
       </Link>
       <span>/</span>
-      <span className="text-ink">{providerLabel}</span>
+      <span className="text-foreground">{providerLabel}</span>
     </nav>
   );
 }

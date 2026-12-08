@@ -1,5 +1,15 @@
 import { useQuery } from "@tanstack/react-query";
+import { Label } from "@/components/ui/label";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { listKnowledgeBases, UserQueryKey } from "@/neuxus/lib/api";
+
+const NO_KB = "__none__";
 
 /**
  * Admin knowledge-base picker. Lists `kb_knowledge_bases`; the selected id is
@@ -21,28 +31,34 @@ export function KnowledgeBaseSelector({
   const bases = query.data ?? [];
 
   return (
-    <label className="flex flex-col gap-1.5 text-sm">
-      <span>Knowledge base</span>
-      <select
-        className="w-full rounded border border-line bg-canvas px-2.5 py-2 text-ink disabled:opacity-60"
-        value={selectedId ?? ""}
-        onChange={(event) => onSelect(event.target.value)}
+    <div className="flex flex-col gap-1.5">
+      <Label htmlFor="knowledge-base">Knowledge base</Label>
+      <Select
+        value={selectedId ?? NO_KB}
+        onValueChange={(value) => {
+          if (value !== NO_KB) onSelect(value);
+        }}
         disabled={query.isLoading || bases.length === 0}
       >
-        {bases.length === 0 ? (
-          <option value="">No knowledge bases</option>
-        ) : null}
-        {bases.map((base) => (
-          <option key={base.id} value={base.id}>
-            {base.name} ({base.id})
-          </option>
-        ))}
-      </select>
+        <SelectTrigger id="knowledge-base" className="w-full">
+          <SelectValue placeholder="Select a knowledge base" />
+        </SelectTrigger>
+        <SelectContent>
+          {bases.length === 0 ? (
+            <SelectItem value={NO_KB}>No knowledge bases</SelectItem>
+          ) : null}
+          {bases.map((base) => (
+            <SelectItem key={base.id} value={base.id}>
+              {base.name} ({base.id})
+            </SelectItem>
+          ))}
+        </SelectContent>
+      </Select>
       {query.isError ? (
-        <span className="text-danger text-xs">
+        <span className="text-destructive text-xs">
           Could not load knowledge bases.
         </span>
       ) : null}
-    </label>
+    </div>
   );
 }

@@ -9,7 +9,31 @@ import {
   type MyLogItem,
   UserQueryKey,
 } from "@/chat/lib/api";
-import { Modal } from "@/shared/components/modal";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import { Skeleton } from "@/components/ui/skeleton";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
 import { formatDateTime } from "@/shared/lib/date-time";
 import { displayName } from "@/shared/lib/display-name";
 
@@ -19,14 +43,14 @@ function errorMessage(err: unknown): string {
   return String(err);
 }
 
-function levelClass(level: string): string {
+function levelBadge(level: string) {
   if (level === "error" || level === "fatal") {
-    return "rounded border border-danger px-1.5 py-0.5 font-mono text-danger text-xs";
+    return <Badge variant="destructive">{level}</Badge>;
   }
   if (level === "warn" || level === "warning") {
-    return "rounded border border-line px-1.5 py-0.5 font-mono text-ink text-xs";
+    return <Badge variant="outline">{level}</Badge>;
   }
-  return "rounded border border-line px-1.5 py-0.5 font-mono text-muted text-xs";
+  return <Badge variant="secondary">{level}</Badge>;
 }
 
 function shortId(id: string): string {
@@ -145,17 +169,18 @@ export function MyLogsPanel() {
   }, [usersQuery.data, activeUserId]);
 
   if (!storeReady) {
-    return <p className="m-0 px-5 py-8 text-muted text-sm">Loading…</p>;
+    return <Skeleton className="h-24 w-full" />;
   }
+
   if (!activeUserId || !active) {
     return (
       <main className="flex min-h-dvh flex-col items-center px-5 pt-16 pb-10">
-        <p className="m-0 text-muted text-sm">
+        <p className="m-0 text-muted-foreground text-sm">
           Sign in to review your own retrieve and synthesis logs.
         </p>
-        <Link to="/auth" className="mt-3 text-accent text-sm underline">
-          Go to sign in
-        </Link>
+        <Button asChild variant="link" className="mt-3">
+          <Link to="/auth">Go to sign in</Link>
+        </Button>
       </main>
     );
   }
@@ -163,28 +188,29 @@ export function MyLogsPanel() {
   return (
     <main className="flex min-h-dvh flex-col items-center px-5 pt-16 pb-16">
       <div className="flex w-full max-w-4xl flex-col gap-4">
-        <header className="flex flex-col gap-2 rounded-md border border-line bg-surface p-6 shadow-sm">
-          <div className="flex items-center justify-between gap-2">
-            <h1 className="m-0 font-display text-2xl text-ink">My logs</h1>
-            <Link
-              to="/"
-              className="rounded border border-line bg-transparent px-2 py-0.5 text-muted text-xs no-underline hover:border-ink hover:text-ink"
-            >
-              Back to chat
-            </Link>
-          </div>
-          <p className="m-0 text-muted text-sm">
-            Retrieve and synthesis activity for {displayName(active.id)}. Newest
-            first.
-          </p>
-        </header>
+        <Card>
+          <CardHeader>
+            <div className="flex items-center justify-between gap-2">
+              <CardTitle className="text-2xl">My logs</CardTitle>
+              <Button asChild variant="outline" size="xs">
+                <Link to="/">Back to chat</Link>
+              </Button>
+            </div>
+            <CardDescription>
+              Retrieve and synthesis activity for {displayName(active.id)}.
+              Newest first.
+            </CardDescription>
+          </CardHeader>
+        </Card>
 
         {usersQuery.isError ? (
-          <section className="rounded-md border border-danger bg-surface p-5">
-            <p className="m-0 text-danger text-sm">
-              {errorMessage(usersQuery.error)}
-            </p>
-          </section>
+          <Card className="border-destructive/40">
+            <CardContent>
+              <p className="m-0 text-destructive text-sm">
+                {errorMessage(usersQuery.error)}
+              </p>
+            </CardContent>
+          </Card>
         ) : null}
 
         <List
@@ -195,34 +221,48 @@ export function MyLogsPanel() {
         />
       </div>
 
-      <Modal
+      <Dialog
         open={selected !== null}
-        title={selected ? `${selected.name ?? "log"} — ${selected.msg}` : ""}
-        titleId="log-detail-title"
-        onClose={() => setSelected(null)}
-        widthClass="max-w-3xl"
+        onOpenChange={(open) => {
+          if (!open) setSelected(null);
+        }}
       >
-        {selected ? <LogDetail item={selected} /> : null}
-      </Modal>
+        <DialogContent className="sm:max-w-3xl">
+          <DialogHeader>
+            <DialogTitle>
+              {selected ? `${selected.name ?? "log"} — ${selected.msg}` : ""}
+            </DialogTitle>
+            <DialogDescription>Structured log record.</DialogDescription>
+          </DialogHeader>
+          {selected ? <LogDetail item={selected} /> : null}
+        </DialogContent>
+      </Dialog>
 
-      <Modal
+      <Dialog
         open={previewItem !== null}
-        title={
-          previewItem
-            ? previewModalTitle(previewKind(previewItem) ?? "synthesis")
-            : ""
-        }
-        titleId="log-preview-title"
-        onClose={() => setPreviewItem(null)}
-        widthClass="max-w-3xl"
+        onOpenChange={(open) => {
+          if (!open) setPreviewItem(null);
+        }}
       >
-        {previewItem && previewKind(previewItem) === "topk" ? (
-          <TopKPreview item={previewItem} />
-        ) : null}
-        {previewItem && previewKind(previewItem) === "synthesis" ? (
-          <SynthesisPreview item={previewItem} />
-        ) : null}
-      </Modal>
+        <DialogContent className="sm:max-w-3xl">
+          <DialogHeader>
+            <DialogTitle>
+              {previewItem
+                ? previewModalTitle(previewKind(previewItem) ?? "synthesis")
+                : ""}
+            </DialogTitle>
+            <DialogDescription>
+              Logged content for this retrieve/synthesis call.
+            </DialogDescription>
+          </DialogHeader>
+          {previewItem && previewKind(previewItem) === "topk" ? (
+            <TopKPreview item={previewItem} />
+          ) : null}
+          {previewItem && previewKind(previewItem) === "synthesis" ? (
+            <SynthesisPreview item={previewItem} />
+          ) : null}
+        </DialogContent>
+      </Dialog>
     </main>
   );
 }
@@ -249,87 +289,100 @@ function List({
   const items = query.data?.pages.flatMap((p) => p.items) ?? [];
 
   if (query.isLoading) {
-    return (
-      <section className="rounded-md border border-line bg-surface p-5">
-        <p className="m-0 text-muted text-sm">Loading…</p>
-      </section>
-    );
+    return <Skeleton className="h-32 w-full" />;
   }
 
   if (query.isError) {
     return (
-      <section className="rounded-md border border-danger bg-surface p-5">
-        <p className="m-0 text-danger text-sm">{errorMessage(query.error)}</p>
-      </section>
+      <Card className="border-destructive/40">
+        <CardContent>
+          <p className="m-0 text-destructive text-sm">
+            {errorMessage(query.error)}
+          </p>
+        </CardContent>
+      </Card>
     );
   }
 
   if (items.length === 0) {
     return (
-      <section className="rounded-md border border-line bg-surface p-5">
-        <p className="m-0 text-muted text-sm">
-          No logs yet. Send an ask on the chat page to generate one.
-        </p>
-      </section>
+      <Card>
+        <CardContent>
+          <p className="m-0 text-muted-foreground text-sm">
+            No logs yet. Send an ask on the chat page to generate one.
+          </p>
+        </CardContent>
+      </Card>
     );
   }
 
   return (
     <>
-      <section className="overflow-hidden rounded-md border border-line bg-surface">
-        <ul className="m-0 flex list-none flex-col divide-y divide-line p-0">
-          {items.map((it) => {
-            const kind = previewKind(it);
-            return (
-              <li
-                key={it.id}
-                className="grid grid-cols-[11rem_auto_5rem_minmax(0,1fr)_9rem_auto] items-center gap-3 px-4 py-2.5 hover:bg-canvas"
-              >
-                <button
-                  type="button"
-                  onClick={() => onSelect(it)}
-                  className="col-span-4 grid grid-cols-subgrid items-center gap-3 bg-transparent text-left"
-                >
-                  <span className="font-mono text-muted text-xs">
+      <Card className="overflow-hidden py-0">
+        <Table>
+          <TableHeader>
+            <TableRow>
+              <TableHead className="w-44">Time</TableHead>
+              <TableHead className="w-24">Level</TableHead>
+              <TableHead className="w-28">Name</TableHead>
+              <TableHead>Message</TableHead>
+              <TableHead className="w-36">Preview</TableHead>
+              <TableHead className="w-24 text-right">Id</TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
+            {items.map((it) => {
+              const kind = previewKind(it);
+              return (
+                <TableRow key={it.id}>
+                  <TableCell className="font-mono text-muted-foreground text-xs">
                     {formatDateTime(it.createdAt)}
-                  </span>
-                  <span className={levelClass(it.level)}>{it.level}</span>
-                  <span className="font-mono text-ink text-xs">
+                  </TableCell>
+                  <TableCell>{levelBadge(it.level)}</TableCell>
+                  <TableCell className="font-mono text-foreground text-xs">
                     {it.name ?? "—"}
-                  </span>
-                  <span className="truncate text-ink text-sm">{it.msg}</span>
-                </button>
-                {kind ? (
-                  <button
-                    type="button"
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      onPreview(it);
-                    }}
-                    className="h-full w-36 border-line border-r border-l bg-surface px-3 text-accent text-xs hover:bg-canvas"
-                  >
-                    {previewButtonLabel(kind)}
-                  </button>
-                ) : null}
-                <span className="px-3 font-mono text-muted text-xs">
-                  #{shortId(it.id)}
-                </span>
-              </li>
-            );
-          })}
-        </ul>
-      </section>
+                  </TableCell>
+                  <TableCell>
+                    <button
+                      type="button"
+                      className="max-w-full truncate text-left text-foreground text-sm hover:underline"
+                      onClick={() => onSelect(it)}
+                    >
+                      {it.msg}
+                    </button>
+                  </TableCell>
+                  <TableCell>
+                    {kind ? (
+                      <Button
+                        type="button"
+                        variant="link"
+                        size="xs"
+                        onClick={() => onPreview(it)}
+                      >
+                        {previewButtonLabel(kind)}
+                      </Button>
+                    ) : null}
+                  </TableCell>
+                  <TableCell className="text-right font-mono text-muted-foreground text-xs">
+                    #{shortId(it.id)}
+                  </TableCell>
+                </TableRow>
+              );
+            })}
+          </TableBody>
+        </Table>
+      </Card>
 
       {query.hasNextPage ? (
         <div className="flex justify-center">
-          <button
+          <Button
             type="button"
-            className="rounded border border-line bg-surface px-3 py-1.5 text-ink text-sm hover:border-accent disabled:opacity-60"
+            variant="outline"
             disabled={query.isFetchingNextPage}
             onClick={() => query.fetchNextPage()}
           >
             {query.isFetchingNextPage ? "Loading…" : "Load more"}
-          </button>
+          </Button>
         </div>
       ) : null}
     </>
@@ -340,22 +393,26 @@ function LogDetail({ item }: { item: MyLogItem }) {
   return (
     <div className="flex max-h-[70vh] flex-col gap-3 overflow-y-auto">
       <dl className="m-0 grid grid-cols-[7rem_1fr] gap-x-3 gap-y-1 text-sm">
-        <dt className="text-muted">id</dt>
-        <dd className="m-0 break-all font-mono text-ink text-xs">{item.id}</dd>
-        <dt className="text-muted">time</dt>
-        <dd className="m-0 font-mono text-ink text-xs">
+        <dt className="text-muted-foreground">id</dt>
+        <dd className="m-0 break-all font-mono text-foreground text-xs">
+          {item.id}
+        </dd>
+        <dt className="text-muted-foreground">time</dt>
+        <dd className="m-0 font-mono text-foreground text-xs">
           {formatDateTime(item.createdAt)}
         </dd>
-        <dt className="text-muted">level</dt>
-        <dd className="m-0 text-ink text-xs">{item.level}</dd>
-        <dt className="text-muted">name</dt>
-        <dd className="m-0 font-mono text-ink text-xs">{item.name ?? "—"}</dd>
-        <dt className="text-muted">msg</dt>
-        <dd className="m-0 break-words text-ink text-xs">{item.msg}</dd>
+        <dt className="text-muted-foreground">level</dt>
+        <dd className="m-0 text-foreground text-xs">{item.level}</dd>
+        <dt className="text-muted-foreground">name</dt>
+        <dd className="m-0 font-mono text-foreground text-xs">
+          {item.name ?? "—"}
+        </dd>
+        <dt className="text-muted-foreground">msg</dt>
+        <dd className="m-0 break-words text-foreground text-xs">{item.msg}</dd>
       </dl>
       <div>
-        <h3 className="m-0 mb-1 font-display text-ink text-sm">meta</h3>
-        <pre className="m-0 max-h-96 overflow-auto rounded border border-line bg-canvas p-2 font-mono text-ink text-xs">
+        <h3 className="m-0 mb-1 font-display text-foreground text-sm">meta</h3>
+        <pre className="m-0 max-h-96 overflow-auto rounded-md border border-border bg-background p-2 font-mono text-foreground text-xs">
           {formatMeta(item.meta)}
         </pre>
       </div>
@@ -366,21 +423,23 @@ function LogDetail({ item }: { item: MyLogItem }) {
 function TopKPreview({ item }: { item: MyLogItem }) {
   const hits = extractTopK(item);
   if (!hits || hits.length === 0) {
-    return <p className="m-0 text-muted text-sm">No top-K hits logged.</p>;
+    return (
+      <p className="m-0 text-muted-foreground text-sm">No top-K hits logged.</p>
+    );
   }
   return (
     <div className="flex max-h-[70vh] flex-col gap-3 overflow-y-auto">
-      <p className="m-0 text-muted text-xs">
+      <p className="m-0 text-muted-foreground text-xs">
         {hits.length} {hits.length === 1 ? "hit" : "hits"} from the cosine scan,
         newest-first. Plain text, no JSON escaping.
       </p>
       {hits.map((hit, i) => (
         <section key={hit.childId} className="flex flex-col gap-1.5">
-          <div className="font-mono text-muted text-xs">
+          <div className="font-mono text-muted-foreground text-xs">
             # {i + 1} score={hit.score.toFixed(4)} childId={hit.childId}{" "}
             parentId={hit.parentId} pageId={hit.pageId}
           </div>
-          <pre className="m-0 whitespace-pre-wrap rounded border border-line bg-canvas p-2 font-mono text-ink text-xs">
+          <pre className="m-0 whitespace-pre-wrap rounded-md border border-border bg-background p-2 font-mono text-foreground text-xs">
             {hit.text}
           </pre>
         </section>
@@ -393,12 +452,14 @@ function SynthesisPreview({ item }: { item: MyLogItem }) {
   const content = extractSynthesisContent(item);
   if (!content) {
     return (
-      <p className="m-0 text-muted text-sm">No synthesis content logged.</p>
+      <p className="m-0 text-muted-foreground text-sm">
+        No synthesis content logged.
+      </p>
     );
   }
   return (
     <div className="flex max-h-[70vh] flex-col gap-4 overflow-y-auto">
-      <p className="m-0 text-muted text-xs">
+      <p className="m-0 text-muted-foreground text-xs">
         Raw text from the synthesis call. Newlines preserved; no JSON escaping.
       </p>
       {content.system ? (
@@ -429,11 +490,11 @@ function PreviewSection({
   return (
     <section className="flex flex-col gap-1.5">
       <h3
-        className={`m-0 font-display text-sm ${tone === "danger" ? "text-danger" : "text-ink"}`}
+        className={`m-0 font-display text-sm ${tone === "danger" ? "text-destructive" : "text-foreground"}`}
       >
         {title}
       </h3>
-      <pre className="m-0 whitespace-pre-wrap rounded border border-line bg-canvas p-2 font-mono text-ink text-xs">
+      <pre className="m-0 whitespace-pre-wrap rounded-md border border-border bg-background p-2 font-mono text-foreground text-xs">
         {body}
       </pre>
     </section>

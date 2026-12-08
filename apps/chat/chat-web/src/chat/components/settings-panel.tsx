@@ -15,6 +15,26 @@ import {
   type UserDataDump,
   UserQueryKey,
 } from "@/chat/lib/api";
+import {
+  AlertDialog,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogTrigger,
+} from "@/components/ui/alert-dialog";
+import { Button } from "@/components/ui/button";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
+import { Skeleton } from "@/components/ui/skeleton";
+import { Textarea } from "@/components/ui/textarea";
 import { formatDateTime } from "@/shared/lib/date-time";
 import { displayName } from "@/shared/lib/display-name";
 
@@ -147,21 +167,21 @@ export function SettingsPanel({ userId }: { userId: string }) {
 
   if (!storeReady || !activeUserId || activeUserId !== userId) {
     return (
-      <p className="m-0 text-muted text-sm">
+      <p className="m-0 text-muted-foreground text-sm">
         {!storeReady ? "Loading…" : "Redirecting…"}
       </p>
     );
   }
 
   if (usersQuery.isLoading) {
-    return <p className="m-0 text-muted text-sm">Loading user…</p>;
+    return <Skeleton className="h-24 w-full" />;
   }
 
   if (!user) {
     return (
-      <p className="m-0 text-danger text-sm">
+      <p className="m-0 text-destructive text-sm">
         User not found.{" "}
-        <Link to="/auth" className="text-accent">
+        <Link to="/auth" className="text-primary">
           Sign in
         </Link>
       </p>
@@ -184,167 +204,192 @@ export function SettingsPanel({ userId }: { userId: string }) {
 
   return (
     <div className="flex w-full max-w-2xl flex-col gap-4">
-      <section className="flex flex-col gap-4 rounded-md border border-line bg-surface p-6">
-        <div className="flex items-center justify-between gap-2">
-          <h1 className="m-0 font-display text-2xl text-ink">
-            {displayName(user.id)} settings
-          </h1>
-          <Link
-            to="/"
-            className="rounded border border-line bg-transparent px-2 py-0.5 text-muted text-xs no-underline hover:border-ink hover:text-ink"
-          >
-            Back to chat
-          </Link>
-        </div>
-
-        <div className="flex flex-col gap-2 rounded border border-line bg-canvas px-3 py-2.5">
-          <div className="flex flex-col gap-1">
-            <span className="text-muted text-xs">User id</span>
-            <code className="font-mono text-ink text-sm">{user.id}</code>
+      <Card>
+        <CardHeader>
+          <div className="flex items-center justify-between gap-2">
+            <CardTitle className="text-2xl">
+              {displayName(user.id)} settings
+            </CardTitle>
+            <Button asChild variant="outline" size="xs">
+              <Link to="/">Back to chat</Link>
+            </Button>
           </div>
-          <div className="flex flex-col gap-1">
-            <span className="text-muted text-xs">API key</span>
-            <code className="break-all font-mono text-ink text-sm">
-              {user.apiKey}
-            </code>
-          </div>
-          {user.createdAt ? (
+        </CardHeader>
+        <CardContent className="flex flex-col gap-4">
+          <div className="flex flex-col gap-2 rounded-md border border-border bg-background px-3 py-2.5">
             <div className="flex flex-col gap-1">
-              <span className="text-muted text-xs">Created</span>
-              <span className="font-mono text-ink text-sm">
-                {formatDateTime(user.createdAt)}
-              </span>
+              <span className="text-muted-foreground text-xs">User id</span>
+              <code className="font-mono text-foreground text-sm">
+                {user.id}
+              </code>
             </div>
+            <div className="flex flex-col gap-1">
+              <span className="text-muted-foreground text-xs">API key</span>
+              <code className="break-all font-mono text-foreground text-sm">
+                {user.apiKey}
+              </code>
+            </div>
+            {user.createdAt ? (
+              <div className="flex flex-col gap-1">
+                <span className="text-muted-foreground text-xs">Created</span>
+                <span className="font-mono text-foreground text-sm">
+                  {formatDateTime(user.createdAt)}
+                </span>
+              </div>
+            ) : null}
+          </div>
+
+          {actionError ? (
+            <p className="m-0 text-destructive text-sm">{actionError}</p>
           ) : null}
-        </div>
 
-        {actionError ? (
-          <p className="m-0 text-danger text-sm">{actionError}</p>
-        ) : null}
-
-        <button
-          type="button"
-          className="self-start rounded border border-line bg-transparent px-3 py-1.5 text-ink text-sm hover:border-ink disabled:cursor-not-allowed disabled:opacity-60"
-          disabled={busy}
-          onClick={() => regenerateMutation.mutate()}
-        >
-          New key
-        </button>
-      </section>
-
-      <section className="flex flex-col gap-3.5 rounded-md border border-line bg-surface p-6">
-        <div className="flex items-center justify-between gap-2">
-          <h2 className="m-0 font-display text-ink text-lg">
-            Memories ({memories.length})
-          </h2>
-          <button
+          <Button
             type="button"
-            className="rounded border border-line bg-transparent px-2 py-0.5 text-muted text-xs hover:border-ink hover:text-ink disabled:cursor-not-allowed disabled:opacity-60"
-            onClick={() => void dataQuery.refetch()}
-            disabled={dataQuery.isFetching || busy}
-          >
-            Refresh
-          </button>
-        </div>
-        <p className="m-0 text-muted text-sm">
-          Personal notes in{" "}
-          <code className="font-mono text-xs">app_memories</code> for this user.
-        </p>
-
-        <form
-          className="flex flex-col gap-2.5"
-          onSubmit={rememberForm.handleSubmit((values) => {
-            setRememberNotice(null);
-            rememberMutation.mutate(values);
-          })}
-        >
-          <textarea
-            className="w-full rounded border border-line bg-canvas px-2.5 py-2 text-ink disabled:opacity-60"
-            rows={3}
-            placeholder="My favorite coffee is oat latte."
+            variant="outline"
+            className="self-start"
             disabled={busy}
-            {...rememberForm.register("content")}
-          />
-          {rememberForm.formState.errors.content ? (
-            <p className="m-0 text-danger text-sm">
-              {rememberForm.formState.errors.content.message}
-            </p>
-          ) : null}
-          {rememberNotice ? (
-            <p
-              className={
-                rememberMutation.isError
-                  ? "m-0 text-danger text-sm"
-                  : "m-0 text-ok text-sm"
-              }
+            onClick={() => regenerateMutation.mutate()}
+          >
+            New key
+          </Button>
+        </CardContent>
+      </Card>
+
+      <Card>
+        <CardHeader>
+          <div className="flex items-center justify-between gap-2">
+            <CardTitle className="text-lg">
+              Memories ({memories.length})
+            </CardTitle>
+            <Button
+              type="button"
+              variant="outline"
+              size="xs"
+              onClick={() => void dataQuery.refetch()}
+              disabled={dataQuery.isFetching || busy}
             >
-              {rememberNotice}
-            </p>
-          ) : null}
-          <button
-            type="submit"
-            className="self-start rounded border border-accent bg-accent px-3.5 py-1.5 text-white disabled:cursor-not-allowed disabled:opacity-60"
-            disabled={busy}
+              Refresh
+            </Button>
+          </div>
+          <CardDescription>
+            Personal notes in{" "}
+            <code className="font-mono text-xs">app_memories</code> for this
+            user.
+          </CardDescription>
+        </CardHeader>
+        <CardContent className="flex flex-col gap-4">
+          <form
+            className="flex flex-col gap-2.5"
+            onSubmit={rememberForm.handleSubmit((values) => {
+              setRememberNotice(null);
+              rememberMutation.mutate(values);
+            })}
           >
-            Add a Memory
-          </button>
-        </form>
-
-        {dataQuery.isLoading ? (
-          <p className="m-0 text-muted text-sm">Loading…</p>
-        ) : memories.length === 0 ? (
-          <p className="m-0 text-muted text-sm">No memories yet.</p>
-        ) : (
-          <ul className="m-0 flex list-none flex-col gap-2 p-0">
-            {memories.map((m) => (
-              <li
-                key={m.id}
-                className="flex flex-col gap-1 rounded border border-line bg-canvas p-2.5"
+            <Textarea
+              rows={3}
+              placeholder="My favorite coffee is oat latte."
+              disabled={busy}
+              {...rememberForm.register("content")}
+            />
+            {rememberForm.formState.errors.content ? (
+              <p className="m-0 text-destructive text-sm">
+                {rememberForm.formState.errors.content.message}
+              </p>
+            ) : null}
+            {rememberNotice ? (
+              <p
+                className={
+                  rememberMutation.isError
+                    ? "m-0 text-destructive text-sm"
+                    : "m-0 text-ok text-sm"
+                }
               >
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1 font-mono text-muted text-xs">
-                    <span>#{m.id}</span>
-                    <code className="text-ink">{m.slug}</code>
-                    <span>{formatDateTime(m.createdAt)}</span>
-                  </div>
-                  <button
-                    type="button"
-                    className="rounded border border-line bg-transparent px-2 py-0.5 text-muted text-xs hover:border-danger hover:text-danger disabled:cursor-not-allowed disabled:opacity-60"
-                    disabled={busy}
-                    onClick={() => {
-                      if (
-                        !window.confirm(`Delete memory #${m.id} (${m.slug})?`)
-                      ) {
-                        return;
-                      }
-                      deleteMutation.mutate(m.id);
-                    }}
-                  >
-                    Delete
-                  </button>
-                </div>
-                <pre className="m-0 max-h-40 overflow-auto whitespace-pre-wrap break-words font-display text-ink text-sm leading-snug">
-                  {m.content}
-                </pre>
-              </li>
-            ))}
-          </ul>
-        )}
-      </section>
+                {rememberNotice}
+              </p>
+            ) : null}
+            <Button type="submit" className="self-start" disabled={busy}>
+              Add a Memory
+            </Button>
+          </form>
 
-      <section className="flex flex-col gap-3 rounded-md border border-line bg-surface p-6">
-        <h2 className="m-0 font-display text-ink text-lg">Activity</h2>
-        <p className="m-0 text-muted text-sm">
-          Review the retrieve and synthesis activity the app has logged for your
-          account.
-        </p>
-        <Link
-          to="/settings/logs"
-          className="self-start rounded border border-line bg-transparent px-3 py-1.5 text-ink text-sm no-underline hover:border-ink"
-        >
-          View my logs →
-        </Link>
-      </section>
+          {dataQuery.isLoading ? (
+            <Skeleton className="h-16 w-full" />
+          ) : memories.length === 0 ? (
+            <p className="m-0 text-muted-foreground text-sm">
+              No memories yet.
+            </p>
+          ) : (
+            <ul className="m-0 flex list-none flex-col gap-2 p-0">
+              {memories.map((m) => (
+                <li
+                  key={m.id}
+                  className="flex flex-col gap-1 rounded-md border border-border bg-background p-2.5"
+                >
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1 font-mono text-muted-foreground text-xs">
+                      <span>#{m.id}</span>
+                      <code className="text-foreground">{m.slug}</code>
+                      <span>{formatDateTime(m.createdAt)}</span>
+                    </div>
+                    <AlertDialog>
+                      <AlertDialogTrigger asChild>
+                        <Button
+                          type="button"
+                          variant="outline"
+                          size="xs"
+                          disabled={busy}
+                        >
+                          Delete
+                        </Button>
+                      </AlertDialogTrigger>
+                      <AlertDialogContent>
+                        <AlertDialogHeader>
+                          <AlertDialogTitle>
+                            Delete memory #{m.id}?
+                          </AlertDialogTitle>
+                          <AlertDialogDescription>
+                            This removes the note{" "}
+                            <code className="font-mono text-xs">{m.slug}</code>{" "}
+                            from the user's personal memory.
+                          </AlertDialogDescription>
+                        </AlertDialogHeader>
+                        <AlertDialogFooter>
+                          <AlertDialogCancel>Cancel</AlertDialogCancel>
+                          <Button
+                            type="button"
+                            variant="destructive"
+                            onClick={() => deleteMutation.mutate(m.id)}
+                          >
+                            Delete memory
+                          </Button>
+                        </AlertDialogFooter>
+                      </AlertDialogContent>
+                    </AlertDialog>
+                  </div>
+                  <pre className="m-0 max-h-40 overflow-auto whitespace-pre-wrap break-words font-display text-foreground text-sm leading-snug">
+                    {m.content}
+                  </pre>
+                </li>
+              ))}
+            </ul>
+          )}
+        </CardContent>
+      </Card>
+
+      <Card>
+        <CardHeader>
+          <CardTitle className="text-lg">Activity</CardTitle>
+          <CardDescription>
+            Review the retrieve and synthesis activity the app has logged for
+            your account.
+          </CardDescription>
+        </CardHeader>
+        <CardContent>
+          <Button asChild variant="outline" className="self-start">
+            <Link to="/settings/logs">View my logs</Link>
+          </Button>
+        </CardContent>
+      </Card>
     </div>
   );
 }

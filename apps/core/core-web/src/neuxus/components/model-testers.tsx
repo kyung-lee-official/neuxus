@@ -1,4 +1,5 @@
 import { useMutation } from "@tanstack/react-query";
+import { Button } from "@/components/ui/button";
 import {
   ApiError,
   type EmbedTestResult,
@@ -12,9 +13,6 @@ function errorMessage(err: unknown): string {
   if (err instanceof Error) return err.message;
   return String(err);
 }
-
-const BUTTON_CLASS =
-  "rounded border border-accent bg-accent px-2 py-1 text-xs text-white disabled:cursor-not-allowed disabled:opacity-60";
 
 /** Wraps to its own full-width line inside the model row's flex-wrap header. */
 const RESULT_CLASS = "m-0 basis-full text-xs";
@@ -40,23 +38,23 @@ export function EmbeddingTester({
 
   return (
     <>
-      <button
+      <Button
         type="button"
-        className={BUTTON_CLASS}
+        size="xs"
         disabled={disabled || mutation.isPending}
         onClick={() => mutation.mutate()}
       >
         {mutation.isPending ? "Embedding…" : "Test embed"}
-      </button>
+      </Button>
       {mutation.isError ? (
-        <p className={`${RESULT_CLASS} text-danger`}>
+        <p className={`${RESULT_CLASS} text-destructive`}>
           {errorMessage(mutation.error)}
         </p>
       ) : null}
       {result && !mutation.isPending ? (
-        <p className={`${RESULT_CLASS} text-muted`}>
+        <p className={`${RESULT_CLASS} text-muted-foreground`}>
           dim {result.dim} ·{" "}
-          <span className="break-all font-mono text-ink">
+          <span className="break-all font-mono text-foreground">
             [{preview.map((n) => n.toFixed(4)).join(", ")}
             {result.embedding.length > preview.length ? ", …" : ""}]
           </span>
@@ -78,21 +76,21 @@ export function TextChatTester({
 
   return (
     <>
-      <button
+      <Button
         type="button"
-        className={BUTTON_CLASS}
+        size="xs"
         disabled={disabled || mutation.isPending}
         onClick={() => mutation.mutate()}
       >
         {mutation.isPending ? "Sending…" : "Test chat"}
-      </button>
+      </Button>
       {mutation.isError ? (
-        <p className={`${RESULT_CLASS} text-danger`}>
+        <p className={`${RESULT_CLASS} text-destructive`}>
           {errorMessage(mutation.error)}
         </p>
       ) : null}
       {mutation.data && !mutation.isPending ? (
-        <p className={`${RESULT_CLASS} whitespace-pre-wrap text-ink`}>
+        <p className={`${RESULT_CLASS} whitespace-pre-wrap text-foreground`}>
           {mutation.data.response}
         </p>
       ) : null}
@@ -112,21 +110,21 @@ export function ImageChatTester({
 
   return (
     <>
-      <button
+      <Button
         type="button"
-        className={BUTTON_CLASS}
+        size="xs"
         disabled={disabled || mutation.isPending}
         onClick={() => mutation.mutate()}
       >
         {mutation.isPending ? "Sending…" : "Test image"}
-      </button>
+      </Button>
       {mutation.isError ? (
-        <p className={`${RESULT_CLASS} text-danger`}>
+        <p className={`${RESULT_CLASS} text-destructive`}>
           {errorMessage(mutation.error)}
         </p>
       ) : null}
       {mutation.data && !mutation.isPending ? (
-        <p className={`${RESULT_CLASS} whitespace-pre-wrap text-ink`}>
+        <p className={`${RESULT_CLASS} whitespace-pre-wrap text-foreground`}>
           {mutation.data.response}
         </p>
       ) : null}

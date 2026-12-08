@@ -7,6 +7,7 @@ import {
   useState,
 } from "react";
 import { useNavigate } from "react-router-dom";
+import { Skeleton } from "@/components/ui/skeleton";
 import { ApiError, listKnowledgeBases } from "@/neuxus/lib/api";
 import { useNeuxusAuthStore } from "@/neuxus/lib/auth-store";
 import { NeuxusAuthPanel } from "./neuxus-auth-panel";
@@ -59,7 +60,7 @@ export function NeuxusShell({ children }: { children: ReactNode }) {
   }
 
   if (!storeReady) {
-    return <p className="m-0 px-5 py-8 text-muted text-sm">Loading…</p>;
+    return <Skeleton className="m-5 h-24 w-[calc(100%-2.5rem)]" />;
   }
 
   if (!token) {
@@ -71,7 +72,7 @@ export function NeuxusShell({ children }: { children: ReactNode }) {
   }
 
   if (validation.isLoading) {
-    return <p className="m-0 px-5 py-8 text-muted text-sm">Loading…</p>;
+    return <Skeleton className="m-5 h-24 w-[calc(100%-2.5rem)]" />;
   }
 
   if (validation.isError) {

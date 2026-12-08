@@ -2,6 +2,21 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useMemo } from "react";
 import { Link } from "react-router-dom";
 import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
+import { Label } from "@/components/ui/label";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import {
   ApiError,
   getProviderConnections,
   getProviders,
@@ -18,6 +33,8 @@ import {
 import { useNeuxusToken } from "./neuxus-shell";
 
 type Scenario = TaskId;
+
+const NO_MODEL = "__none__";
 
 const TASK_IDS: readonly TaskId[] = [
   "embedding",
@@ -109,25 +126,29 @@ export function ModelConfigPanel() {
 
   return (
     <div className="flex w-full flex-col gap-4">
-      <section className="flex flex-col gap-2 rounded-md border border-line bg-surface p-6 shadow-sm">
-        <h1 className="m-0 font-display text-2xl text-ink">Models</h1>
-        <p className="m-0 text-muted text-sm">
-          Pick a configured model for each business task. Configure connections
-          (API keys, base URLs) on the{" "}
-          <Link
-            className="text-accent underline"
-            to="/neuxus/server-settings/providers"
-          >
-            Providers
-          </Link>{" "}
-          page first — only fully-configured models appear in each dropdown.
-        </p>
-      </section>
+      <Card>
+        <CardHeader>
+          <CardTitle className="text-2xl">Models</CardTitle>
+          <CardDescription>
+            Pick a configured model for each business task. Configure
+            connections (API keys, base URLs) on the{" "}
+            <Link
+              className="text-primary underline-offset-4 hover:underline"
+              to="/neuxus/server-settings/providers"
+            >
+              Providers
+            </Link>{" "}
+            page first — only fully-configured models appear in each dropdown.
+          </CardDescription>
+        </CardHeader>
+      </Card>
 
       {providersQuery.isLoading || tasksQuery.isLoading ? (
-        <p className="m-0 text-muted text-sm">Loading model tasks…</p>
+        <p className="m-0 text-muted-foreground text-sm">
+          Loading model tasks…
+        </p>
       ) : tasksQuery.isError ? (
-        <p className="m-0 text-danger text-sm">
+        <p className="m-0 text-destructive text-sm">
           {errorMessage(tasksQuery.error)}
         </p>
       ) : tasks ? (
@@ -190,54 +211,60 @@ function ScenarioPanel({
   const chosenModel = configured.find((c) => c.model.identifier === chosen);
 
   return (
-    <section className="flex flex-col gap-3 rounded-md border border-line bg-surface p-6">
-      <div className="flex flex-col gap-1">
-        <h2 className="m-0 font-display text-ink text-lg">{meta.title}</h2>
-        <p className="m-0 text-muted text-sm">{meta.description}</p>
-      </div>
+    <Card>
+      <CardHeader>
+        <CardTitle className="text-lg">{meta.title}</CardTitle>
+        <CardDescription>{meta.description}</CardDescription>
+      </CardHeader>
+      <CardContent className="flex flex-col gap-3">
+        <div className="flex flex-col gap-1.5">
+          <Label htmlFor={`model-${scenario}`}>Model</Label>
+          <Select
+            value={chosen ?? NO_MODEL}
+            disabled={updateMutation.isPending}
+            onValueChange={(value) =>
+              updateMutation.mutate(value === NO_MODEL ? null : value)
+            }
+          >
+            <SelectTrigger id={`model-${scenario}`} className="w-full">
+              <SelectValue placeholder="— select a configured model —" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value={NO_MODEL}>
+                — select a configured model —
+              </SelectItem>
+              {configured.map(({ model, provider }) => (
+                <SelectItem key={model.identifier} value={model.identifier}>
+                  {model.displayName} · {provider.displayName}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+          <p className="m-0 text-muted-foreground text-xs">
+            {configured.length === 0
+              ? "No fully-configured models for this task yet. Visit Providers to set one up."
+              : `${configured.length} configured model${configured.length === 1 ? "" : "s"} available.`}
+          </p>
+        </div>
 
-      <label className="flex flex-col gap-1.5 text-sm">
-        <span>Model</span>
-        <select
-          className="w-full rounded border border-line bg-canvas px-2.5 py-2 text-ink disabled:opacity-60"
-          value={chosen ?? ""}
-          disabled={updateMutation.isPending}
-          onChange={(e) => {
-            const v = e.target.value;
-            updateMutation.mutate(v === "" ? null : v);
-          }}
-        >
-          <option value="">— select a configured model —</option>
-          {configured.map(({ model, provider }) => (
-            <option key={model.identifier} value={model.identifier}>
-              {model.displayName} · {provider.displayName}
-            </option>
-          ))}
-        </select>
-        <span className="text-muted text-xs">
-          {configured.length === 0
-            ? "No fully-configured models for this task yet. Visit Providers to set one up."
-            : `${configured.length} configured model${configured.length === 1 ? "" : "s"} available.`}
-        </span>
-      </label>
+        {updateMutation.isError ? (
+          <p className="m-0 text-destructive text-sm">
+            {errorMessage(updateMutation.error)}
+          </p>
+        ) : null}
+        {updateMutation.isSuccess ? (
+          <p className="m-0 text-ok text-sm">Saved.</p>
+        ) : null}
 
-      {updateMutation.isError ? (
-        <p className="m-0 text-danger text-sm">
-          {errorMessage(updateMutation.error)}
-        </p>
-      ) : null}
-      {updateMutation.isSuccess ? (
-        <p className="m-0 text-ok text-sm">Saved.</p>
-      ) : null}
-
-      {chosenModel ? (
-        <Link
-          className="self-start text-accent text-sm underline"
-          to={`/neuxus/server-settings/providers/${chosenModel.provider.id}`}
-        >
-          Test the model on provider page
-        </Link>
-      ) : null}
-    </section>
+        {chosenModel ? (
+          <Link
+            className="self-start text-primary text-sm underline-offset-4 hover:underline"
+            to={`/neuxus/server-settings/providers/${chosenModel.provider.id}`}
+          >
+            Test the model on provider page
+          </Link>
+        ) : null}
+      </CardContent>
+    </Card>
   );
 }

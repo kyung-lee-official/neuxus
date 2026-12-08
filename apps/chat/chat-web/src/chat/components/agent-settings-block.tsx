@@ -6,13 +6,17 @@ import {
   putChatAgentSettings,
   UserQueryKey,
 } from "@/chat/lib/api";
-
-const inputClass =
-  "w-full rounded border border-line bg-canvas px-2.5 py-2 text-ink disabled:opacity-60";
-const primaryButton =
-  "rounded border border-accent bg-accent px-3.5 py-1.5 text-sm text-white disabled:cursor-not-allowed disabled:opacity-60";
-const secondaryButton =
-  "rounded border border-line bg-transparent px-3.5 py-1.5 text-ink text-sm disabled:cursor-not-allowed disabled:opacity-60";
+import { Button } from "@/components/ui/button";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
+import { Checkbox } from "@/components/ui/checkbox";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
 
 function errorMessage(err: unknown): string {
   if (err instanceof ApiError) return err.message;
@@ -92,126 +96,138 @@ export function AgentSettingsBlock({ apiKey }: { apiKey: string }) {
     (saveMutation.isError ? errorMessage(saveMutation.error) : null);
 
   return (
-    <section className="flex flex-col gap-3.5 rounded-md border border-line bg-surface p-6">
-      <div>
-        <h2 className="m-0 font-display text-ink text-lg">Agent settings</h2>
-        <p className="mt-1 mb-0 text-muted text-sm">
+    <Card>
+      <CardHeader>
+        <CardTitle className="text-lg">Agent settings</CardTitle>
+        <CardDescription>
           Admin-only configuration stored in <code>agent_settings</code>. The
           DeepSeek key is stored server-side, never returned by the API, and is
           not encrypted at rest.
-        </p>
-      </div>
+        </CardDescription>
+      </CardHeader>
+      <CardContent>
+        {settingsQuery.isLoading ? (
+          <p className="m-0 text-muted-foreground text-sm">
+            Loading agent settings…
+          </p>
+        ) : (
+          <form
+            className="flex flex-col gap-4"
+            onSubmit={(event) => {
+              event.preventDefault();
+              setNotice(null);
+              saveMutation.mutate();
+            }}
+          >
+            <div className="flex flex-col gap-1.5">
+              <Label htmlFor="deepseek-key">DeepSeek API key</Label>
+              <p className="m-0 text-muted-foreground text-xs">
+                {settingsQuery.data?.hasDeepseekApiKey
+                  ? "A key is configured. Leave blank to keep it."
+                  : "No key is configured. fetch_url is unavailable until one is saved."}
+              </p>
+              <Input
+                id="deepseek-key"
+                type="password"
+                autoComplete="off"
+                value={deepseekApiKey}
+                placeholder={
+                  settingsQuery.data?.hasDeepseekApiKey ? "••••••••" : "sk-…"
+                }
+                disabled={busy}
+                onChange={(event) => {
+                  setDeepseekApiKey(event.target.value);
+                  setClearKey(false);
+                }}
+              />
+              {settingsQuery.data?.hasDeepseekApiKey ? (
+                <div className="flex items-center gap-2">
+                  <Checkbox
+                    id="clear-deepseek-key"
+                    checked={clearKey}
+                    disabled={busy || deepseekApiKey !== ""}
+                    onCheckedChange={(checked) => setClearKey(checked === true)}
+                  />
+                  <Label
+                    htmlFor="clear-deepseek-key"
+                    className="font-normal text-muted-foreground text-xs"
+                  >
+                    Clear the stored key
+                  </Label>
+                </div>
+              ) : null}
+            </div>
 
-      {settingsQuery.isLoading ? (
-        <p className="m-0 text-muted text-sm">Loading agent settings…</p>
-      ) : (
-        <form
-          className="flex flex-col gap-3"
-          onSubmit={(event) => {
-            event.preventDefault();
-            setNotice(null);
-            saveMutation.mutate();
-          }}
-        >
-          <div className="flex flex-col gap-1.5 text-sm">
-            <span>DeepSeek API key</span>
-            <p className="m-0 text-muted text-xs">
-              {settingsQuery.data?.hasDeepseekApiKey
-                ? "A key is configured. Leave blank to keep it."
-                : "No key is configured. fetch_url is unavailable until one is saved."}
-            </p>
-            <input
-              type="password"
-              autoComplete="off"
-              className={inputClass}
-              value={deepseekApiKey}
-              placeholder={
-                settingsQuery.data?.hasDeepseekApiKey ? "••••••••" : "sk-…"
-              }
-              disabled={busy}
-              onChange={(event) => {
-                setDeepseekApiKey(event.target.value);
-                setClearKey(false);
-              }}
-            />
-            {settingsQuery.data?.hasDeepseekApiKey ? (
-              <label className="flex items-center gap-2 text-muted text-xs">
-                <input
-                  type="checkbox"
-                  checked={clearKey}
-                  disabled={busy || deepseekApiKey !== ""}
-                  onChange={(event) => setClearKey(event.target.checked)}
-                />
-                Clear the stored key
-              </label>
+            <div className="flex flex-col gap-1.5">
+              <Label htmlFor="max-tool-iterations">Max tool iterations</Label>
+              <Input
+                id="max-tool-iterations"
+                type="number"
+                min={1}
+                value={maxToolIterations}
+                placeholder={
+                  defaults ? String(defaults.maxToolIterations) : "4"
+                }
+                disabled={busy}
+                onChange={(event) => setMaxToolIterations(event.target.value)}
+              />
+            </div>
+
+            <div className="flex flex-col gap-1.5">
+              <Label htmlFor="stream-timeout">Stream timeout (ms)</Label>
+              <Input
+                id="stream-timeout"
+                type="number"
+                min={1}
+                value={streamTimeoutMs}
+                placeholder={
+                  defaults ? String(defaults.streamTimeoutMs) : "300000"
+                }
+                disabled={busy}
+                onChange={(event) => setStreamTimeoutMs(event.target.value)}
+              />
+            </div>
+
+            <div className="flex flex-col gap-1.5">
+              <Label htmlFor="run-max-attempts">Run max attempts</Label>
+              <Input
+                id="run-max-attempts"
+                type="number"
+                min={1}
+                value={runMaxAttempts}
+                placeholder={defaults ? String(defaults.runMaxAttempts) : "2"}
+                disabled={busy}
+                onChange={(event) => setRunMaxAttempts(event.target.value)}
+              />
+            </div>
+
+            {error ? (
+              <p className="m-0 text-destructive text-sm">{error}</p>
             ) : null}
-          </div>
+            {notice ? <p className="m-0 text-ok text-sm">{notice}</p> : null}
 
-          <label className="flex flex-col gap-1.5 text-sm">
-            <span>Max tool iterations</span>
-            <input
-              className={inputClass}
-              type="number"
-              min={1}
-              value={maxToolIterations}
-              placeholder={defaults ? String(defaults.maxToolIterations) : "4"}
-              disabled={busy}
-              onChange={(event) => setMaxToolIterations(event.target.value)}
-            />
-          </label>
-
-          <label className="flex flex-col gap-1.5 text-sm">
-            <span>Stream timeout (ms)</span>
-            <input
-              className={inputClass}
-              type="number"
-              min={1}
-              value={streamTimeoutMs}
-              placeholder={
-                defaults ? String(defaults.streamTimeoutMs) : "300000"
-              }
-              disabled={busy}
-              onChange={(event) => setStreamTimeoutMs(event.target.value)}
-            />
-          </label>
-
-          <label className="flex flex-col gap-1.5 text-sm">
-            <span>Run max attempts</span>
-            <input
-              className={inputClass}
-              type="number"
-              min={1}
-              value={runMaxAttempts}
-              placeholder={defaults ? String(defaults.runMaxAttempts) : "2"}
-              disabled={busy}
-              onChange={(event) => setRunMaxAttempts(event.target.value)}
-            />
-          </label>
-
-          {error ? <p className="m-0 text-danger text-sm">{error}</p> : null}
-          {notice ? <p className="m-0 text-ok text-sm">{notice}</p> : null}
-
-          <div className="flex flex-wrap gap-2">
-            <button type="submit" className={primaryButton} disabled={busy}>
-              {saveMutation.isPending ? "Saving…" : "Save agent settings"}
-            </button>
-            <button
-              type="button"
-              className={secondaryButton}
-              disabled={busy || !defaults}
-              onClick={() => {
-                if (!defaults) return;
-                setMaxToolIterations(String(defaults.maxToolIterations));
-                setStreamTimeoutMs(String(defaults.streamTimeoutMs));
-                setRunMaxAttempts(String(defaults.runMaxAttempts));
-                setNotice(null);
-              }}
-            >
-              Use defaults
-            </button>
-          </div>
-        </form>
-      )}
-    </section>
+            <div className="flex flex-wrap gap-2">
+              <Button type="submit" disabled={busy}>
+                {saveMutation.isPending ? "Saving…" : "Save agent settings"}
+              </Button>
+              <Button
+                type="button"
+                variant="outline"
+                disabled={busy || !defaults}
+                onClick={() => {
+                  if (!defaults) return;
+                  setMaxToolIterations(String(defaults.maxToolIterations));
+                  setStreamTimeoutMs(String(defaults.streamTimeoutMs));
+                  setRunMaxAttempts(String(defaults.runMaxAttempts));
+                  setNotice(null);
+                }}
+              >
+                Use defaults
+              </Button>
+            </div>
+          </form>
+        )}
+      </CardContent>
+    </Card>
   );
 }

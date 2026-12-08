@@ -10,7 +10,7 @@ type MarkdownBubbleProps = {
 const components: Components = {
   h1: ({ children, ...props }) => (
     <h1
-      className="m-0 mt-3 mb-1.5 font-bold font-display text-ink text-lg"
+      className="m-0 mt-3 mb-1.5 font-bold font-display text-foreground text-lg"
       {...props}
     >
       {children}
@@ -18,7 +18,7 @@ const components: Components = {
   ),
   h2: ({ children, ...props }) => (
     <h2
-      className="m-0 mt-3 mb-1.5 font-bold font-display text-base text-ink"
+      className="m-0 mt-3 mb-1.5 font-bold font-display text-base text-foreground"
       {...props}
     >
       {children}
@@ -26,7 +26,7 @@ const components: Components = {
   ),
   h3: ({ children, ...props }) => (
     <h3
-      className="m-0 mt-2.5 mb-1 font-bold font-display text-ink text-sm"
+      className="m-0 mt-2.5 mb-1 font-bold font-display text-foreground text-sm"
       {...props}
     >
       {children}
@@ -34,7 +34,7 @@ const components: Components = {
   ),
   h4: ({ children, ...props }) => (
     <h4
-      className="m-0 mt-2 mb-1 font-bold font-display text-ink text-sm"
+      className="m-0 mt-2 mb-1 font-bold font-display text-foreground text-sm"
       {...props}
     >
       {children}
@@ -42,7 +42,7 @@ const components: Components = {
   ),
   p: ({ children, ...props }) => (
     <p
-      className="m-0 my-1.5 font-display text-base text-ink leading-snug"
+      className="m-0 my-1.5 font-display text-base text-foreground leading-snug"
       {...props}
     >
       {children}
@@ -50,7 +50,7 @@ const components: Components = {
   ),
   a: ({ children, ...props }) => (
     <a
-      className="text-accent underline"
+      className="text-primary underline"
       rel="noopener noreferrer"
       target="_blank"
       {...props}
@@ -73,10 +73,10 @@ const components: Components = {
       {children}
     </li>
   ),
-  hr: (props) => <hr className="my-3 border-line" {...props} />,
+  hr: (props) => <hr className="my-3 border-border" {...props} />,
   blockquote: ({ children, ...props }) => (
     <blockquote
-      className="m-0 my-1.5 border-line border-l-4 pl-3 text-muted italic"
+      className="m-0 my-1.5 border-border border-l-4 pl-3 text-muted-foreground italic"
       {...props}
     >
       {children}
@@ -84,7 +84,7 @@ const components: Components = {
   ),
   pre: ({ children, ...props }) => (
     <pre
-      className="m-0 my-1.5 overflow-auto rounded border border-line bg-canvas p-2.5 font-mono text-xs leading-snug"
+      className="m-0 my-1.5 overflow-auto rounded border border-border bg-background p-2.5 font-mono text-xs leading-snug"
       {...props}
     >
       {children}
@@ -101,7 +101,7 @@ const components: Components = {
     }
     return (
       <code
-        className="rounded border border-line bg-canvas px-1 py-0.5 font-mono text-xs"
+        className="rounded border border-border bg-background px-1 py-0.5 font-mono text-xs"
         {...props}
       >
         {children}
@@ -114,26 +114,26 @@ const components: Components = {
     </table>
   ),
   thead: ({ children, ...props }) => (
-    <thead className="bg-canvas" {...props}>
+    <thead className="bg-background" {...props}>
       {children}
     </thead>
   ),
   tbody: ({ children, ...props }) => <tbody {...props}>{children}</tbody>,
   tr: ({ children, ...props }) => (
-    <tr className="border-line border-t" {...props}>
+    <tr className="border-border border-t" {...props}>
       {children}
     </tr>
   ),
   th: ({ children, ...props }) => (
     <th
-      className="border border-line px-2 py-1 text-left font-bold font-display"
+      className="border border-border px-2 py-1 text-left font-bold font-display"
       {...props}
     >
       {children}
     </th>
   ),
   td: ({ children, ...props }) => (
-    <td className="border border-line px-2 py-1 align-top" {...props}>
+    <td className="border border-border px-2 py-1 align-top" {...props}>
       {children}
     </td>
   ),
@@ -142,7 +142,10 @@ const components: Components = {
 export function MarkdownBubble({ source, className }: MarkdownBubbleProps) {
   return (
     <div
-      className={["font-display text-base text-ink leading-snug", className]
+      className={[
+        "font-display text-base text-foreground leading-snug",
+        className,
+      ]
         .filter(Boolean)
         .join(" ")}
     >

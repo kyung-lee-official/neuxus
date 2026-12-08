@@ -1,5 +1,11 @@
 import { useState } from "react";
 import type { QueryStreamEvent } from "@/chat/lib/api";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent } from "@/components/ui/card";
+import { Checkbox } from "@/components/ui/checkbox";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 
 type Question = Extract<QueryStreamEvent, { type: "question" }>;
 
@@ -39,76 +45,114 @@ export function QuestionCard({
   const canSubmit = answerValues.length > 0 && !submitting;
 
   return (
-    <form
-      className="flex flex-col gap-3 rounded border border-accent bg-accent/10 p-3"
-      onSubmit={(event) => {
-        event.preventDefault();
-        if (!canSubmit) return;
-        onSubmit(question.multiple ? answerValues : (answerValues[0] ?? ""));
-      }}
-    >
-      <div>
-        <p className="m-0 font-mono text-accent text-xs uppercase tracking-wide">
-          {question.header ?? "Question"}
-        </p>
-        <p className="mt-1 mb-0 font-display text-base text-ink">
-          {question.question}
-        </p>
-      </div>
-
-      {options.length > 0 ? (
-        <div className="flex flex-col gap-2">
-          {options.map((option) => {
-            const checked = selected.includes(option.label);
-            return (
-              <label
-                key={option.label}
-                className="flex cursor-pointer items-start gap-2 rounded border border-line bg-canvas px-2.5 py-2"
-              >
-                <input
-                  type={question.multiple ? "checkbox" : "radio"}
-                  name={`question-${question.questionId}`}
-                  checked={checked}
-                  disabled={submitting}
-                  onChange={() => toggle(option.label)}
-                />
-                <span className="flex flex-col gap-0.5">
-                  <span className="text-ink text-sm">{option.label}</span>
-                  {option.description ? (
-                    <span className="text-muted text-xs">
-                      {option.description}
-                    </span>
-                  ) : null}
-                </span>
-              </label>
+    <Card className="gap-3 border-primary bg-primary/5 py-3">
+      <CardContent className="flex flex-col gap-3 px-3">
+        <form
+          className="flex flex-col gap-3"
+          onSubmit={(event) => {
+            event.preventDefault();
+            if (!canSubmit) return;
+            onSubmit(
+              question.multiple ? answerValues : (answerValues[0] ?? ""),
             );
-          })}
-        </div>
-      ) : null}
+          }}
+        >
+          <div>
+            <p className="m-0 font-mono text-primary text-xs uppercase tracking-wide">
+              {question.header ?? "Question"}
+            </p>
+            <p className="mt-1 mb-0 font-display text-base text-foreground">
+              {question.question}
+            </p>
+          </div>
 
-      {question.allowCustom ? (
-        <label className="flex flex-col gap-1.5 text-sm">
-          <span className="text-muted text-xs">
-            {options.length > 0 ? "Or type an answer" : "Your answer"}
-          </span>
-          <input
-            className="rounded border border-line bg-canvas px-2.5 py-2 text-ink text-sm"
-            value={custom}
-            disabled={submitting}
-            onChange={(event) => setCustom(event.target.value)}
-          />
-        </label>
-      ) : null}
+          {options.length > 0 ? (
+            question.multiple ? (
+              <div className="flex flex-col gap-2">
+                {options.map((option) => {
+                  const checked = selected.includes(option.label);
+                  return (
+                    <Label
+                      key={option.label}
+                      htmlFor={`q-${question.questionId}-${option.label}`}
+                      className="flex cursor-pointer items-start gap-2.5 rounded-md border border-border bg-background px-2.5 py-2 font-normal"
+                    >
+                      <Checkbox
+                        id={`q-${question.questionId}-${option.label}`}
+                        checked={checked}
+                        disabled={submitting}
+                        onCheckedChange={() => toggle(option.label)}
+                      />
+                      <span className="flex flex-col gap-0.5">
+                        <span className="text-foreground text-sm">
+                          {option.label}
+                        </span>
+                        {option.description ? (
+                          <span className="text-muted-foreground text-xs">
+                            {option.description}
+                          </span>
+                        ) : null}
+                      </span>
+                    </Label>
+                  );
+                })}
+              </div>
+            ) : (
+              <RadioGroup
+                value={selected[0] ?? ""}
+                disabled={submitting}
+                onValueChange={(value) => toggle(value)}
+                className="gap-2"
+              >
+                {options.map((option) => (
+                  <Label
+                    key={option.label}
+                    htmlFor={`q-${question.questionId}-${option.label}`}
+                    className="flex cursor-pointer items-start gap-2.5 rounded-md border border-border bg-background px-2.5 py-2 font-normal"
+                  >
+                    <RadioGroupItem
+                      id={`q-${question.questionId}-${option.label}`}
+                      value={option.label}
+                    />
+                    <span className="flex flex-col gap-0.5">
+                      <span className="text-foreground text-sm">
+                        {option.label}
+                      </span>
+                      {option.description ? (
+                        <span className="text-muted-foreground text-xs">
+                          {option.description}
+                        </span>
+                      ) : null}
+                    </span>
+                  </Label>
+                ))}
+              </RadioGroup>
+            )
+          ) : null}
 
-      {error ? <p className="m-0 text-danger text-sm">{error}</p> : null}
+          {question.allowCustom ? (
+            <div className="flex flex-col gap-1.5">
+              <Label htmlFor={`q-${question.questionId}-custom`}>
+                {options.length > 0 ? "Or type an answer" : "Your answer"}
+              </Label>
+              <Input
+                id={`q-${question.questionId}-custom`}
+                value={custom}
+                disabled={submitting}
+                onChange={(event) => setCustom(event.target.value)}
+              />
+            </div>
+          ) : null}
 
-      <button
-        type="submit"
-        className="self-start rounded border border-accent bg-accent px-3.5 py-1.5 text-sm text-white disabled:cursor-not-allowed disabled:opacity-60"
-        disabled={!canSubmit}
-      >
-        {submitting ? "Sending answer…" : "Send answer"}
-      </button>
-    </form>
+          {error ? (
+            <p className="m-0 text-destructive text-sm">{error}</p>
+          ) : null}
+
+          <Button type="submit" className="self-start" disabled={!canSubmit}>
+            {submitting ? "Sending answer…" : "Send answer"}
+          </Button>
+        </form>
+      </CardContent>
+    </Card>
   );
 }
