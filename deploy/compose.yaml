@@ -52,8 +52,3 @@ services:
       start_period: 10s
       retries: 5
     networks: [default]
-
-networks:
-  default:
-    external: true
-    name: ${NEUXUS_NETWORK:?NEUXUS_NETWORK is required}

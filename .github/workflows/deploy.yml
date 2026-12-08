@@ -189,10 +189,8 @@ jobs:
     env:
       IMAGE_REGISTRY: ${{ vars.IMAGE_REGISTRY || 'ghcr.io' }}
       IMAGE_REGISTRY_USERNAME: ${{ vars.IMAGE_REGISTRY_USERNAME }}
-      NEUXUS_NETWORK: ${{ vars.NEUXUS_NETWORK }}
       NEUXUS_DOMAIN: ${{ vars.NEUXUS_DOMAIN || 'neuxus.chuangbide.com' }}
       ACCOUNT_ISSUER: ${{ vars.ACCOUNT_ISSUER }}
-      ACCOUNT_INTERNAL_URL: ${{ vars.ACCOUNT_INTERNAL_URL }}
       NEUXUS_URL: ${{ vars.NEUXUS_URL }}
       NEUXUS_CLIENT_ID: ${{ vars.NEUXUS_CLIENT_ID || 'neuxus' }}
       NEUXUS_ADMIN_USER_IDS: ${{ vars.NEUXUS_ADMIN_USER_IDS }}
@@ -220,7 +218,7 @@ jobs:
           password: ${{ secrets.DEPLOY_PASSWORD }}
           port: ${{ vars.DEPLOY_PORT }}
           command_timeout: 30m
-          envs: CORE_API_IMAGE,CORE_WEB_IMAGE,IMAGE_REGISTRY,IMAGE_REGISTRY_USERNAME,REGISTRY_PULL_PASSWORD,NEUXUS_NETWORK,NEUXUS_DOMAIN,ACCOUNT_ISSUER,ACCOUNT_INTERNAL_URL,NEUXUS_URL,NEUXUS_CLIENT_ID,NEUXUS_ADMIN_USER_IDS,DATABASE_URL,DATABASE_URL_UNPOOLED,ACCOUNT_INTERNAL_SECRET,NEUXUS_CLIENT_SECRET,NEUXUS_SESSION_SECRET,COMPOSE_B64,CADDY_B64,FULL_DEPLOY,CHANGED_CORE_API,CHANGED_CORE_WEB,MIGRATE
+          envs: CORE_API_IMAGE,CORE_WEB_IMAGE,IMAGE_REGISTRY,IMAGE_REGISTRY_USERNAME,REGISTRY_PULL_PASSWORD,NEUXUS_DOMAIN,ACCOUNT_ISSUER,NEUXUS_URL,NEUXUS_CLIENT_ID,NEUXUS_ADMIN_USER_IDS,DATABASE_URL,DATABASE_URL_UNPOOLED,ACCOUNT_INTERNAL_SECRET,NEUXUS_CLIENT_SECRET,NEUXUS_SESSION_SECRET,COMPOSE_B64,CADDY_B64,FULL_DEPLOY,CHANGED_CORE_API,CHANGED_CORE_WEB,MIGRATE
           script: |
             set -eu
             set +x
@@ -232,11 +230,9 @@ jobs:
 
             require_value "$COMPOSE_B64" "COMPOSE_B64"
             require_value "$CADDY_B64" "CADDY_B64"
-            require_value "$NEUXUS_NETWORK" "NEUXUS_NETWORK"
             require_value "$DATABASE_URL" "DATABASE_URL"
             require_value "$DATABASE_URL_UNPOOLED" "DATABASE_URL_UNPOOLED"
             require_value "$ACCOUNT_ISSUER" "ACCOUNT_ISSUER"
-            require_value "$ACCOUNT_INTERNAL_URL" "ACCOUNT_INTERNAL_URL"
             require_value "$ACCOUNT_INTERNAL_SECRET" "ACCOUNT_INTERNAL_SECRET"
             require_value "$NEUXUS_URL" "NEUXUS_URL"
             require_value "$NEUXUS_CLIENT_SECRET" "NEUXUS_CLIENT_SECRET"
@@ -265,7 +261,6 @@ jobs:
             DATABASE_URL=$DATABASE_URL
             DATABASE_URL_UNPOOLED=$DATABASE_URL_UNPOOLED
             ACCOUNT_ISSUER=$ACCOUNT_ISSUER
-            ACCOUNT_INTERNAL_URL=$ACCOUNT_INTERNAL_URL
             ACCOUNT_INTERNAL_SECRET=$ACCOUNT_INTERNAL_SECRET
             NEUXUS_URL=$NEUXUS_URL
             NEUXUS_CLIENT_ID=$NEUXUS_CLIENT_ID
@@ -280,7 +275,6 @@ jobs:
               sudo -n env \
                 CORE_API_IMAGE="$CORE_API_IMAGE" \
                 CORE_WEB_IMAGE="$CORE_WEB_IMAGE" \
-                NEUXUS_NETWORK="$NEUXUS_NETWORK" \
                 docker compose -f /etc/neuxus/compose.yaml "$@"
             }
 
@@ -303,7 +297,6 @@ jobs:
             require_value "$CORE_API_IMAGE" "CORE_API_IMAGE"
             require_value "$CORE_WEB_IMAGE" "CORE_WEB_IMAGE"
 
-            sudo -n docker network inspect "$NEUXUS_NETWORK" >/dev/null
             compose pull core-api core-web
 
             if [ "$MIGRATE" = "true" ]; then
@@ -320,8 +313,12 @@ jobs:
               [ -n "$services" ] && compose up -d --no-deps --force-recreate $services
             fi
 
-            compose run --rm core-api bun run admins:replace \
-              --user-ids "$NEUXUS_ADMIN_USER_IDS"
+            sudo -n docker run --rm --network host \
+              --env-file /etc/neuxus/env \
+              -e ACCOUNT_INTERNAL_URL=http://127.0.0.1:3000 \
+              -w /app/apps/core/core-api \
+              "$CORE_API_IMAGE" \
+              bun run admins:replace --user-ids "$NEUXUS_ADMIN_USER_IDS"
 
             curl -fsS http://127.0.0.1:3008/api/health >/dev/null
             curl -fsS http://127.0.0.1:3009/ >/dev/null

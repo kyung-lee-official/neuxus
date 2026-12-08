@@ -16,7 +16,6 @@ jobs:
     environment: production
     timeout-minutes: 10
     env:
-      NEUXUS_NETWORK: ${{ vars.NEUXUS_NETWORK }}
       NEUXUS_ADMIN_USER_IDS: ${{ vars.NEUXUS_ADMIN_USER_IDS }}
     steps:
       - name: Replace admin allowlist
@@ -29,7 +28,7 @@ jobs:
           password: ${{ secrets.DEPLOY_PASSWORD }}
           port: ${{ vars.DEPLOY_PORT }}
           command_timeout: 10m
-          envs: ADMIN_USER_IDS,NEUXUS_NETWORK
+          envs: ADMIN_USER_IDS
           script: |
             set -eu
             set +x
@@ -40,7 +39,6 @@ jobs:
             }
 
             require_value "$ADMIN_USER_IDS" "NEUXUS_ADMIN_USER_IDS"
-            require_value "$NEUXUS_NETWORK" "NEUXUS_NETWORK"
 
             IMAGES_FILE=/etc/neuxus/images.env
             recorded_image() {
@@ -51,13 +49,11 @@ jobs:
             }
 
             CORE_API_IMAGE="$(recorded_image CORE_API_IMAGE)"
-            CORE_WEB_IMAGE="$(recorded_image CORE_WEB_IMAGE)"
             require_value "$CORE_API_IMAGE" "CORE_API_IMAGE"
-            require_value "$CORE_WEB_IMAGE" "CORE_WEB_IMAGE"
 
-            sudo -n env \
-              CORE_API_IMAGE="$CORE_API_IMAGE" \
-              CORE_WEB_IMAGE="$CORE_WEB_IMAGE" \
-              NEUXUS_NETWORK="$NEUXUS_NETWORK" \
-              docker compose -f /etc/neuxus/compose.yaml run --rm core-api \
+            sudo -n docker run --rm --network host \
+              --env-file /etc/neuxus/env \
+              -e ACCOUNT_INTERNAL_URL=http://127.0.0.1:3000 \
+              -w /app/apps/core/core-api \
+              "$CORE_API_IMAGE" \
               bun run admins:replace --user-ids "$ADMIN_USER_IDS"
