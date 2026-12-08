@@ -31,11 +31,6 @@ export const adminAuthConfigured =
   adminAuthConfig.clientSecret.length > 0 &&
   adminAuthConfig.sessionSecret.length > 0;
 
-/** Shared secret used by account-api to sign deletion callbacks. */
-export function deletionWebhookSecret(): string {
-  return process.env.NEUXUS_DELETION_WEBHOOK_SECRET?.trim() ?? "";
-}
-
 /** Single Postgres database for this app (`neuxus`). */
 export function databaseUrl(): string {
   return process.env.DATABASE_URL?.trim() || "";

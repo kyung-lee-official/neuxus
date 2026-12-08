@@ -3,7 +3,6 @@ import { cors } from "@elysiajs/cors";
 import { Elysia, status } from "elysia";
 import { adminAuthRoutes } from "./modules/admin-auth/route.ts";
 import { health } from "./modules/health/route.ts";
-import { internalDeletions } from "./modules/internal-deletions/route.ts";
 import { knowledgeBasesRead } from "./modules/knowledge/knowledge-bases/read-route.ts";
 import { knowledge } from "./modules/knowledge/route.ts";
 import { Logger, LogSettings, PostgresTransport } from "./modules/log/index.ts";
@@ -139,7 +138,6 @@ const app = new Elysia({ prefix: API_PREFIX })
   .use(retrieve)
   .use(models)
   .use(knowledgeBasesRead)
-  .use(internalDeletions)
   .use(admin)
   .listen(serverPort());
 
@@ -167,9 +165,6 @@ console.log(
 );
 console.log(
   `Admin settings: ${API_PREFIX}/admin/retriever/settings, ${API_PREFIX}/admin/model-providers, ${API_PREFIX}/admin/log, ${API_PREFIX}/admin/server-setting`,
-);
-console.log(
-  `Internal: POST ${API_PREFIX}/internal/deletions (Compose network only)`,
 );
 
 export type App = typeof app;
