@@ -6,7 +6,7 @@ export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, process.cwd(), "");
   const configured = Number.parseInt(env.PORT ?? "", 10);
   const port =
-    Number.isFinite(configured) && configured > 0 ? configured : 3000;
+    Number.isFinite(configured) && configured > 0 ? configured : 3009;
 
   return {
     plugins: [react()],

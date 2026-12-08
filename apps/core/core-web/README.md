@@ -8,7 +8,7 @@ Vite + React SPA for the neuxus core UI. It is the only frontend that talks to
 
 | Piece                     | Role                                                 |
 | ------------------------- | ---------------------------------------------------- |
-| Vite + React 19           | Dev server on `PORT` (default `3000`), `dist/` build |
+| Vite + React 19           | Dev server on `PORT` (default `3009`), `dist/` build |
 | react-router-dom          | `BrowserRouter` routes in `src/router.tsx`           |
 | shadcn/ui + Radix         | `src/components/ui/*`, icons from `lucide-react`     |
 | Tailwind CSS v4           | `src/index.css`, PostCSS via `@tailwindcss/postcss`  |
@@ -44,9 +44,9 @@ Vite dev and preview already do.
 Copy `.env.local.example` to `.env.local`:
 
 ```dotenv
-PORT=3000
-VITE_API_URL=http://localhost:3001
-VITE_CHAT_WEB_URL=http://localhost:3005
+PORT=3009
+VITE_API_URL=http://localhost:3008
+VITE_CHAT_WEB_URL=http://localhost:3011
 ```
 
 ## Dev and build

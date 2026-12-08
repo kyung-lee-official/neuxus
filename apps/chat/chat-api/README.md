@@ -25,7 +25,7 @@ belong to `apps/core/core-api`.
 
 | Piece                    | Role                                                                 |
 | ------------------------ | -------------------------------------------------------------------- |
-| Bun + Elysia             | HTTP API on `:3002`                                                  |
+| Bun + Elysia             | HTTP API on `:3010`                                                  |
 | Postgres (`neuxus-chat`) | Users, memories, sessions, messages, runs, questions, settings, logs |
 | Prisma                   | Schema and migrations                                                |
 | User API keys            | `Authorization: Bearer <api-key>`                                    |
@@ -104,8 +104,8 @@ Set:
 
 ```dotenv
 DATABASE_URL=postgresql://postgres:YOUR_PASSWORD@localhost:5432/neuxus-chat
-PORT=3002
-NEUXUS_API_URL=http://localhost:3001
+PORT=3010
+NEUXUS_API_URL=http://localhost:3008
 NEUXUS_SERVICE_TOKEN=<same value as apps/core/core-api/.env>
 ```
 
@@ -143,9 +143,9 @@ bun run dev
 
 From the monorepo root, use `bun run dev:chat-api`.
 
-- API: http://localhost:3002
-- OpenAPI docs: http://localhost:3002/openapi
-- OpenAPI spec: http://localhost:3002/openapi/json
+- API: http://localhost:3010
+- OpenAPI docs: http://localhost:3010/openapi
+- OpenAPI spec: http://localhost:3010/openapi/json
 
 ## Seed users
 

@@ -7,11 +7,11 @@ two Vite + React SPAs (core UI and chat).
 neuxus/
 ├── apps/
 │   ├── core/
-│   │   ├── core-api/        # stateless neuxus API (@neuxus/core-api) :3001
-│   │   └── core-web/        # Vite core SPA (@neuxus/core-web), PORT from .env.local
+│   │   ├── core-api/        # stateless neuxus API (@neuxus/core-api) :3008
+│   │   └── core-web/        # Vite core SPA (@neuxus/core-web) :3009
 │   └── chat/
-│       ├── chat-api/        # stateful chat adapter (@neuxus/chat-api) :3002
-│       └── chat-web/        # Vite chat SPA (@neuxus/chat-web) :3005
+│       ├── chat-api/        # stateful chat adapter (@neuxus/chat-api) :3010
+│       └── chat-web/        # Vite chat SPA (@neuxus/chat-web) :3011
 ├── packages/
 │   └── typescript-config/
 └── docs/
@@ -69,13 +69,13 @@ ingestion. For the chat database, migrations, seed users, and API surface, see
 bun run dev
 ```
 
-- neuxus API: http://localhost:3001
-- Chat API: http://localhost:3002
-- Core UI: `http://localhost:<PORT>` from `apps/core/core-web/.env.local` (default `3000`)
-- Chat SPA: `http://localhost:3005` (`vite.config.ts`)
-- OpenAPI (neuxus): http://localhost:3001/openapi
-- OpenAPI (chat): http://localhost:3002/openapi
-- OpenAPI spec (neuxus): http://localhost:3001/openapi/json
+- neuxus API: http://localhost:3008
+- Chat API: http://localhost:3010
+- Core UI: `http://localhost:<PORT>` from `apps/core/core-web/.env.local` (default `3009`)
+- Chat SPA: `http://localhost:3011` (`vite.config.ts`)
+- OpenAPI (neuxus): http://localhost:3008/openapi
+- OpenAPI (chat): http://localhost:3010/openapi
+- OpenAPI spec (neuxus): http://localhost:3008/openapi/json
 
 Both SPAs run Vite under Bun (`bun --bun vite`), so no Node.js install is
 required. Run a single app with `bun run dev:core-api`, `bun run dev:chat-api`,
@@ -86,5 +86,5 @@ required. Run a single app with `bun run dev:core-api`, `bun run dev:chat-api`,
 - [docs/modern-knowledge-base-design/appendix-b-protocol.md](docs/modern-knowledge-base-design/appendix-b-protocol.md) — stateless neuxus / client app protocol
 - [apps/chat/chat-api/README.md](apps/chat/chat-api/README.md) — chat adapter setup, seed users, API
 - [apps/chat/chat-web/README.md](apps/chat/chat-web/README.md) — chat SPA setup, routes, env vars
-- [OpenAPI (Scalar)](http://localhost:3001/openapi) — interactive HTTP API reference, generated from each route's TypeBox schema
+- [OpenAPI (Scalar)](http://localhost:3008/openapi) — interactive HTTP API reference, generated from each route's TypeBox schema
 - [`docs/modern-knowledge-base-design/`](docs/modern-knowledge-base-design/) — KB pipeline (corpus → ingest → chunkify → embed; query → synthesis)

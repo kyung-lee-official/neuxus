@@ -1,4 +1,4 @@
-const DEFAULT_CHAT_WEB_URL = "http://localhost:3005";
+const DEFAULT_CHAT_WEB_URL = "http://localhost:3011";
 
 /** Base URL of the standalone chat SPA (`@neuxus/chat-web`). */
 export function chatWebUrl(): string {

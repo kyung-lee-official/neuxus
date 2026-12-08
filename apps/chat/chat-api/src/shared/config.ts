@@ -1,7 +1,7 @@
 export function serverPort(): number {
-  const raw = process.env.PORT ?? "3002";
+  const raw = process.env.PORT ?? "3010";
   const port = Number.parseInt(raw, 10);
-  if (!Number.isFinite(port) || port <= 0) return 3002;
+  if (!Number.isFinite(port) || port <= 0) return 3010;
   return port;
 }
 
@@ -22,7 +22,7 @@ export function requireDatabaseUrl(): string {
 /** Base URL of the stateless neuxus API. */
 export function neuxusApiUrl(): string {
   return (
-    process.env.NEUXUS_API_URL?.trim() || "http://localhost:3001"
+    process.env.NEUXUS_API_URL?.trim() || "http://localhost:3008"
   ).replace(/\/$/, "");
 }
 

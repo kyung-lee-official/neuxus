@@ -9,7 +9,7 @@ the legacy chat paths here.
 
 | Piece                  | Role                                                    |
 | ---------------------- | ------------------------------------------------------- |
-| Vite + React 19        | SPA dev server on `:3005`, static build in `dist/`      |
+| Vite + React 19        | SPA dev server on `:3011`, static build in `dist/`      |
 | react-router-dom       | `BrowserRouter` routes in `src/router.tsx`              |
 | shadcn/ui + Radix      | `src/components/ui/*`, icons from `lucide-react`        |
 | Tailwind CSS v4        | `src/index.css`, PostCSS via `@tailwindcss/postcss`     |
@@ -39,7 +39,7 @@ serve `index.html` for unknown paths (Vite dev/preview already do).
 Copy `.env.example` to `.env.local`:
 
 ```dotenv
-VITE_CHAT_API_URL=http://localhost:3002
+VITE_CHAT_API_URL=http://localhost:3010
 ```
 
 - `VITE_CHAT_API_URL` — base URL of `apps/chat/chat-api`. CORS is open there
@@ -48,9 +48,9 @@ VITE_CHAT_API_URL=http://localhost:3002
 ## Dev and build
 
 ```powershell
-bun run dev        # http://localhost:3005
+bun run dev        # http://localhost:3011
 bun run build      # tsc --noEmit && vite build -> dist/
-bun run preview    # serve dist/ on :3005
+bun run preview    # serve dist/ on :3011
 ```
 
 From the monorepo root use `bun run dev:chat-web`.

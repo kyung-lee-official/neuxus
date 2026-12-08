@@ -12,8 +12,8 @@ export function requireDatabaseUrl(): string {
 }
 
 export function serverPort(): number {
-  const raw = process.env.PORT ?? "3001";
+  const raw = process.env.PORT ?? "3008";
   const port = Number.parseInt(raw, 10);
-  if (!Number.isFinite(port) || port <= 0) return 3001;
+  if (!Number.isFinite(port) || port <= 0) return 3008;
   return port;
 }

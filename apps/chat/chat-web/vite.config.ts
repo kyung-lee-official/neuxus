@@ -10,11 +10,11 @@ export default defineConfig({
     },
   },
   server: {
-    port: 3005,
+    port: 3011,
     strictPort: true,
   },
   preview: {
-    port: 3005,
+    port: 3011,
     strictPort: true,
   },
 });

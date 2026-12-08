@@ -2,7 +2,7 @@ import { type ApiInit, requestJson } from "@/shared/lib/http";
 
 export { ApiError } from "@/shared/lib/http";
 
-const DEFAULT_API_URL = "http://localhost:3001";
+const DEFAULT_API_URL = "http://localhost:3008";
 
 export function apiBaseUrl(): string {
   const configured = import.meta.env.VITE_API_URL?.trim();
