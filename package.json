@@ -10,19 +10,17 @@
   "private": true,
   "scripts": {
     "dev": "turbo run dev",
-    "dev:api": "turbo run dev --filter=@neuxus/api",
-    "dev:api-chat": "turbo run dev --filter=@neuxus/api-chat",
-    "dev:web": "turbo run dev --filter=@neuxus/web",
-    "dev:web-chat": "turbo run dev --filter=@neuxus/web-chat",
-    "seed:api-chat": "turbo run seed --filter=@neuxus/api-chat",
+    "dev:core-api": "turbo run dev --filter=@neuxus/core-api",
+    "dev:chat-api": "turbo run dev --filter=@neuxus/chat-api",
+    "dev:core-web": "turbo run dev --filter=@neuxus/core-web",
+    "dev:chat-web": "turbo run dev --filter=@neuxus/chat-web",
+    "seed:chat-api": "turbo run seed --filter=@neuxus/chat-api",
     "check-types": "turbo run check-types",
     "prepare": "lefthook install"
   },
   "workspaces": [
-    "apps/api",
-    "apps/api-chat",
-    "apps/web",
-    "apps/web-chat",
+    "apps/core/*",
+    "apps/chat/*",
     "packages/*"
   ]
 }

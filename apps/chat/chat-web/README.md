@@ -1,0 +1,59 @@
+# apps/chat/chat-web
+
+Standalone chat SPA for neuxus. It is the only frontend that talks to
+[`apps/chat/chat-api`](../chat-api/README.md); the Vite core UI in
+[`apps/core/core-web`](../../core/core-web) serves `/neuxus` and only redirects
+the legacy chat paths here.
+
+## Stack
+
+| Piece                  | Role                                                    |
+| ---------------------- | ------------------------------------------------------- |
+| Vite + React 19        | SPA dev server on `:3005`, static build in `dist/`      |
+| react-router-dom       | `BrowserRouter` routes in `src/router.tsx`              |
+| Tailwind CSS v4        | `src/index.css`, PostCSS via `@tailwindcss/postcss`     |
+| TanStack Query         | Server state, same stale/retry defaults as before       |
+| Zustand `persist`      | Active user/session in `localStorage` (`neuxus-active-user`) |
+| react-markdown + remark-gfm | Assistant markdown rendering                       |
+
+## Routes
+
+| Path                | Page                        | Backend calls                         |
+| ------------------- | --------------------------- | ------------------------------------- |
+| `/`                 | `ChatPanel`                 | `POST /query/*`, sessions, KBs, health |
+| `/auth`             | `AuthPanel`                 | `GET/POST /users`, key rotation       |
+| `/settings`         | `GlobalSettingsPanel`       | admin `GET/PUT /agent-settings`       |
+| `/settings/logs`    | `MyLogsPanel`               | `GET /users/:id/logs`                 |
+| `/settings/:userId` | `SettingsPanel`             | `GET /users/:id/data`, `/remember`    |
+
+`*` redirects to `/`. The SPA is a pure client bundle: any static host must
+serve `index.html` for unknown paths (Vite dev/preview already do).
+
+## Env
+
+Copy `.env.example` to `.env.local`:
+
+```dotenv
+VITE_CHAT_API_URL=http://localhost:3002
+VITE_NEUXUS_WEB_URL=http://localhost:3000
+```
+
+- `VITE_CHAT_API_URL` — base URL of `apps/chat/chat-api`. CORS is open there
+  (`origin: true`), so no dev proxy is needed.
+- `VITE_NEUXUS_WEB_URL` — target of the `NEUXUS` mode-switcher link.
+
+## Dev and build
+
+```powershell
+bun run dev        # http://localhost:3005
+bun run build      # tsc --noEmit && vite build -> dist/
+bun run preview    # serve dist/ on :3005
+```
+
+From the monorepo root use `bun run dev:chat-web`.
+
+## Relationship to `apps/core/core-web`
+
+`apps/core/core-web` keeps the `/chat`, `/ask`, `/auth`, and `/settings*` redirects
+pointing at this app (`VITE_CHAT_WEB_URL`), so old bookmarks still land here.
+The two apps share no imports; each keeps its own `src/shared` copies of `requestJson`, `Modal`, and `formatDateTime`.

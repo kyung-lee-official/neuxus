@@ -105,7 +105,7 @@ capability-neutral.
 
 Sessions, memory, and end-user identity are client state. The client puts the
 context it wants used into `messages`/`system`; neuxus does not fetch or store
-it. The chat adapter (`apps/api-chat`) is one such client.
+it. The chat adapter (`apps/chat/chat-api`) is one such client.
 
 ## Validation
 
@@ -353,7 +353,7 @@ implementation.
 | request parsing/auth                                                  | neuxus request validation     | required headers, `knowledgeBaseIds`, configured text-synthesis model, non-empty `messages` |
 | provider response                                                     | neuxus response validation    | validate the Anthropic envelope before attaching `neuxus`                                   |
 | `{ userId, sessionId, mode, answer }`                                 | Anthropic response + `neuxus` | chat extracts `content` for its own response                                                |
-| sessions, messages, memory, users                                     | `apps/api-chat`               | already moved; neuxus stays stateless                                                       |
+| sessions, messages, memory, users                                     | `apps/chat/chat-api`               | already moved; neuxus stays stateless                                                       |
 | fixed "You are answering..." system prompt                            | chat `system`                 | neuxus adds only the reference-data preamble                                                |
 | hardcoded `max_tokens: 4096`                                          | request `max_tokens`          | pass through; no hardcoded core cap                                                         |
 
