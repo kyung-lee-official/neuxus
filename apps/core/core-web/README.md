@@ -17,6 +17,10 @@ Vite + React SPA for the neuxus core UI. It is the only frontend that talks to
 
 `bun --bun vite` runs Vite on Bun, so no Node.js install is needed.
 
+The UI uses shadcn/ui's stock dark theme: `index.html` pins `<html class="dark">`,
+`src/index.css` holds the default neutral tokens (Geist variable font,
+`--radius: 0.625rem`), and components live in `src/components/ui/`.
+
 ## Routes
 
 | Path                                             | Page                  |

@@ -17,6 +17,10 @@ the legacy chat paths here.
 | Zustand `persist`      | Active user/session in `localStorage` (`neuxus-active-user`) |
 | react-markdown + remark-gfm | Assistant markdown rendering                       |
 
+The UI uses shadcn/ui's stock dark theme: `index.html` pins `<html class="dark">`,
+`src/index.css` holds the default neutral tokens (Geist variable font,
+`--radius: 0.625rem`), and components live in `src/components/ui/`.
+
 ## Routes
 
 | Path                | Page                        | Backend calls                         |
