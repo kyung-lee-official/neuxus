@@ -4,18 +4,21 @@
 # owns the neuxus site.
 #
 # Placeholders:
-#   __NEUXUS_DOMAIN__    e.g. neuxus.chuangbide.com
-#   __NEUXUS_BFF_PORT__  host port of the neuxus BFF, e.g. 3012
+#   __NEUXUS_DOMAIN__          e.g. neuxus.chuangbide.com
+#   __NEUXUS_CORE_API_PORT__   host port of core-api, e.g. 3008
 #
-# Static build is served from:
-#   /srv/neuxus/core-web   core SPA (`apps/core/core-web` dist)
+# Layout:
+#   /        core SPA (`/srv/neuxus/core-web` dist)
+#   /api/*   core API; the app owns the `/api` prefix and Caddy forwards it
+#            unchanged
 #
 # Chat (`apps/chat/chat-api`, `apps/chat/chat-web`) is development-only and is
 # not deployed to this production site. `/chat*` returns 404 below.
 #
 # Requirements:
-#   - The BFF owns OIDC, BffSession, CSRF, and the `/api/*` proxies. Do not point
-#     `/api/*` at core-api (3008); the browser must never hold the service token.
+#   - core-api must own IAM/session auth. It is a public API now, and the browser
+#     must never hold NEUXUS_SERVICE_TOKEN.
+#   - The core-web production build must use `VITE_API_URL=/api` (same origin).
 #   - EdgeOne must have a host rule for __NEUXUS_DOMAIN__ that uses
 #     seoul-origin.chuangbide.com as its origin (HTTPS/443, Host header = the
 #     accelerated hostname). The `*.chuangbide.com` origin certificate covers a
@@ -49,9 +52,14 @@ __NEUXUS_DOMAIN__ {
 		respond 404
 	}
 
+	handle /api {
+		respond 404
+	}
+
+	# core-api owns /api; forward the path unchanged.
 	handle /api/* {
 		header Cache-Control "no-store"
-		reverse_proxy 127.0.0.1:__NEUXUS_BFF_PORT__ {
+		reverse_proxy 127.0.0.1:__NEUXUS_CORE_API_PORT__ {
 			import neuxus_edgeone_headers
 			flush_interval -1
 		}
