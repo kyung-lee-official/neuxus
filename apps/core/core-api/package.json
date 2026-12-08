@@ -4,6 +4,7 @@
   "type": "module",
   "scripts": {
     "dev": "bun --env-file=.env --watch run src/index.ts",
+    "start": "bun run src/index.ts",
     "test": "bun test",
     "prisma": "bun --env-file=.env ./node_modules/prisma/build/index.js",
     "prisma:generate": "bun --env-file=.env ./node_modules/prisma/build/index.js generate",
