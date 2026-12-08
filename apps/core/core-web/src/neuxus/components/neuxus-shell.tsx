@@ -1,6 +1,5 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { createContext, type ReactNode, useContext, useEffect } from "react";
-import { useNavigate } from "react-router-dom";
 import { Skeleton } from "@/components/ui/skeleton";
 import { ApiError, getAdminSession, logoutAdmin } from "@/neuxus/lib/api";
 import { useAdminSessionStore } from "@/neuxus/lib/auth-store";
@@ -28,7 +27,6 @@ export function useNeuxusToken(): string {
 }
 
 export function NeuxusShell({ children }: { children: ReactNode }) {
-  const navigate = useNavigate();
   const queryClient = useQueryClient();
   const setSession = useAdminSessionStore((s) => s.setSession);
   const clear = useAdminSessionStore((s) => s.clear);
@@ -50,7 +48,8 @@ export function NeuxusShell({ children }: { children: ReactNode }) {
     await logoutAdmin().catch(() => undefined);
     clear();
     queryClient.clear();
-    navigate("/neuxus", { replace: true });
+    // Full navigation so the shell cannot keep rendering the old session.
+    window.location.replace("/");
   }
 
   if (session.isLoading) {
