@@ -13,6 +13,10 @@ COPY apps/core/core-web/package.json ./apps/core/core-web/package.json
 COPY apps/chat/chat-api/package.json ./apps/chat/chat-api/package.json
 COPY apps/chat/chat-web/package.json ./apps/chat/chat-web/package.json
 COPY packages ./packages
+
+# The build context has no .git or git binary. The root `prepare` script runs
+# `lefthook install`, so remove only that script before installing dependencies.
+RUN bun -e 'const fs = require("node:fs"); const p = JSON.parse(fs.readFileSync("package.json", "utf8")); delete p.scripts.prepare; fs.writeFileSync("package.json", JSON.stringify(p, null, 2));'
 RUN bun install --frozen-lockfile
 
 FROM deps AS src
