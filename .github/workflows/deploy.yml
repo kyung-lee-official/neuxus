@@ -295,12 +295,25 @@ jobs:
               fi
             }
 
+            running_image() {
+              service="$1"
+              id="$(sudo -n docker ps -q \
+                --filter "label=com.docker.compose.project=neuxus" \
+                --filter "label=com.docker.compose.service=$service" |
+                head -n1)"
+              if [ -n "$id" ]; then
+                sudo -n docker inspect --format '{{.Config.Image}}' "$id" 2>/dev/null || true
+              fi
+            }
+
             if [ "$FULL_DEPLOY" != "true" ]; then
               if [ "$CHANGED_CORE_API" != "true" ]; then
                 CORE_API_IMAGE="$(recorded_image CORE_API_IMAGE)"
+                [ -n "$CORE_API_IMAGE" ] || CORE_API_IMAGE="$(running_image core-api)"
               fi
               if [ "$CHANGED_CORE_WEB" != "true" ]; then
                 CORE_WEB_IMAGE="$(recorded_image CORE_WEB_IMAGE)"
+                [ -n "$CORE_WEB_IMAGE" ] || CORE_WEB_IMAGE="$(running_image core-web)"
               fi
             fi
             require_value "$CORE_API_IMAGE" "CORE_API_IMAGE"
@@ -321,6 +334,11 @@ jobs:
               [ "$CHANGED_CORE_WEB" = "true" ] && services="$services core-web"
               [ -n "$services" ] && compose up -d --no-deps --force-recreate $services
             fi
+
+            write_env "$IMAGES_FILE" <<NEUXUS_IMAGES
+            CORE_API_IMAGE=$CORE_API_IMAGE
+            CORE_WEB_IMAGE=$CORE_WEB_IMAGE
+            NEUXUS_IMAGES
 
             if [ "$FULL_DEPLOY" = "true" ]; then
               compose --profile tools run --rm ollama-pull
@@ -387,8 +405,3 @@ jobs:
                   sudo -n docker image rm "$name:$tag" >/dev/null 2>&1 || true
                 done
             done
-
-            write_env "$IMAGES_FILE" <<NEUXUS_IMAGES
-            CORE_API_IMAGE=$CORE_API_IMAGE
-            CORE_WEB_IMAGE=$CORE_WEB_IMAGE
-            NEUXUS_IMAGES
