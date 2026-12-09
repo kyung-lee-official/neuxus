@@ -25,11 +25,11 @@ function authErrorFromUrl(): string | null {
 
 export function NeuxusAuthPanel({
   error,
-  notAdmin = false,
+  notMember = false,
   onSignOut,
 }: {
   error?: string;
-  notAdmin?: boolean;
+  notMember?: boolean;
   onSignOut?: () => void;
 }) {
   const loginUrl = `${apiBaseUrl()}/admin/login`;
@@ -39,19 +39,19 @@ export function NeuxusAuthPanel({
     <Card className="w-full max-w-md">
       <CardHeader>
         <CardTitle className="text-2xl">
-          {notAdmin ? "Not authorized" : "NEUXUS admin sign in"}
+          {notMember ? "Not authorized" : "NEUXUS sign in"}
         </CardTitle>
         <CardDescription>
-          {notAdmin
-            ? "Your account is signed in, but it is not on the neuxus admin allowlist. Ask an existing admin to add your account, or sign out and use another account."
-            : "Sign in with your account. Only accounts on the neuxus admin allowlist can access this UI."}
+          {notMember
+            ? "Your account is signed in, but it is not a neuxus member. Ask the admin or a moderator to add your account, or sign out and use another account."
+            : "Sign in with your account. Only neuxus members (the admin and moderators) can access this UI."}
         </CardDescription>
       </CardHeader>
       <CardContent>
         {message ? (
           <p className="mb-3 text-destructive text-sm">{message}</p>
         ) : null}
-        {notAdmin ? (
+        {notMember ? (
           <div className="flex flex-col gap-2">
             {onSignOut ? (
               <Button

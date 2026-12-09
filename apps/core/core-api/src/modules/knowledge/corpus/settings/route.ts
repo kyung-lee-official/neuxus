@@ -18,7 +18,7 @@ export const corpusSettings = new Elysia({
 })
   .use(adminAuth)
   .get("/", ({ params }) => CorpusSettings.load(params.kbId), {
-    requireAdmin: true,
+    requireMember: true,
     response: CorpusSettingsModel.corpusResponse,
     detail: {
       ...corpusSettingsDetail,
@@ -28,7 +28,7 @@ export const corpusSettings = new Elysia({
     },
   })
   .put("/", ({ params, body }) => CorpusSettings.save(params.kbId, body), {
-    requireAdmin: true,
+    requireMember: true,
     body: CorpusSettingsModel.corpusBody,
     response: CorpusSettingsModel.corpusResponse,
     detail: {

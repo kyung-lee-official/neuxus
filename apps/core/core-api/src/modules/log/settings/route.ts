@@ -16,7 +16,7 @@ const logDetail = {
 export const logSettings = new Elysia({ prefix: "/settings" })
   .use(adminAuth)
   .get("/", () => LogSettings.admin(), {
-    requireAdmin: true,
+    requireMember: true,
     detail: {
       ...logDetail,
       summary: "Get log settings",
@@ -31,7 +31,7 @@ export const logSettings = new Elysia({ prefix: "/settings" })
       return LogSettings.admin();
     },
     {
-      requireAdmin: true,
+      requireMember: true,
       body: LogSettingsModel.logBody,
       detail: {
         ...logDetail,
@@ -42,7 +42,7 @@ export const logSettings = new Elysia({ prefix: "/settings" })
     },
   )
   .post("/reset", () => LogSettings.reset(), {
-    requireAdmin: true,
+    requireMember: true,
     detail: {
       ...logDetail,
       summary: "Reset log settings to defaults",

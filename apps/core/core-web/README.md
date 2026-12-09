@@ -31,6 +31,8 @@ The UI uses shadcn/ui's stock dark theme: `index.html` pins `<html class="dark">
 | `/neuxus/server-settings/providers`             | `ProviderListPanel`                    |
 | `/neuxus/server-settings/providers/:providerId` | `ProviderModelsPanel`                  |
 | `/neuxus/knowledge-base`                        | `KnowledgeBasePanel`                   |
+| `/neuxus/service-tokens`                        | `ServiceTokensPanel`                   |
+| `/neuxus/members`                               | `MembersPanel`                         |
 | `/neuxus/retrieval`                             | `RetrievalPanel` (`?kb=` multi-select) |
 
 `/` and `/neuxus` redirect to `/neuxus/server-settings`. The old non-prefixed

@@ -17,7 +17,7 @@ const pageDetail = {
 const knowledgePages = new Elysia({ prefix: "/knowledge-bases/:kbId" })
   .use(adminAuth)
   .get("/pages", ({ params }) => Knowledge.listPages(params.kbId), {
-    requireAdmin: true,
+    requireMember: true,
     response: KnowledgeModel.pageListResponse,
     detail: {
       ...pageDetail,
@@ -30,7 +30,7 @@ const knowledgePages = new Elysia({ prefix: "/knowledge-bases/:kbId" })
     "/pages/*",
     ({ params }) => Knowledge.getPage(params.kbId, params["*"]),
     {
-      requireAdmin: true,
+      requireMember: true,
       response: KnowledgeModel.pageDetailResponse,
       detail: {
         ...pageDetail,
@@ -48,7 +48,7 @@ const knowledgePages = new Elysia({ prefix: "/knowledge-bases/:kbId" })
         policy: query.policy,
       }),
     {
-      requireAdmin: true,
+      requireMember: true,
       response: KnowledgeModel.imageListResponse,
       detail: {
         ...pageDetail,

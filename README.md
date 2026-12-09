@@ -36,6 +36,19 @@ Client apps authenticate to the core business API with a per-app service token
 created in the admin UI at `/neuxus/service-tokens`. There is no env-level
 service token.
 
+The core UI has exactly one admin and any number of moderators
+(`/neuxus/members`). Moderators can use every screen; only the admin can remove
+members or transfer the admin role. Seed the first admin once:
+
+```powershell
+cd apps/core/core-api
+bun run seed -- --user-id <account-api-user-id>
+```
+
+`seed` is a no-op when an admin already exists and validates the id through the
+account-api internal API (`ACCOUNT_INTERNAL_URL`). Add moderators, remove them,
+and transfer the admin role in `/neuxus/members`.
+
 The chat dialog is being refactored; `/api/query` currently returns `501`. See
 [apps/chat/chat-api/README.md](apps/chat/chat-api/README.md).
 
@@ -66,8 +79,9 @@ bun run prisma -- migrate dev --name init
 cd ../..
 ```
 
-The neuxus core has no seed data; configure it through its settings and corpus
-ingestion. For the chat database, migrations, seed users, and API surface, see
+Apart from the admin seed above, the neuxus core has no seed data; configure it
+through its settings and corpus ingestion. For the chat database, migrations,
+seed users, and API surface, see
 [apps/chat/chat-api/README.md](apps/chat/chat-api/README.md).
 
 4. Dev:

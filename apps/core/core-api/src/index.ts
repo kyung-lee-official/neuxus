@@ -7,6 +7,7 @@ import { knowledgeBasesRead } from "./modules/knowledge/knowledge-bases/read-rou
 import { knowledge } from "./modules/knowledge/route.ts";
 import { Logger, LogSettings, PostgresTransport } from "./modules/log/index.ts";
 import { logRoutes } from "./modules/log/route.ts";
+import { members } from "./modules/members/route.ts";
 import { messages } from "./modules/messages/route.ts";
 import { modelProviders } from "./modules/model-providers/route.ts";
 import { models } from "./modules/models/route.ts";
@@ -37,7 +38,8 @@ const admin = new Elysia({ prefix: "/admin" })
   .use(modelProviders)
   .use(logRoutes)
   .use(serverSetting)
-  .use(serviceTokens);
+  .use(serviceTokens)
+  .use(members);
 
 const app = new Elysia({ prefix: API_PREFIX })
   .use(
@@ -169,6 +171,9 @@ console.log(
 );
 console.log(
   `Admin settings: ${API_PREFIX}/admin/retriever/settings, ${API_PREFIX}/admin/model-providers, ${API_PREFIX}/admin/log, ${API_PREFIX}/admin/server-setting`,
+);
+console.log(
+  `Admin members: ${API_PREFIX}/admin/members (admin + moderators; only an admin removes members)`,
 );
 
 export type App = typeof app;

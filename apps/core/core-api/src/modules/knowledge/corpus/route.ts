@@ -24,7 +24,7 @@ export const corpus = new Elysia({ prefix: "/knowledge-bases/:kbId/corpus" })
     }
   })
   .post("/clone", ({ params }) => Corpus.clone(params.kbId), {
-    requireAdmin: true,
+    requireMember: true,
     response: CorpusSettingsModel.corpusResponse,
     detail: {
       ...corpusDetail,
@@ -34,7 +34,7 @@ export const corpus = new Elysia({ prefix: "/knowledge-bases/:kbId/corpus" })
     },
   })
   .post("/pull", ({ params }) => Corpus.pull(params.kbId), {
-    requireAdmin: true,
+    requireMember: true,
     response: CorpusSettingsModel.corpusResponse,
     detail: {
       ...corpusDetail,
@@ -50,7 +50,7 @@ export const corpus = new Elysia({ prefix: "/knowledge-bases/:kbId/corpus" })
       ...(await Corpus.ingest(params.kbId)),
     }),
     {
-      requireAdmin: true,
+      requireMember: true,
       response: CorpusModel.corpusIngestResponse,
       detail: {
         ...corpusDetail,
@@ -67,7 +67,7 @@ export const corpus = new Elysia({ prefix: "/knowledge-bases/:kbId/corpus" })
       return status(202, { ok: true as const });
     },
     {
-      requireAdmin: true,
+      requireMember: true,
       response: {
         202: CorpusModel.corpusAcceptedResponse,
       },
@@ -86,7 +86,7 @@ export const corpus = new Elysia({ prefix: "/knowledge-bases/:kbId/corpus" })
       return status(202, { ok: true as const });
     },
     {
-      requireAdmin: true,
+      requireMember: true,
       response: {
         202: CorpusModel.corpusAcceptedResponse,
       },
@@ -99,7 +99,7 @@ export const corpus = new Elysia({ prefix: "/knowledge-bases/:kbId/corpus" })
     },
   )
   .get("/events", () => Corpus.events(), {
-    requireAdmin: true,
+    requireMember: true,
     response: CorpusModel.corpusEvent,
     detail: {
       ...corpusDetail,

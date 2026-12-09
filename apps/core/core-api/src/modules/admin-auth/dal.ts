@@ -33,9 +33,3 @@ export function updateBffSessionTokens(
 export function deleteBffSession(id: string) {
   return getPrisma().bffSession.delete({ where: { id } });
 }
-
-export function findAdminByUserId(userId: string) {
-  return getPrisma().appAdmin.findUnique({
-    where: { accountUserId: userId },
-  });
-}

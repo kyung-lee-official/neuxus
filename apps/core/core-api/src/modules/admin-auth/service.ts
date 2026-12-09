@@ -13,7 +13,6 @@ import { adminAuthConfig } from "../../shared/config.ts";
 import {
   createBffSession,
   deleteBffSession,
-  findAdminByUserId,
   findBffSessionById,
   updateBffSessionTokens,
 } from "./dal.ts";
@@ -202,8 +201,4 @@ export async function revokeBffSession(sessionId: string): Promise<void> {
   }
 
   await deleteBffSession(session.id).catch(() => undefined);
-}
-
-export async function isAdmin(userId: string): Promise<boolean> {
-  return (await findAdminByUserId(userId)) !== null;
 }

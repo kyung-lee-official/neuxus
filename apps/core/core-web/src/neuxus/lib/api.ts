@@ -1,13 +1,74 @@
-import type { AdminUser } from "./auth-store";
+import type { AdminUser, MemberRole } from "./auth-store";
 import { ApiError, apiBaseUrl, apiFetch } from "./client";
 
+export type { MemberRole } from "./auth-store";
 export { ApiError, apiBaseUrl } from "./client";
 
 export type AdminSession = {
   user: AdminUser;
+  role: MemberRole;
   csrfToken: string;
   expiresAt: string;
 };
+
+export type Member = {
+  accountUserId: string;
+  email: string | null;
+  name: string | null;
+  role: MemberRole;
+  createdAt: string;
+  updatedAt: string;
+};
+
+/** Account-app user returned by the member picker search. */
+export type AccountUser = {
+  id: string;
+  email: string;
+  name: string;
+  image: string | null;
+};
+
+export async function listMembers(): Promise<Member[]> {
+  const data = await apiFetch<{ members: Member[] }>("/admin/members");
+  return data.members ?? [];
+}
+
+export async function searchMemberCandidates(
+  query: string,
+): Promise<AccountUser[]> {
+  const qs = new URLSearchParams({ query }).toString();
+  const data = await apiFetch<{ users: AccountUser[] }>(
+    `/admin/members/candidates?${qs}`,
+  );
+  return data.users ?? [];
+}
+
+export async function addMember(accountUserId: string): Promise<Member> {
+  const data = await apiFetch<{ member: Member }>("/admin/members", {
+    method: "POST",
+    body: JSON.stringify({ accountUserId }),
+  });
+  return data.member;
+}
+
+export async function removeMember(
+  accountUserId: string,
+): Promise<{ deleted: true; accountUserId: string }> {
+  return apiFetch<{ deleted: true; accountUserId: string }>(
+    `/admin/members/${encodeURIComponent(accountUserId)}`,
+    { method: "DELETE" },
+  );
+}
+
+export async function transferAdminRole(
+  accountUserId: string,
+): Promise<Member[]> {
+  const data = await apiFetch<{ members: Member[] }>(
+    `/admin/members/${encodeURIComponent(accountUserId)}/transfer`,
+    { method: "POST" },
+  );
+  return data.members ?? [];
+}
 
 export type ServiceToken = {
   id: string;
@@ -58,7 +119,11 @@ export async function logoutAdmin(): Promise<void> {
 }
 
 export const UserQueryKey = {
+  AdminSession: ["neuxus-admin-session"] as const,
   ServiceTokens: ["service-tokens"] as const,
+  Members: ["members"] as const,
+  MemberCandidates: (query: string) =>
+    ["members", "candidates", query] as const,
   ModelConfig: ["model-providers"] as const,
   TaskModelMap: ["server-setting", "task-model-map"] as const,
   KnowledgeBases: ["knowledge-bases"] as const,

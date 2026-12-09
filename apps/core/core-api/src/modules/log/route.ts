@@ -19,7 +19,7 @@ export const logRoutes = new Elysia({ prefix: "/log" })
   .use(adminAuth)
   .use(logSettings)
   .post("/purge", async () => ({ deleted: await deleteAllLogs() }), {
-    requireAdmin: true,
+    requireMember: true,
     response: LogModel.logPurgeResponse,
     detail: {
       ...logDetail,

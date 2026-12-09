@@ -12,7 +12,7 @@ const nukeDetail = {
 export const nuke = new Elysia()
   .use(adminAuth)
   .post("/nuke", ({ body }) => Nuke.wipe(body), {
-    requireAdmin: true,
+    requireMember: true,
     body: NukeModel.nukeBody,
     response: NukeModel.nukeResponse,
     detail: {

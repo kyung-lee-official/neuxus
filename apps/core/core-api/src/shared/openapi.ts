@@ -18,6 +18,7 @@ export const API_TAGS = {
   serverSettingTaskModelMap: "server-setting/task-model-map",
   serverSettingNuke: "server-setting/nuke",
   serviceTokens: "service-tokens",
+  members: "members",
 };
 
 export type ApiTag = (typeof API_TAGS)[keyof typeof API_TAGS];
@@ -72,6 +73,11 @@ export const apiTagList: { name: string; description: string }[] = [
   {
     name: API_TAGS.serviceTokens,
     description: "Client-app service tokens for the business API",
+  },
+  {
+    name: API_TAGS.members,
+    description:
+      "Core members: the single admin and the moderators who share the admin UI",
   },
 ];
 

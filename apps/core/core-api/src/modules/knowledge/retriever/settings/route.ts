@@ -16,7 +16,7 @@ const retrieveDetail = {
 export const retrieverSettings = new Elysia({ prefix: "/retriever/settings" })
   .use(adminAuth)
   .get("/", () => RetrieverSettings.loadAdmin(), {
-    requireAdmin: true,
+    requireMember: true,
     response: RetrieverSettingsModel.retrieverResponse,
     detail: {
       ...retrieveDetail,
@@ -32,7 +32,7 @@ export const retrieverSettings = new Elysia({ prefix: "/retriever/settings" })
       return RetrieverSettings.loadAdmin();
     },
     {
-      requireAdmin: true,
+      requireMember: true,
       body: RetrieverSettingsModel.retrieverBody,
       response: RetrieverSettingsModel.retrieverResponse,
       detail: {
@@ -44,7 +44,7 @@ export const retrieverSettings = new Elysia({ prefix: "/retriever/settings" })
     },
   )
   .post("/reset", () => RetrieverSettings.reset(), {
-    requireAdmin: true,
+    requireMember: true,
     response: RetrieverSettingsModel.retrieverResponse,
     detail: {
       ...retrieveDetail,

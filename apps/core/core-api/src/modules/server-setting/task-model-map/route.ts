@@ -18,7 +18,7 @@ const taskModelMapDetail = {
 export const taskModelMap = new Elysia({ prefix: "/task-model-map" })
   .use(adminAuth)
   .get("/", () => TaskModelMap.get(), {
-    requireAdmin: true,
+    requireMember: true,
     response: TaskModelMapModel.response,
     detail: {
       ...taskModelMapDetail,
@@ -28,7 +28,7 @@ export const taskModelMap = new Elysia({ prefix: "/task-model-map" })
     },
   })
   .put("/", ({ body }) => TaskModelMap.put(body), {
-    requireAdmin: true,
+    requireMember: true,
     body: TaskModelMapModel.putBody,
     response: TaskModelMapModel.response,
     detail: {

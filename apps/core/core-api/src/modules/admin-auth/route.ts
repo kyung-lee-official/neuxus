@@ -14,9 +14,9 @@ import {
   validateIdTokenClaims,
 } from "../../lib/oidc.ts";
 import { adminAuthConfig, adminAuthConfigured } from "../../shared/config.ts";
+import { Members } from "../members/service.ts";
 import {
   createBffSessionFromTokens,
-  isAdmin,
   resolveBffSession,
   revokeBffSession,
 } from "./service.ts";
@@ -172,13 +172,15 @@ export const adminAuthRoutes = new Elysia()
       return { error: "unauthenticated" };
     }
 
-    if (!(await isAdmin(session.user.id))) {
+    const member = await Members.forUser(session.user);
+    if (!member) {
       set.status = 403;
-      return { error: "not_admin", user: session.user };
+      return { error: "not_member", user: session.user };
     }
 
     return {
       user: session.user,
+      role: member.role,
       csrfToken: session.csrfToken,
       expiresAt: session.expiresAt.toISOString(),
     };

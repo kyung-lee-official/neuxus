@@ -7,7 +7,7 @@ import { ServiceTokens } from "./service.ts";
 export const serviceTokens = new Elysia({ prefix: "/service-tokens" })
   .use(adminAuth)
   .get("/", () => ServiceTokens.list(), {
-    requireAdmin: true,
+    requireMember: true,
     response: ServiceTokensModel.listResponse,
     detail: {
       tags: [API_TAGS.serviceTokens],
@@ -17,7 +17,7 @@ export const serviceTokens = new Elysia({ prefix: "/service-tokens" })
     },
   })
   .post("/", ({ body }) => ServiceTokens.create(body), {
-    requireAdmin: true,
+    requireMember: true,
     body: ServiceTokensModel.createBody,
     response: {
       201: ServiceTokensModel.token,
@@ -30,7 +30,7 @@ export const serviceTokens = new Elysia({ prefix: "/service-tokens" })
     },
   })
   .post("/:id/rotate", ({ params }) => ServiceTokens.rotate(params.id), {
-    requireAdmin: true,
+    requireMember: true,
     params: ServiceTokensModel.idParams,
     response: ServiceTokensModel.token,
     detail: {
@@ -41,7 +41,7 @@ export const serviceTokens = new Elysia({ prefix: "/service-tokens" })
     },
   })
   .delete("/:id", ({ params }) => ServiceTokens.remove(params.id), {
-    requireAdmin: true,
+    requireMember: true,
     params: ServiceTokensModel.idParams,
     detail: {
       tags: [API_TAGS.serviceTokens],

@@ -12,7 +12,7 @@ export const adminRetrieve = new Elysia()
     ({ body, request }) =>
       Retrieve.retrieve({ body, requestId: requestIdFrom(request) }),
     {
-      requireAdmin: true,
+      requireMember: true,
       detail: {
         tags: [API_TAGS.retrieve],
         summary: "Retrieve knowledge-base evidence (admin)",

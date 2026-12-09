@@ -9,9 +9,12 @@
 #   __NEUXUS_CORE_WEB_PORT__   host port of the core-web static server, e.g. 3009
 #
 # Layout:
-#   /        core-web static server
-#   /api/*   core API; the app owns the `/api` prefix and Caddy forwards it
-#            unchanged
+#   /                    core-web static server
+#   /api/directory/*     read-only proxy to account-api `/api/internal/users*`
+#                        (GET/HEAD, still requires ACCOUNT_INTERNAL_SECRET);
+#                        core-api uses it for the member picker
+#   /api/*               core API; the app owns the `/api` prefix and Caddy
+#                        forwards it unchanged
 #
 # Chat (`apps/chat/chat-api`, `apps/chat/chat-web`) is development-only and is
 # not deployed to this production site. `/chat*` returns 404 below.
@@ -51,6 +54,22 @@ __NEUXUS_DOMAIN__ {
 	# never through the public hostname.
 	handle /api/internal/* {
 		respond 404
+	}
+
+	# Account directory for the member picker. core-api has no shared Docker
+	# network with account-api, so it calls this hostname and Caddy forwards the
+	# read-only user lookups to account-api's `/api/internal/users*`. The
+	# account API still requires `ACCOUNT_INTERNAL_SECRET`; only GET/HEAD pass.
+	@account-directory {
+		path /api/directory/*
+		method GET HEAD
+	}
+	handle @account-directory {
+		header Cache-Control "no-store"
+		uri replace /api/directory /api/internal
+		reverse_proxy 127.0.0.1:3000 {
+			import neuxus_edgeone_headers
+		}
 	}
 
 	handle /api {

@@ -17,7 +17,7 @@ const knowledgeBaseDetail = {
 export const knowledgeBases = new Elysia({ prefix: "/knowledge-bases" })
   .use(adminAuth)
   .get("/", async () => ({ knowledgeBases: await KnowledgeBases.list() }), {
-    requireAdmin: true,
+    requireMember: true,
     response: KnowledgeBasesModel.listResponse,
     detail: {
       ...knowledgeBaseDetail,
@@ -26,7 +26,7 @@ export const knowledgeBases = new Elysia({ prefix: "/knowledge-bases" })
     },
   })
   .post("/", ({ body }) => KnowledgeBases.create(body), {
-    requireAdmin: true,
+    requireMember: true,
     body: KnowledgeBasesModel.createBody,
     response: KnowledgeBasesModel.knowledgeBaseResponse,
     detail: {
@@ -44,7 +44,7 @@ export const knowledgeBases = new Elysia({ prefix: "/knowledge-bases" })
       return kb;
     },
     {
-      requireAdmin: true,
+      requireMember: true,
       response: KnowledgeBasesModel.knowledgeBaseResponse,
       detail: {
         ...knowledgeBaseDetail,
@@ -57,7 +57,7 @@ export const knowledgeBases = new Elysia({ prefix: "/knowledge-bases" })
     "/:kbId",
     ({ params, body }) => KnowledgeBases.update(params.kbId, body),
     {
-      requireAdmin: true,
+      requireMember: true,
       body: KnowledgeBasesModel.updateBody,
       response: KnowledgeBasesModel.knowledgeBaseResponse,
       detail: {
@@ -74,7 +74,7 @@ export const knowledgeBases = new Elysia({ prefix: "/knowledge-bases" })
       return { deleted: true as const, id: params.kbId };
     },
     {
-      requireAdmin: true,
+      requireMember: true,
       response: KnowledgeBasesModel.deletedResponse,
       detail: {
         ...knowledgeBaseDetail,

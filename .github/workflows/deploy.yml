@@ -2,8 +2,8 @@ name: Build and deploy
 
 # Deploys on every push to main, and can be run manually from the Actions tab.
 # A push rebuilds and redeploys only the affected image; a manual run deploys
-# everything. The admin allowlist is replaced after every deploy, and can be
-# updated independently from the "Sync admins" workflow.
+# everything. The admin seed runs after every deploy and is a no-op once an
+# admin exists; later member changes happen in the core UI.
 on:
   push:
     branches: [main]
@@ -195,7 +195,8 @@ jobs:
       ACCOUNT_ISSUER: ${{ vars.ACCOUNT_ISSUER }}
       NEUXUS_URL: ${{ vars.NEUXUS_URL }}
       NEUXUS_CLIENT_ID: ${{ vars.NEUXUS_CLIENT_ID || 'neuxus' }}
-      NEUXUS_ADMIN_USER_IDS: ${{ vars.NEUXUS_ADMIN_USER_IDS }}
+      NEUXUS_ADMIN_USER_ID: ${{ vars.NEUXUS_ADMIN_USER_ID }}
+      ACCOUNT_INTERNAL_URL: ${{ vars.ACCOUNT_INTERNAL_URL || format('https://{0}/api/directory', vars.NEUXUS_DOMAIN || 'neuxus.chuangbide.com') }}
       DATABASE_URL: ${{ secrets.DATABASE_URL }}
       DATABASE_URL_UNPOOLED: ${{ secrets.DATABASE_URL_UNPOOLED }}
       ACCOUNT_INTERNAL_SECRET: ${{ secrets.ACCOUNT_INTERNAL_SECRET }}
@@ -223,7 +224,7 @@ jobs:
           password: ${{ secrets.DEPLOY_PASSWORD }}
           port: ${{ vars.DEPLOY_PORT }}
           command_timeout: 30m
-          envs: CORE_API_IMAGE,CORE_WEB_IMAGE,IMAGE_REGISTRY,IMAGE_REGISTRY_USERNAME,REGISTRY_PULL_PASSWORD,NEUXUS_DOMAIN,ACCOUNT_ISSUER,NEUXUS_URL,NEUXUS_CLIENT_ID,NEUXUS_ADMIN_USER_IDS,DATABASE_URL,DATABASE_URL_UNPOOLED,ACCOUNT_INTERNAL_SECRET,NEUXUS_CLIENT_SECRET,NEUXUS_SESSION_SECRET,COMPOSE_B64,CADDY_B64,OLLAMA_MODELS_B64,OLLAMA_IMAGE,FULL_DEPLOY,CHANGED_CORE_API,CHANGED_CORE_WEB,MIGRATE
+          envs: CORE_API_IMAGE,CORE_WEB_IMAGE,IMAGE_REGISTRY,IMAGE_REGISTRY_USERNAME,REGISTRY_PULL_PASSWORD,NEUXUS_DOMAIN,ACCOUNT_ISSUER,NEUXUS_URL,NEUXUS_CLIENT_ID,NEUXUS_ADMIN_USER_ID,ACCOUNT_INTERNAL_URL,DATABASE_URL,DATABASE_URL_UNPOOLED,ACCOUNT_INTERNAL_SECRET,NEUXUS_CLIENT_SECRET,NEUXUS_SESSION_SECRET,COMPOSE_B64,CADDY_B64,OLLAMA_MODELS_B64,OLLAMA_IMAGE,FULL_DEPLOY,CHANGED_CORE_API,CHANGED_CORE_WEB,MIGRATE
           script: |
             set -eu
             set +x
@@ -243,7 +244,8 @@ jobs:
             require_value "$NEUXUS_URL" "NEUXUS_URL"
             require_value "$NEUXUS_CLIENT_SECRET" "NEUXUS_CLIENT_SECRET"
             require_value "$NEUXUS_SESSION_SECRET" "NEUXUS_SESSION_SECRET"
-            require_value "$NEUXUS_ADMIN_USER_IDS" "NEUXUS_ADMIN_USER_IDS"
+            require_value "$NEUXUS_ADMIN_USER_ID" "NEUXUS_ADMIN_USER_ID"
+            require_value "$ACCOUNT_INTERNAL_URL" "ACCOUNT_INTERNAL_URL"
             require_value "$IMAGE_REGISTRY" "IMAGE_REGISTRY"
             require_value "$IMAGE_REGISTRY_USERNAME" "IMAGE_REGISTRY_USERNAME"
             require_value "$REGISTRY_PULL_PASSWORD" "REGISTRY_PULL_PASSWORD"
@@ -270,6 +272,7 @@ jobs:
             DATABASE_URL_UNPOOLED=$DATABASE_URL_UNPOOLED
             ACCOUNT_ISSUER=$ACCOUNT_ISSUER
             ACCOUNT_INTERNAL_SECRET=$ACCOUNT_INTERNAL_SECRET
+            ACCOUNT_INTERNAL_URL=$ACCOUNT_INTERNAL_URL
             NEUXUS_URL=$NEUXUS_URL
             NEUXUS_CLIENT_ID=$NEUXUS_CLIENT_ID
             NEUXUS_CLIENT_SECRET=$NEUXUS_CLIENT_SECRET
@@ -349,7 +352,7 @@ jobs:
               -e ACCOUNT_INTERNAL_URL=http://127.0.0.1:3000 \
               -w /app/apps/core/core-api \
               "$CORE_API_IMAGE" \
-              bun run admins:replace --user-ids "$NEUXUS_ADMIN_USER_IDS"
+              bun run seed -- --user-id "$NEUXUS_ADMIN_USER_ID"
 
             wait_for_url() {
               url="$1"

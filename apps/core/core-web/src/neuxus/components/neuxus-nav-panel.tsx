@@ -14,6 +14,7 @@ const NAV_ITEMS: readonly NavItem[] = [
   { href: "/neuxus/knowledge-base", label: "Knowledge base" },
   { href: "/neuxus/retrieval", label: "Retrieval" },
   { href: "/neuxus/service-tokens", label: "Service tokens" },
+  { href: "/neuxus/members", label: "Members" },
   { href: `${apiBaseUrl()}/openapi`, label: "OpenAPI", external: true },
 ];
 

@@ -1,9 +1,9 @@
-name: Sync admins
+name: Seed admin
 
-# Independent admin-list update. No image build or service recreation: it runs
-# the `admins:replace` script in a one-off core-api container from the deployed
-# image. The full comma-separated list is stored in the NEUXUS_ADMIN_USER_IDS
-# repository/environment variable.
+# One-time admin seed. Runs the `seed` script in a one-off core-api container
+# from the deployed image. The account user id is stored in the
+# NEUXUS_ADMIN_USER_ID repository/environment variable. The script exits 0
+# without changes when an admin already exists, so it is safe to re-run.
 on:
   workflow_dispatch:
 
@@ -11,24 +11,22 @@ permissions:
   contents: read
 
 jobs:
-  sync:
+  seed:
     runs-on: ubuntu-latest
     environment: production
     timeout-minutes: 10
-    env:
-      NEUXUS_ADMIN_USER_IDS: ${{ vars.NEUXUS_ADMIN_USER_IDS }}
     steps:
-      - name: Replace admin allowlist
+      - name: Seed admin
         uses: appleboy/ssh-action@v1.2.5
         env:
-          ADMIN_USER_IDS: ${{ vars.NEUXUS_ADMIN_USER_IDS }}
+          ADMIN_USER_ID: ${{ vars.NEUXUS_ADMIN_USER_ID }}
         with:
           host: ${{ vars.DEPLOY_HOST }}
           username: ${{ vars.DEPLOY_USER }}
           password: ${{ secrets.DEPLOY_PASSWORD }}
           port: ${{ vars.DEPLOY_PORT }}
           command_timeout: 10m
-          envs: ADMIN_USER_IDS
+          envs: ADMIN_USER_ID
           script: |
             set -eu
             set +x
@@ -38,7 +36,7 @@ jobs:
               [ -n "${1:-}" ] || { echo "missing required value: $2" >&2; exit 1; }
             }
 
-            require_value "$ADMIN_USER_IDS" "NEUXUS_ADMIN_USER_IDS"
+            require_value "$ADMIN_USER_ID" "NEUXUS_ADMIN_USER_ID"
 
             IMAGES_FILE=/etc/neuxus/images.env
             recorded_image() {
@@ -56,4 +54,4 @@ jobs:
               -e ACCOUNT_INTERNAL_URL=http://127.0.0.1:3000 \
               -w /app/apps/core/core-api \
               "$CORE_API_IMAGE" \
-              bun run admins:replace --user-ids "$ADMIN_USER_IDS"
+              bun run seed -- --user-id "$ADMIN_USER_ID"
