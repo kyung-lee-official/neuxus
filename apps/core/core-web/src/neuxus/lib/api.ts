@@ -7,6 +7,8 @@ export { ApiError, apiBaseUrl } from "./client";
 export type AdminSession = {
   user: AdminUser;
   role: MemberRole;
+  /// Account-app profile page, or null when the issuer origin is unknown.
+  accountUrl: string | null;
   csrfToken: string;
   expiresAt: string;
 };

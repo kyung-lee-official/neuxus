@@ -15,8 +15,25 @@ export function accountInternalSecret(): string {
   return process.env.ACCOUNT_INTERNAL_SECRET?.trim() ?? "";
 }
 
+/** Origin of the account app (IAM), e.g. `https://iam.example.com`. */
+function accountWebOrigin(issuer: string): string {
+  if (!issuer) return "";
+  try {
+    return new URL(issuer).origin;
+  } catch {
+    return "";
+  }
+}
+
+const accountIssuer = trimTrailingSlash(
+  process.env.ACCOUNT_ISSUER?.trim() ?? "",
+);
+const accountWebUrl = accountWebOrigin(accountIssuer);
+
 export const adminAuthConfig = {
-  accountIssuer: trimTrailingSlash(process.env.ACCOUNT_ISSUER?.trim() ?? ""),
+  accountIssuer,
+  /// Profile page of the signed-in account, opened from the core UI footer.
+  accountUrl: accountWebUrl ? `${accountWebUrl}/account` : "",
   publicUrl: trimTrailingSlash(process.env.NEUXUS_URL?.trim() ?? ""),
   clientId: process.env.NEUXUS_CLIENT_ID?.trim() || "neuxus",
   clientSecret: process.env.NEUXUS_CLIENT_SECRET?.trim() ?? "",

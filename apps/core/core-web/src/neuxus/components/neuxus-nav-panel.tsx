@@ -21,10 +21,12 @@ const NAV_ITEMS: readonly NavItem[] = [
 ];
 
 export function NeuxusNavPanel({
+  accountUrl,
   open,
   onClose,
   onSignOut,
 }: {
+  accountUrl: string | null;
   open: boolean;
   onClose: () => void;
   onSignOut: () => void;
@@ -135,6 +137,23 @@ export function NeuxusNavPanel({
         </nav>
 
         <Separator />
+        {accountUrl ? (
+          <Button
+            asChild
+            variant="ghost"
+            className="h-10 w-full justify-start font-display text-sm"
+          >
+            <a
+              href={accountUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              onClick={onClose}
+            >
+              Profile
+              <ExternalLink data-icon="inline-end" />
+            </a>
+          </Button>
+        ) : null}
         <Button
           type="button"
           variant="outline"

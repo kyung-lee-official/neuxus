@@ -25,6 +25,7 @@ type NeuxusAuthContextValue = {
   token: string;
   role: MemberRole;
   accountUserId: string;
+  accountUrl: string | null;
   signOut: () => void;
 };
 
@@ -122,11 +123,13 @@ export function NeuxusShell({ children }: { children: ReactNode }) {
         token: "",
         role: session.data.role,
         accountUserId: session.data.user.id,
+        accountUrl: session.data.accountUrl,
         signOut,
       }}
     >
       <div className="flex h-dvh overflow-hidden">
         <NeuxusNavPanel
+          accountUrl={session.data.accountUrl}
           open={navOpen}
           onClose={() => setNavOpen(false)}
           onSignOut={signOut}

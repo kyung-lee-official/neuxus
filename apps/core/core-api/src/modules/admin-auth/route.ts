@@ -181,6 +181,7 @@ export const adminAuthRoutes = new Elysia()
     return {
       user: session.user,
       role: member.role,
+      accountUrl: adminAuthConfig.accountUrl || null,
       csrfToken: session.csrfToken,
       expiresAt: session.expiresAt.toISOString(),
     };
