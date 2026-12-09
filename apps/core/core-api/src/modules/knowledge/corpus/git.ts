@@ -63,6 +63,11 @@ function errorMessage(err: unknown): string {
  * A `simple-git` instance bound to `cwd`. `GIT_TERMINAL_PROMPT=0` keeps a bad
  * credential from hanging on an interactive prompt; the block timeout bounds
  * every command. `onProgress` (clone only) enables the progress plugin.
+ *
+ * simple-git refuses `GIT_SSH_COMMAND` by default because an SSH command can
+ * run arbitrary programs. The container sets it to the fixed read-only corpus
+ * deploy key (`deploy/compose.yaml`), never from request input, so the instance
+ * opts in with `allowUnsafeSshCommand`.
  */
 function gitFor(
   cwd?: string,
@@ -71,6 +76,7 @@ function gitFor(
   return simpleGit({
     baseDir: cwd ?? process.cwd(),
     timeout: { block: GIT_TIMEOUT_MS },
+    unsafe: { allowUnsafeSshCommand: true },
     ...(onProgress ? { progress: onProgress } : {}),
   }).env({ ...process.env, GIT_TERMINAL_PROMPT: "0" });
 }
