@@ -57,8 +57,9 @@ __NEUXUS_DOMAIN__ {
 	}
 
 	# Account directory for the member picker. core-api has no shared Docker
-	# network with account-api, so it calls this hostname and Caddy forwards the
-	# read-only user lookups to account-api's `/api/internal/users*`. The
+	# network with account-api, so it calls this hostname. `ACCOUNT_INTERNAL_URL`
+	# is `https://<host>/api/directory`, so this prefix is stripped and the
+	# remaining `/api/internal/users*` reaches account-api unchanged. The
 	# account API still requires `ACCOUNT_INTERNAL_SECRET`; only GET/HEAD pass.
 	@account-directory {
 		path /api/directory/*
@@ -66,7 +67,7 @@ __NEUXUS_DOMAIN__ {
 	}
 	handle @account-directory {
 		header Cache-Control "no-store"
-		uri replace /api/directory /api/internal
+		uri strip_prefix /api/directory
 		reverse_proxy 127.0.0.1:3000 {
 			import neuxus_edgeone_headers
 		}
