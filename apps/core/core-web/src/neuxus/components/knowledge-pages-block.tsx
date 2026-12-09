@@ -273,10 +273,10 @@ export function KnowledgePagesBlock({
                   <Button
                     type="button"
                     variant="outline"
-                    className="h-auto w-full flex-col items-start gap-1 py-2.5 text-left"
+                    className="h-auto w-full flex-col items-start gap-1 whitespace-normal py-2.5 text-left"
                     onClick={() => openPage(page.id)}
                   >
-                    <span className="font-display text-foreground text-sm">
+                    <span className="break-words font-display text-foreground text-sm">
                       {label}
                     </span>
                     <span className="break-all font-mono text-muted-foreground text-xs">

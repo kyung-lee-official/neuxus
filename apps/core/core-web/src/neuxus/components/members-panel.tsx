@@ -124,11 +124,11 @@ export function MembersPanel() {
         <CardContent className="flex flex-col gap-3">
           {selected ? (
             <div className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-border bg-background px-3 py-3">
-              <div className="flex flex-col">
-                <span className="font-display text-base">
+              <div className="flex min-w-0 flex-col">
+                <span className="break-all font-display text-base">
                   {selected.name.trim() || selected.email}
                 </span>
-                <span className="text-muted-foreground text-xs">
+                <span className="break-all text-muted-foreground text-xs">
                   {selected.email}
                 </span>
               </div>
@@ -183,13 +183,13 @@ export function MembersPanel() {
                     <li key={user.id}>
                       <button
                         type="button"
-                        className="flex w-full flex-col items-start gap-0.5 px-3 py-2 text-left hover:bg-muted"
+                        className="flex w-full min-w-0 flex-col items-start gap-0.5 px-3 py-2 text-left hover:bg-muted"
                         onClick={() => setSelected(user)}
                       >
-                        <span className="font-display text-sm">
+                        <span className="break-all font-display text-sm">
                           {user.name.trim() || user.email}
                         </span>
-                        <span className="text-muted-foreground text-xs">
+                        <span className="break-all text-muted-foreground text-xs">
                           {user.email}
                         </span>
                       </button>
@@ -228,9 +228,11 @@ export function MembersPanel() {
                     className="flex flex-col gap-2 rounded-md border border-border bg-background px-3 py-3"
                   >
                     <div className="flex flex-wrap items-center justify-between gap-2">
-                      <div className="flex flex-col">
-                        <span className="flex items-center gap-2 font-display text-base">
-                          {displayName(member)}
+                      <div className="flex min-w-0 flex-col">
+                        <span className="flex flex-wrap items-center gap-2 font-display text-base">
+                          <span className="break-all">
+                            {displayName(member)}
+                          </span>
                           <Badge
                             variant={
                               member.role === "admin" ? "default" : "secondary"
@@ -245,7 +247,10 @@ export function MembersPanel() {
                           ) : null}
                         </span>
                         <span className="text-muted-foreground text-xs">
-                          {member.email ?? "no email on record"} · Added{" "}
+                          <span className="break-all">
+                            {member.email ?? "no email on record"}
+                          </span>
+                          {" · Added "}
                           {formatDateTime(member.createdAt)}
                         </span>
                       </div>

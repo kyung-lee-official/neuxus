@@ -1,5 +1,14 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { createContext, type ReactNode, useContext, useEffect } from "react";
+import { Menu } from "lucide-react";
+import {
+  createContext,
+  type ReactNode,
+  useContext,
+  useEffect,
+  useState,
+} from "react";
+import { Link, useLocation } from "react-router-dom";
+import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import {
   ApiError,
@@ -37,6 +46,8 @@ export function NeuxusShell({ children }: { children: ReactNode }) {
   const queryClient = useQueryClient();
   const setSession = useAdminSessionStore((s) => s.setSession);
   const clear = useAdminSessionStore((s) => s.clear);
+  const { pathname } = useLocation();
+  const [navOpen, setNavOpen] = useState(false);
 
   const session = useQuery({
     queryKey: UserQueryKey.AdminSession,
@@ -51,6 +62,23 @@ export function NeuxusShell({ children }: { children: ReactNode }) {
     }
   }, [session.data, setSession]);
 
+  // The drawer must not survive a navigation, including browser back/forward.
+  // `pathname` is the trigger, not a value read by the effect.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: close on route change
+  useEffect(() => {
+    setNavOpen(false);
+  }, [pathname]);
+
+  useEffect(() => {
+    if (!navOpen) return;
+
+    const closeOnEscape = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setNavOpen(false);
+    };
+    window.addEventListener("keydown", closeOnEscape);
+    return () => window.removeEventListener("keydown", closeOnEscape);
+  }, [navOpen]);
+
   async function signOut() {
     await logoutAdmin().catch(() => undefined);
     clear();
@@ -60,7 +88,7 @@ export function NeuxusShell({ children }: { children: ReactNode }) {
   }
 
   if (session.isLoading) {
-    return <Skeleton className="m-5 h-24 w-[calc(100%-2.5rem)]" />;
+    return <Skeleton className="m-4 h-24 lg:m-5" />;
   }
 
   if (session.isError) {
@@ -85,7 +113,7 @@ export function NeuxusShell({ children }: { children: ReactNode }) {
   }
 
   if (!session.data) {
-    return <Skeleton className="m-5 h-24 w-[calc(100%-2.5rem)]" />;
+    return <Skeleton className="m-4 h-24 lg:m-5" />;
   }
 
   return (
@@ -98,9 +126,36 @@ export function NeuxusShell({ children }: { children: ReactNode }) {
       }}
     >
       <div className="flex h-dvh overflow-hidden">
-        <NeuxusNavPanel onSignOut={signOut} />
-        <div className="relative min-h-0 min-w-0 flex-1 overflow-y-auto px-5 pt-8 pb-16">
-          <div className="mx-auto w-full max-w-4xl">{children}</div>
+        <NeuxusNavPanel
+          open={navOpen}
+          onClose={() => setNavOpen(false)}
+          onSignOut={signOut}
+        />
+
+        <div className="flex min-h-0 min-w-0 flex-1 flex-col">
+          <header className="flex h-14 shrink-0 items-center gap-2 border-border border-b bg-card px-3 lg:hidden">
+            <Button
+              aria-controls="neuxus-navigation"
+              aria-expanded={navOpen}
+              aria-label="Open navigation"
+              onClick={() => setNavOpen(true)}
+              size="icon-lg"
+              type="button"
+              variant="ghost"
+            >
+              <Menu className="size-5" />
+            </Button>
+            <Link
+              className="font-display text-lg uppercase no-underline hover:text-primary"
+              to="/neuxus/server-settings"
+            >
+              NEUXUS
+            </Link>
+          </header>
+
+          <div className="relative min-h-0 flex-1 overflow-y-auto px-4 pt-6 pb-16 sm:px-5 sm:pt-8">
+            <div className="mx-auto w-full max-w-4xl">{children}</div>
+          </div>
         </div>
       </div>
     </NeuxusAuthContext.Provider>

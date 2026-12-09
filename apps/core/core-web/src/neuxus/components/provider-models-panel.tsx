@@ -361,7 +361,7 @@ function ModelRow({
 
 function Breadcrumb({ providerLabel }: { providerLabel: string }) {
   return (
-    <nav className="flex items-center gap-1 text-muted-foreground text-sm">
+    <nav className="flex flex-wrap items-center gap-1 text-muted-foreground text-sm">
       <Link
         to="/neuxus/server-settings/providers"
         className="text-primary no-underline hover:underline"

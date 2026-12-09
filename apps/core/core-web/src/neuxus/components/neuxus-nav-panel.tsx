@@ -1,4 +1,6 @@
-import { ExternalLink } from "lucide-react";
+import { cn } from "cn";
+import { ExternalLink, X } from "lucide-react";
+import { useEffect, useState } from "react";
 import { Link, useLocation } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { Separator } from "@/components/ui/separator";
@@ -18,8 +20,28 @@ const NAV_ITEMS: readonly NavItem[] = [
   { href: `${apiBaseUrl()}/openapi`, label: "OpenAPI", external: true },
 ];
 
-export function NeuxusNavPanel({ onSignOut }: { onSignOut: () => void }) {
+export function NeuxusNavPanel({
+  open,
+  onClose,
+  onSignOut,
+}: {
+  open: boolean;
+  onClose: () => void;
+  onSignOut: () => void;
+}) {
   const { pathname } = useLocation();
+  const [isDesktop, setIsDesktop] = useState(
+    () => window.matchMedia("(min-width: 1024px)").matches,
+  );
+
+  useEffect(() => {
+    const query = window.matchMedia("(min-width: 1024px)");
+    const onChange = () => setIsDesktop(query.matches);
+    query.addEventListener("change", onChange);
+    return () => query.removeEventListener("change", onChange);
+  }, []);
+
+  const drawerHidden = !isDesktop && !open;
 
   const activeHref = NAV_ITEMS.reduce<string | null>((longest, item) => {
     if (item.external) return longest;
@@ -33,58 +55,96 @@ export function NeuxusNavPanel({ onSignOut }: { onSignOut: () => void }) {
   }, null);
 
   return (
-    <aside className="sticky top-0 flex h-dvh w-64 shrink-0 flex-col gap-3 border-border border-r bg-card px-4 py-4">
-      <div className="flex shrink-0 items-center justify-between gap-2">
-        <Link
-          to="/neuxus/server-settings"
-          className="m-0 font-display text-xl uppercase no-underline hover:text-primary"
-        >
-          NEUXUS
-        </Link>
-      </div>
-      <Separator />
+    <>
+      {open ? (
+        <button
+          aria-label="Close navigation"
+          className="fixed inset-0 z-30 bg-black/20 backdrop-blur-xs lg:hidden"
+          onClick={onClose}
+          tabIndex={-1}
+          type="button"
+        />
+      ) : null}
 
-      <nav className="flex min-h-0 flex-1 flex-col gap-1 overflow-y-auto pt-1">
-        {NAV_ITEMS.map((item) => {
-          const selected = !item.external && item.href === activeHref;
-          const variant = selected ? "secondary" : "ghost";
-          const className = "w-full justify-start font-display text-sm";
-
-          return item.external ? (
-            <Button
-              key={item.href}
-              asChild
-              variant="ghost"
-              className={className}
-            >
-              <a href={item.href} target="_blank" rel="noopener noreferrer">
-                {item.label}
-                <ExternalLink data-icon="inline-end" />
-              </a>
-            </Button>
-          ) : (
-            <Button
-              key={item.href}
-              asChild
-              variant={variant}
-              className={className}
-            >
-              <Link to={item.href}>{item.label}</Link>
-            </Button>
-          );
-        })}
-      </nav>
-
-      <Separator />
-      <Button
-        type="button"
-        variant="outline"
-        size="sm"
-        className="w-full"
-        onClick={onSignOut}
+      <aside
+        className={cn(
+          "fixed inset-y-0 left-0 z-40 flex h-dvh w-64 shrink-0 flex-col gap-3 border-border border-r bg-card px-4 py-4 transition-transform duration-200 lg:sticky lg:top-0 lg:z-auto lg:translate-x-0",
+          open ? "translate-x-0" : "-translate-x-full",
+        )}
+        id="neuxus-navigation"
+        aria-hidden={drawerHidden}
+        inert={drawerHidden}
       >
-        Sign out
-      </Button>
-    </aside>
+        <div className="flex shrink-0 items-center justify-between gap-2">
+          <Link
+            to="/neuxus/server-settings"
+            className="m-0 font-display text-xl uppercase no-underline hover:text-primary"
+            onClick={onClose}
+          >
+            NEUXUS
+          </Link>
+          <Button
+            aria-label="Close navigation"
+            className="lg:hidden"
+            onClick={onClose}
+            size="icon"
+            type="button"
+            variant="ghost"
+          >
+            <X className="size-4" />
+          </Button>
+        </div>
+        <Separator />
+
+        <nav className="flex min-h-0 flex-1 flex-col gap-1 overflow-y-auto pt-1">
+          {NAV_ITEMS.map((item) => {
+            const selected = !item.external && item.href === activeHref;
+            const variant = selected ? "secondary" : "ghost";
+            const className = "h-10 w-full justify-start font-display text-sm";
+
+            return item.external ? (
+              <Button
+                key={item.href}
+                asChild
+                variant="ghost"
+                className={className}
+              >
+                <a
+                  href={item.href}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  onClick={onClose}
+                >
+                  {item.label}
+                  <ExternalLink data-icon="inline-end" />
+                </a>
+              </Button>
+            ) : (
+              <Button
+                key={item.href}
+                asChild
+                variant={variant}
+                className={className}
+              >
+                <Link to={item.href} onClick={onClose}>
+                  {item.label}
+                </Link>
+              </Button>
+            );
+          })}
+        </nav>
+
+        <Separator />
+        <Button
+          type="button"
+          variant="outline"
+          size="sm"
+          className="w-full"
+          onClick={onSignOut}
+        >
+          Sign out
+        </Button>
+      </aside>
+    </>
   );
 }

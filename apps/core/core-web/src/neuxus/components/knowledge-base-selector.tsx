@@ -31,7 +31,7 @@ export function KnowledgeBaseSelector({
   const bases = query.data ?? [];
 
   return (
-    <div className="flex flex-col gap-1.5">
+    <div className="flex w-full flex-col gap-1.5 sm:w-64">
       <Label htmlFor="knowledge-base">Knowledge base</Label>
       <Select
         value={selectedId ?? NO_KB}
