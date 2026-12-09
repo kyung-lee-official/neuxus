@@ -62,7 +62,7 @@ export async function scanChildVectors(args: {
     FROM kb_children c
     WHERE c.embedding IS NOT NULL
       AND c.embedding_model IS NOT DISTINCT FROM ${args.currentModel}
-      AND c.knowledge_base_id = ANY(${sql.array(args.knowledgeBaseIds, "text[]")})
+      AND c.knowledge_base_id = ANY(${sql.array(args.knowledgeBaseIds, "text")})
     ORDER BY c.embedding <=> ${args.embeddingLiteral}::vector
     LIMIT ${args.limit}
   `;
@@ -88,8 +88,8 @@ export async function findParentsByIds(
       ON pg.knowledge_base_id = p.knowledge_base_id
      AND pg.id = p.page_id
     JOIN unnest(
-      ${sql.array(knowledgeBaseIds, "text[]")},
-      ${sql.array(parentIds, "text[]")}
+      ${sql.array(knowledgeBaseIds, "text")},
+      ${sql.array(parentIds, "text")}
     ) AS k(knowledge_base_id, parent_id)
       ON p.knowledge_base_id = k.knowledge_base_id
      AND p.id = k.parent_id
@@ -127,8 +127,8 @@ export async function scanImageDescriptionVectors(args: {
      AND pg.id = d.page_id
     WHERE d.embedding IS NOT NULL
       AND d.embedding_model IS NOT DISTINCT FROM ${args.currentModel}
-      AND d.knowledge_base_id = ANY(${sql.array(args.knowledgeBaseIds, "text[]")})
-      AND d.policy = ANY(${sql.array(args.policies, "text[]")})
+      AND d.knowledge_base_id = ANY(${sql.array(args.knowledgeBaseIds, "text")})
+      AND d.policy = ANY(${sql.array(args.policies, "text")})
     ORDER BY d.embedding <=> ${args.embeddingLiteral}::vector
     LIMIT 3
   `;

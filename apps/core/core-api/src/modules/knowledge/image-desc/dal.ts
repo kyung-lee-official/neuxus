@@ -192,7 +192,7 @@ export async function findImageDescriptionsNeedingEmbedding(
   const rows = await sql<ImageDescriptionCandidateRow[]>`
     SELECT knowledge_base_id, page_id, image_path, description, description_hash
     FROM kb_image_descriptions
-    WHERE policy = ANY(${sql.array(policies, "text[]")})
+    WHERE policy = ANY(${sql.array(policies, "text")})
       AND description IS NOT NULL
       AND (embedding IS NULL
            OR embedding_model IS DISTINCT FROM ${currentModel}
