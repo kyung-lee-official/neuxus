@@ -97,7 +97,9 @@ services:
       - -c
       - |
         set -eu
-        while IFS= read -r model; do
+        # `read` returns non-zero on a final line without a newline; keep it.
+        while IFS= read -r model || [ -n "$$model" ]; do
+          model=$(printf '%s' "$$model" | tr -d '\r')
           [ -n "$$model" ] || continue
           case "$$model" in \#*) continue;; esac
           echo "Pulling $$model"
