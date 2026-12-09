@@ -241,13 +241,30 @@ model AppLogSettings {
     @@map("app_log_settings")
 }
 
-/// Admin allowlist for the core admin UI (`/api/admin/*`). `accountUserId` is
-/// the account-api user id (OIDC `sub`). The CLI replaces the whole table.
-model AppAdmin {
-    accountUserId String   @id @map("account_user_id")
-    createdAt     DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+/// Role of a person allowed into the core admin UI (`/api/admin/*`). Exactly
+/// one row has `admin`; the database enforces that with a partial unique index
+/// on `role` where `role = 'admin'` (see the migration, Prisma cannot express
+/// it). Moderators may use every admin route except removing members and
+/// transferring the admin role.
+enum AppMemberRole {
+    admin
+    moderator
+}
 
-    @@map("app_admins")
+/// People allowed into the core admin UI (`app_members`). One row per
+/// account-api user id (OIDC `sub`). `email` / `name` are display snapshots of
+/// `User.email` / `User.name`, refreshed from the signed-in profile; the
+/// account id is the identity, so neither column is unique.
+model AppMember {
+    accountUserId String         @id @map("account_user_id")
+    email         String?
+    name          String?
+    role          AppMemberRole
+    createdAt     DateTime       @default(now()) @map("created_at") @db.Timestamptz(6)
+    updatedAt     DateTime       @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+    @@index([role])
+    @@map("app_members")
 }
 
 /// Per-client-app tokens for core-api business routes. Tokens are stored in
@@ -263,8 +280,8 @@ model AppServiceToken {
 }
 
 /// Server-side admin session. Tokens are encrypted at rest. `userId` is the
-/// account-api user id (OIDC `sub`). Admin authorization is a separate
-/// `app_admins` lookup, so non-admin sessions may exist.
+/// account-api user id (OIDC `sub`). Authorization is a separate `app_members`
+/// lookup, so non-member sessions may exist.
 model BffSession {
     id                   String    @id @default(cuid())
     userId               String    @map("user_id")
