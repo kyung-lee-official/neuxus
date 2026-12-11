@@ -90,6 +90,14 @@ seed users, and API surface, see
 bun run dev
 ```
 
+Tests that need an isolated database use a throwaway clone whose schema comes
+from Prisma migrations, dropped after the command:
+
+```powershell
+bun run test-db -- bun test          # neuxus
+bun run test-db:chat -- bun test     # neuxus-chat
+```
+
 - neuxus API: http://localhost:3008/api
 - Chat API: http://localhost:3010/api
 - Core UI: `http://localhost:<PORT>` from `apps/core/core-web/.env` (default `3009`)

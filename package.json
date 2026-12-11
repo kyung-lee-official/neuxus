@@ -15,6 +15,8 @@
     "dev:core-web": "turbo run dev --filter=@neuxus/core-web",
     "dev:chat-web": "turbo run dev --filter=@neuxus/chat-web",
     "seed:chat-api": "turbo run seed --filter=@neuxus/chat-api",
+    "test-db": "bun --env-file=apps/core/core-api/.env scripts/test-db.ts",
+    "test-db:chat": "bun --env-file=apps/chat/chat-api/.env scripts/test-db.ts --prisma apps/chat/chat-api",
     "check-types": "turbo run check-types",
     "prepare": "lefthook install"
   },
