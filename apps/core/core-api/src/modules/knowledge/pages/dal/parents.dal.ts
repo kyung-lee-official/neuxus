@@ -6,11 +6,13 @@
  */
 
 import { type SQL, sql } from "bun";
+import type { ParentMeta } from "../../meta.ts";
 
 export type ParentRow = {
   id: string;
   parent_index: number;
   text: string | null;
+  meta: unknown;
 };
 
 export type ParentInsert = {
@@ -18,6 +20,8 @@ export type ParentInsert = {
   pageId: string;
   parentIndex: number;
   text: string;
+  /** Heading metadata; null when the chunk has no heading. */
+  meta: ParentMeta | null;
   /** `kb_pages.content_hash` this tree was built from. */
   sourcePageHash: string;
 };
@@ -28,7 +32,7 @@ export async function findParentsByPage(
   pageId: string,
 ): Promise<ParentRow[]> {
   return sql<ParentRow[]>`
-    SELECT id, parent_index, text
+    SELECT id, parent_index, text, meta
     FROM kb_parents
     WHERE knowledge_base_id = ${knowledgeBaseId} AND page_id = ${pageId}
     ORDER BY parent_index
@@ -49,7 +53,8 @@ export async function replaceParents(
   for (const row of rows) {
     await tx`
       INSERT INTO kb_parents (
-        knowledge_base_id, id, page_id, parent_index, text, source_page_hash
+        knowledge_base_id, id, page_id, parent_index, text, meta,
+        source_page_hash
       )
       VALUES (
         ${knowledgeBaseId},
@@ -57,6 +62,7 @@ export async function replaceParents(
         ${row.pageId},
         ${row.parentIndex},
         ${row.text},
+        ${row.meta === null ? null : JSON.stringify(row.meta)}::jsonb,
         ${row.sourcePageHash}
       )
     `;

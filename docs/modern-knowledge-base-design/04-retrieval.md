@@ -2,7 +2,7 @@
 
 **Does** — embed the retrieval query once, then similarity-search `kb_children.embedding` and `kb_image_descriptions.embedding` for every valid requested knowledge base, expand child hits to parents, merge the successful bases, and return two globally capped lists (parents + image-description hits).
 
-**Reads** — `kb_children`, `kb_parents`, `kb_pages.title`, `kb_image_descriptions`, `kb_knowledge_bases`; the global cap knobs ([`kb_retrieve_settings`](./appendix-a-data-model.md#retrieval-knobs-table)).
+**Reads** — `kb_children`, `kb_parents` (including `meta`), `kb_pages.title`, `kb_image_descriptions`, `kb_knowledge_bases`; the global cap knobs ([`kb_retrieve_settings`](./appendix-a-data-model.md#retrieval-knobs-table)).
 
 **Owns** — nothing (read-only).
 
@@ -66,7 +66,7 @@ LIMIT $2;
 ## Expand to parents
 
 ```sql
-SELECT p.knowledge_base_id, p.id, p.text, pg.title
+SELECT p.knowledge_base_id, p.id, p.page_id, p.text, p.meta, pg.title
 FROM kb_parents p
 JOIN kb_pages pg
   ON pg.knowledge_base_id = p.knowledge_base_id
@@ -76,6 +76,24 @@ WHERE p.knowledge_base_id = $kb
 ```
 
 Parent identity is `(knowledgeBaseId, parentId)`; never key a merged map by bare `parentId`.
+
+## Heading
+
+`kb_parents.meta` is written by [chunkify](./03.1-chunkify.md#heading-metadata) and parsed at the boundary; retrieval exposes a typed `heading` and never the raw JSON.
+
+```ts
+type Heading = {
+  /** Ancestor headings and the chunk's own heading, from the page body. */
+  path: string[];
+  /** 0-based index among all ATX headings on the page. */
+  ordinal: number;
+};
+```
+
+- `heading` is `{ path, ordinal }` when `meta` is `{ "v": 1, "heading": ... }`, otherwise `null` (absent, malformed, or an unknown version).
+- `null` means "no heading metadata"; a client then links to the page only. Do not infer a heading from `text`, the page title, or `pageId`.
+- Children do not carry a heading in this phase. Resolve a child through its `parentId`; add child-level metadata only when a consumer needs it.
+- URL and anchor are not part of the result: a client derives the route from `pageId` and resolves the anchor from its own table of contents.
 
 ## Image-description search
 
@@ -107,10 +125,10 @@ Each KB returns up to 3 image hits. Merge all successful hits, sort by score, an
 
 Retrieval returns two independent lists:
 
-| List                   | Row                                                                 |
-| ---------------------- | ------------------------------------------------------------------- |
-| Parents                | `{ knowledgeBaseId, parentId, pageId, title, text, score }`         |
-| Image-description hits | `{ knowledgeBaseId, pageId, title, imagePath, description, score }` |
+| List                   | Row                                                                                    |
+| ---------------------- | -------------------------------------------------------------------------------------- |
+| Parents                | `{ knowledgeBaseId, parentId, pageId, title, text, score, heading }`                   |
+| Image-description hits | `{ knowledgeBaseId, pageId, title, imagePath, description, score }`                    |
 
 Both lists are ordered by score, best first. Ties are broken deterministically by the composite key.
 

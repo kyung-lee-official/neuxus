@@ -1,3 +1,5 @@
+import type { ParentMeta } from "../meta.ts";
+
 export type ChunkSpan = {
   index: number;
   text: string;
@@ -5,12 +7,17 @@ export type ChunkSpan = {
   end: number;
 };
 
+/** A parent slice plus its optional heading metadata (`kb_parents.meta`). */
+export type ChunkParent = ChunkSpan & {
+  meta: ParentMeta | null;
+};
+
 export type ChunkChild = ChunkSpan & {
   parentIndex: number;
 };
 
 export type ChunkifyResult = {
-  parents: ChunkSpan[];
+  parents: ChunkParent[];
   children: ChunkChild[];
 };
 
@@ -31,7 +38,9 @@ export type LexBlock = {
   kind: BlockKind;
   start: number;
   end: number;
-  /** ATX heading level 1–6 */
+  /** ATX heading level 1–6. */
   level?: number;
+  /** ATX heading text without the `#` markers or the closing hashes. */
+  text?: string;
   atomic: boolean;
 };

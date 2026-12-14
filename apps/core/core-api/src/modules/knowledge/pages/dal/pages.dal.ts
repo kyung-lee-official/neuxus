@@ -152,6 +152,7 @@ export function chunkTreeRows(
     pageId,
     parentIndex: parent.index,
     text: parent.text,
+    meta: parent.meta,
     sourcePageHash,
   }));
 

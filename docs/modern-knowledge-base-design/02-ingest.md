@@ -106,4 +106,6 @@ sha256(JSON.stringify({ title, tags: [...tags].sort(), body }));
 | `content_hash` differs   | Upsert `kb_pages` by `(knowledge_base_id, id)`; the chunk tree's `source_page_hash` no longer equals `content_hash`, so the tree is stale; chunkify's gate compares those two and decides whether to rebuild ([chunk staleness](./README.md#staleness)) |
 | `meta_hash` differs only | Body and chunk tree stay; only the page's image rows change                                                                                                                                                                                             |
 
+`kb_pages.meta_hash` covers only the sibling image sidecar. It is unrelated to `kb_parents.meta`, which chunkify derives from the body's headings ([03.1-chunkify.md](./03.1-chunkify.md#heading-metadata)).
+
 Image bytes are not part of this gate: a changed image does not touch `kb_pages` or the image policy. The caption pass detects it by comparing the current bytes to the row's `image_content_hash` ([03.2-image-descriptions.md](./03.2-image-descriptions.md#caption-pass)).

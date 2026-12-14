@@ -9,10 +9,21 @@ const knowledgeChild = t.Object({
   embedded: t.Boolean(),
 });
 
+const headingMeta = t.Object({
+  path: t.Array(t.String()),
+  ordinal: t.Integer({ minimum: 0 }),
+});
+
+const parentMeta = t.Object({
+  v: t.Literal(1),
+  heading: headingMeta,
+});
+
 const knowledgeParent = t.Object({
   id: t.String(),
   parentIndex: t.Integer({ minimum: 0 }),
   text: t.String(),
+  meta: t.Union([parentMeta, t.Null()]),
   children: t.Array(knowledgeChild),
 });
 

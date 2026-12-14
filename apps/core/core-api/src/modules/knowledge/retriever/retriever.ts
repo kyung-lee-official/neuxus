@@ -6,6 +6,7 @@ import {
 } from "../../server-setting/task-model-map/service.ts";
 import { Embedder, type EmbedFn } from "../embedder/index.ts";
 import { DESCRIBED_IMAGE_POLICIES } from "../image-desc/index.ts";
+import { type HeadingMeta, parseParentMeta } from "../meta.ts";
 import {
   findParentsByIds,
   scanChildVectors,
@@ -32,6 +33,8 @@ export type RetrievedParent = {
   title: string;
   text: string;
   score: number;
+  /** Heading metadata; null when the chunk has none. */
+  heading: HeadingMeta | null;
 };
 
 /** One ranked image-description hit: its caption and page title. */
@@ -214,6 +217,7 @@ async function retrieveOneKnowledgeBase(input: {
         title: row.title ?? "",
         text: row.text ?? "",
         score: scores.get(row.id) ?? 0,
+        heading: parseParentMeta(row.meta)?.heading ?? null,
       } satisfies RetrievedParent,
     ]),
   );

@@ -382,6 +382,8 @@ type RetrieveResponse = {
           title: string;
           text: string;
           score: number;
+          /** Heading metadata for a deep link; null when the chunk has none. */
+          heading: { path: string[]; ordinal: number } | null;
         }>;
         images: Array<{
           knowledgeBaseId: string;
@@ -422,6 +424,8 @@ type RetrieveResponse = {
 ```
 
 `children` is present only when `includeChildren` is true.
+
+`heading` is `{ "path": [...], "ordinal": n }` from `kb_parents.meta`, or `null` when the chunk has no heading metadata. `ordinal` is 0-based among all ATX headings on the page; `path.at(-1)` is the label. Clients derive the route from `pageId` and resolve the anchor from their own table of contents; with a null `heading`, or an ordinal/text mismatch, link to the page. `children` carry no `heading`; resolve a child through its `parentId`.
 
 ---
 
@@ -511,4 +515,5 @@ The `X-Request-Id` response header carries the request id on every response, inc
 - The request is Anthropic Messages API shape plus the required `knowledgeBaseIds` body array. `model` is ignored; response-extension controls are headers.
 - The response preserves Anthropic's fields and adds `neuxus`. Clients with strict response validators should send `X-Neuxus-Extensions: none`.
 - `neuxus.sources` is parent evidence supplied to the model, not verified claim-level citations.
+- `POST /retrieve` parents carry an additive nullable `heading`; `neuxus.sources` does not. `protocolVersion` stays `"1"`.
 - Tools are forwarded untouched. neuxus never executes a tool; the client decides.

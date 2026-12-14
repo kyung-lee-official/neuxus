@@ -1,6 +1,7 @@
 import { normalizeBody } from "../ingest/normalize.ts";
 import { packChildren } from "./children.ts";
 import { type ChunkifyOptions, resolveChunkifyOptions } from "./defaults.ts";
+import { headingsFromBlocks, parentMetaBySpan } from "./headings.ts";
 import { lexBlocks } from "./lex.ts";
 import { buildParents } from "./parents.ts";
 import type { ChunkifyResult } from "./types.ts";
@@ -19,6 +20,7 @@ export abstract class Chunkifier {
     }
 
     const blocks = lexBlocks(normalized);
+    const headings = headingsFromBlocks(blocks);
     const parentSlices = buildParents(normalized, blocks, resolved);
     const children = packChildren(normalized, parentSlices, resolved);
 
@@ -27,6 +29,7 @@ export abstract class Chunkifier {
       start: p.start,
       end: p.end,
       text: normalized.slice(p.start, p.end),
+      meta: parentMetaBySpan(headings, p),
     }));
 
     return { parents, children };

@@ -13,7 +13,7 @@ Knowledge base ──* Page ──* Image description (embedding)
 | --------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------- |
 | **Knowledge base**    | Isolated knowledge set (e.g. one product); `writable` false = corpus-backed (ingest-written), true = directly written (fixed at creation). Every row is scoped to one knowledge base; searches can span multiple knowledge bases | No        |
 | **Page**              | Markdown `body`: `id`, title, ingest-normalized `body`, `content_hash`, `meta_hash`                                                                                                                                              | No        |
-| **Parent**            | Generation slice of `body`; `source_page_hash` records the `kb_pages.content_hash` it was built from                                                                                                                             | No        |
+| **Parent**            | Generation slice of `body`; optional `meta` heading metadata; `source_page_hash` records the `kb_pages.content_hash` it was built from                                                                                            | No        |
 | **Child**             | Retrieval unit                                                                                                                                                                                                                   | Yes       |
 | **Image description** | Per-image caption vector; identity `(knowledge_base_id, page_id, image_path)`                                                                                                                                                    | Yes       |
 
@@ -22,6 +22,7 @@ Knowledge base ──* Page ──* Image description (embedding)
 - A **writable** knowledge base (`kb_knowledge_bases.writable = true`) is updated directly, never by the ingest stage, and is **text-only** (no `kb_image_descriptions`).
 - On page change: delete that page's parents/children, insert the new tree.
 - Each parent records `source_page_hash`, the `kb_pages.content_hash` the tree was built from; chunkify rebuilds a page's tree when it differs from the current `content_hash`.
+- `kb_parents.meta` is optional section metadata for backward navigation: `{ "v": 1, "heading": { "path": ["License Management", "Key Exchange"], "ordinal": 5 } }`, or `null`. `ordinal` is 0-based among all ATX headings on the page; `path.at(-1)` is the label. No URL, slug, or anchor is stored ([03.1-chunkify.md](./03.1-chunkify.md#heading-metadata)).
 
 Keep `kb_*` namespaced apart from application tables (same database is fine).
 
@@ -57,7 +58,7 @@ CREATE TABLE kb_parents (
   page_id           TEXT NOT NULL,
   parent_index      INT NOT NULL,
   text              TEXT NOT NULL,
-  meta              JSONB,          -- optional chunk metadata; versioned inside: { "v": 1, "section": { ... } }; null when absent
+  meta              JSONB,          -- optional chunk metadata; versioned inside: { "v": 1, "heading": { "path": [...], "ordinal": n } }; null when absent
   source_page_hash  TEXT NOT NULL,  -- kb_pages.content_hash this tree was built from
   PRIMARY KEY (knowledge_base_id, id),
   UNIQUE (knowledge_base_id, page_id, parent_index),

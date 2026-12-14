@@ -6,6 +6,7 @@
 import type { KnowledgeWarning } from "../../shared/knowledge.ts";
 import { ProtocolError } from "../../shared/protocol.ts";
 import { KnowledgeBases } from "../knowledge/knowledge-bases/index.ts";
+import type { HeadingMeta } from "../knowledge/meta.ts";
 import { Retriever, RetrieverSettings } from "../knowledge/retriever/index.ts";
 import { logRetrievalWarnings } from "../knowledge/retriever/warnings.ts";
 
@@ -22,6 +23,8 @@ type ParentView = {
   title: string;
   text: string;
   score: number;
+  /** Heading metadata for a deep link; null when the chunk has none. */
+  heading: HeadingMeta | null;
 };
 
 type ImageView = {
@@ -190,6 +193,7 @@ export abstract class Retrieve {
       title: parent.title,
       text: parent.text,
       score: parent.score,
+      heading: parent.heading,
     }));
     const images: ImageView[] = result.images.map((image) => ({
       knowledgeBaseId: image.knowledgeBaseId,

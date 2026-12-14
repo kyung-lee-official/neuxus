@@ -104,6 +104,7 @@ export function lexBlocks(body: string): LexBlock[] {
         start: line.start,
         end: line.end,
         level: heading[1]!.length,
+        text: heading[2]!.trim(),
         atomic: true,
       });
       i++;

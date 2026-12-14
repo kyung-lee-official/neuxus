@@ -27,6 +27,7 @@ export type ParentLookupRow = {
   id: string;
   page_id: string;
   text: string | null;
+  meta: unknown;
   title: string | null;
 };
 
@@ -82,7 +83,7 @@ export async function findParentsByIds(
   const parentIds = keys.map((key) => key.parentId);
 
   return sql<ParentLookupRow[]>`
-    SELECT p.knowledge_base_id, p.id, p.page_id, p.text, pg.title
+    SELECT p.knowledge_base_id, p.id, p.page_id, p.text, p.meta, pg.title
     FROM kb_parents p
     JOIN kb_pages pg
       ON pg.knowledge_base_id = p.knowledge_base_id

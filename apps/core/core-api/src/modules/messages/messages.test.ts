@@ -20,6 +20,7 @@ function parent(overrides: Partial<RetrievedParent> = {}): RetrievedParent {
     title: "North Quay Relay",
     text: "## Wiring\n\n![North quay](assets/wiring.png)\n\nThe relay sits between the two quays.",
     score: 0.9,
+    heading: null,
     ...overrides,
   };
 }

@@ -2,6 +2,7 @@ import { createHash } from "node:crypto";
 import { isoFromDate } from "../../../shared/serialize.ts";
 import { Chunkifier, ChunkifierSettings } from "../chunkifier/index.ts";
 import { Embedder } from "../embedder/index.ts";
+import { type ParentMeta, parseParentMeta } from "../meta.ts";
 import { findChildrenByPage } from "./dal/children.dal.ts";
 import {
   chunkTreeRows,
@@ -45,6 +46,8 @@ export type KnowledgeParentInspect = {
   id: string;
   parentIndex: number;
   text: string;
+  /** Parsed heading metadata; null when the chunk has none. */
+  meta: ParentMeta | null;
   children: KnowledgeChildInspect[];
 };
 
@@ -151,6 +154,7 @@ export abstract class Page {
         id: parent.id,
         parentIndex: parent.parent_index,
         text: parent.text ?? "",
+        meta: parseParentMeta(parent.meta),
         children,
       };
     });

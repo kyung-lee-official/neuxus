@@ -3,6 +3,7 @@ import { mkdir } from "node:fs/promises";
 import { join } from "node:path";
 import { normalizeBody } from "../ingest/normalize.ts";
 import { legalSnapIndices, pickCutEnd, pickOverlapStart } from "./children.ts";
+import { headingsFromBlocks } from "./headings.ts";
 import {
   CHUNKIFY_DEFAULTS,
   Chunkifier,
@@ -10,6 +11,7 @@ import {
   type ChunkifyResult,
   resolveChunkifyOptions,
 } from "./index.ts";
+import { lexBlocks } from "./lex.ts";
 import { countTokens } from "./tokenize.ts";
 
 const fixturesDir = join(import.meta.dir, "fixtures");
@@ -218,6 +220,137 @@ describe("chunkify fixtures", () => {
     expect(prose).toBeDefined();
     expect(heading!.text).not.toContain("word0");
     expect(prose!.text).not.toContain("# Title");
+  });
+});
+
+describe("parent heading metadata", () => {
+  test("nested headings give paths; ordinal counts every ATX heading", () => {
+    const body = [
+      "# Guide",
+      "",
+      "## Install",
+      "",
+      "Install text.",
+      "",
+      "### Linux",
+      "",
+      "Linux text.",
+      "",
+      "## Usage",
+      "",
+      "Usage text.",
+    ].join("\n");
+
+    const result = Chunkifier.chunkify(body);
+
+    // The H3 subsection fits inside its H2 parent, but still advances the
+    // page-wide ordinal, so "Usage" is 3 rather than 2.
+    expect(result.parents.map((parent) => parent.meta)).toEqual([
+      { v: 1, heading: { path: ["Guide"], ordinal: 0 } },
+      { v: 1, heading: { path: ["Guide", "Install"], ordinal: 1 } },
+      { v: 1, heading: { path: ["Guide", "Usage"], ordinal: 3 } },
+    ]);
+  });
+
+  test("heading stack nests H3 under H2 under the H1", () => {
+    const body = normalizeBody(
+      "# Guide\n\n## Install\n\n### Linux\n\n## Usage\n",
+    );
+    const headings = headingsFromBlocks(lexBlocks(body));
+
+    expect(headings.map((heading) => [heading.ordinal, heading.path])).toEqual([
+      [0, ["Guide"]],
+      [1, ["Guide", "Install"]],
+      [2, ["Guide", "Install", "Linux"]],
+      [3, ["Guide", "Usage"]],
+    ]);
+  });
+
+  test("a forced H3 parent gets the H3 path", () => {
+    const body = [
+      "# Guide",
+      "",
+      "## Install",
+      "",
+      "alpha beta gamma delta epsilon zeta eta theta iota kappa.",
+      "",
+      "### Linux",
+      "",
+      "lambda mu nu xi omicron pi rho sigma tau upsilon.",
+      "",
+      "## Usage",
+      "",
+      "phi chi psi omega.",
+    ].join("\n");
+
+    const result = Chunkifier.chunkify(body, { parentMaxTokens: 20 });
+
+    expect(result.parents.map((parent) => parent.meta?.heading.path)).toEqual([
+      ["Guide"],
+      ["Guide", "Install"],
+      ["Guide", "Install", "Linux"],
+      ["Guide", "Usage"],
+    ]);
+    expect(
+      result.parents.map((parent) => parent.meta?.heading.ordinal),
+    ).toEqual([0, 1, 2, 3]);
+  });
+
+  test("heading-less body has no metadata", () => {
+    const result = Chunkifier.chunkify("Just prose.\n\nMore prose.\n");
+
+    expect(result.parents.length).toBeGreaterThan(0);
+    for (const parent of result.parents) expect(parent.meta).toBeNull();
+  });
+
+  test("preamble-only chunk has no heading; the first section does", () => {
+    const result = Chunkifier.chunkify(
+      "Intro text.\n\n## First\n\nBody text.\n",
+    );
+
+    expect(result.parents.map((parent) => parent.meta)).toEqual([
+      null,
+      { v: 1, heading: { path: ["First"], ordinal: 0 } },
+    ]);
+  });
+
+  test("duplicate headings keep distinct ordinals", () => {
+    const result = Chunkifier.chunkify(
+      "# Guide\n\n## Settings\n\nA.\n\n## Settings\n\nB.\n",
+    );
+
+    expect(
+      result.parents.map((parent) => parent.meta?.heading.ordinal),
+    ).toEqual([0, 1, 2]);
+    expect(result.parents[1]!.meta?.heading.path).toEqual([
+      "Guide",
+      "Settings",
+    ]);
+    expect(result.parents[2]!.meta?.heading.path).toEqual([
+      "Guide",
+      "Settings",
+    ]);
+  });
+
+  test("closing hashes are stripped and fenced headings are not counted", () => {
+    const body = [
+      "# Guide",
+      "",
+      "```md",
+      "## Not a heading",
+      "```",
+      "",
+      "## Setup ##",
+      "",
+      "Text.",
+    ].join("\n");
+
+    const result = Chunkifier.chunkify(body);
+
+    expect(
+      result.parents.map((parent) => parent.meta?.heading.ordinal),
+    ).toEqual([0, 1]);
+    expect(result.parents[1]!.meta?.heading.path).toEqual(["Guide", "Setup"]);
   });
 });
 

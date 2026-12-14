@@ -38,6 +38,7 @@ function parent(
     title: "T",
     text,
     score,
+    heading: null,
   };
 }
 
