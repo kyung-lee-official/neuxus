@@ -104,8 +104,8 @@ model KnowledgeParent {
     parentIndex     Int    @map("parent_index")
     text            String
     /// Optional chunk metadata, versioned inside the JSON itself, e.g.
-    /// `{ "v": 1, "section": { "headingPath": ["License Management", "Key Exchange"], "ordinal": 4 } }`.
-    /// Null when the source has no section metadata (non-markdown or heading-less pages).
+    /// `{ "v": 1, "heading": { "path": ["License Management", "Key Exchange"], "ordinal": 5 } }`.
+    /// Null when the chunk has no heading (heading-less content or a preamble-only chunk).
     meta            Json?
     /// `kb_pages.content_hash` this tree was built from.
     sourcePageHash  String @map("source_page_hash")
