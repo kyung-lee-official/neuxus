@@ -107,8 +107,9 @@ model KnowledgeParent {
     /// `{ "v": 1, "heading": { "path": ["License Management", "Key Exchange"], "ordinal": 5 } }`.
     /// Null when the chunk has no heading (heading-less content or a preamble-only chunk).
     meta            Json?
-    /// `kb_pages.content_hash` this tree was built from.
-    sourcePageHash  String @map("source_page_hash")
+    /// Hash of every input that determines this tree: `kb_pages.content_hash`,
+    /// resolved chunk knobs, the embedding model, and `CHUNKIFIER_VERSION`.
+    sourceBuildHash String @map("source_build_hash")
 
     page     KnowledgePage    @relation(fields: [knowledgeBaseId, pageId], references: [knowledgeBaseId, id], onDelete: Cascade)
     children KnowledgeChild[]
