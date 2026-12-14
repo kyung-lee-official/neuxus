@@ -75,7 +75,7 @@ export const corpus = new Elysia({ prefix: "/knowledge-bases/:kbId/corpus" })
         ...corpusDetail,
         summary: "Chunkify the corpus",
         description:
-          "Re-chunk every page (replace each page's `kb_parents` and `kb_children`) and re-embed the children. Needs ingested pages — run Ingest first. Returns 202 and runs in the background; second concurrent operation of any kind returns 409. Stream progress via `/knowledge-bases/:kbId/corpus/events`.",
+          "Rebuild every page whose `source_build_hash` differs from the current content, chunk settings, embedding model, or chunkifier version. Unchanged chunk text keeps its existing vector; the rest are embedded. Needs ingested pages — run Ingest first. Returns 202 and runs in the background; second concurrent operation of any kind returns 409. Stream progress via `/knowledge-bases/:kbId/corpus/events`.",
       },
     },
   )

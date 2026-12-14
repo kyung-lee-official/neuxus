@@ -1,14 +1,13 @@
 /**
- * Embedder service. Shared embedding utilities (task-model resolution, pgvector
- * literal, the row loop) plus the `kb_children` embedding pass. The
- * image-description pass reuses these utilities from the image-desc module.
+ * Embedder service. Shared embedding utilities only: task-model resolution,
+ * the pgvector literal, and the batch loop. Row selection and staleness rules
+ * live with the module that owns each table.
  */
 
 import {
   resolveTaskModelLink,
   TASK_EMBEDDING,
 } from "../../server-setting/task-model-map/service.ts";
-import { findChildrenNeedingEmbedding, writeChildEmbedding } from "./dal.ts";
 
 /** Embed texts: one vector per text, in order. */
 export type EmbedFn = (texts: string[]) => Promise<number[][]>;
@@ -19,28 +18,9 @@ export type ResolvedEmbedder = {
   embed: EmbedFn;
 };
 
-export type EmbedChildRow = {
-  knowledgeBaseId: string;
-  id: string;
-  text: string;
-};
-
 export type EmbedRowsResult = {
   embedded: number;
   skipped: number;
-};
-
-export type EmbedStaleChildrenOptions = {
-  /** Scope to one knowledge base (optionally to one page within it). */
-  knowledgeBaseId?: string;
-  pageId?: string;
-  embedder?: EmbedFn;
-  /** Throw on the first provider failure instead of skipping the child. */
-  failFast?: boolean;
-  /** Texts sent per provider call. Defaults to 32. */
-  batchSize?: number;
-  /** Called after each batch with (processed, total non-empty texts). */
-  onProgress?: (processed: number, total: number) => void;
 };
 
 export type EmbedRowsOptions<TRow> = {
@@ -51,11 +31,6 @@ export type EmbedRowsOptions<TRow> = {
   batchSize?: number;
   /** Called after each batch with (processed, total non-empty texts). */
   onProgress?: (processed: number, total: number) => void;
-};
-
-export type EmbedStaleChildrenResult = EmbedRowsResult & {
-  currentModel: string;
-  considered: number;
 };
 
 export abstract class Embedder {
@@ -123,42 +98,5 @@ export abstract class Embedder {
     }
 
     return { embedded, skipped };
-  }
-
-  /**
-   * Embed children with null or stale `embedding_model`.
-   * Scope with `knowledgeBaseId` / `pageId`; omit to scan all knowledge bases.
-   */
-  static async embedStaleChildren(
-    options?: EmbedStaleChildrenOptions,
-  ): Promise<EmbedStaleChildrenResult> {
-    const { currentModel, embed } = await Embedder.resolve(options?.embedder);
-
-    const children = await findChildrenNeedingEmbedding(currentModel, {
-      knowledgeBaseId: options?.knowledgeBaseId,
-      pageId: options?.pageId,
-    });
-
-    const result = await Embedder.embedRows(children, {
-      embedder: embed,
-      failFast: options?.failFast,
-      batchSize: options?.batchSize,
-      onProgress: options?.onProgress,
-      writeVector: async (row, vector) => {
-        await writeChildEmbedding(
-          row.knowledgeBaseId,
-          row.id,
-          Embedder.pgvectorLiteral(vector),
-          currentModel,
-        );
-      },
-    });
-
-    return {
-      currentModel,
-      considered: children.length,
-      embedded: result.embedded,
-      skipped: result.skipped,
-    };
   }
 }

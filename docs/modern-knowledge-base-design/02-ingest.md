@@ -99,12 +99,12 @@ Skip the page only when **both** match the stored values. The content encoding i
 sha256(JSON.stringify({ title, tags: [...tags].sort(), body }));
 ```
 
-| Situation                | Action                                                                                                                                                                                                                                                  |
-| ------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Both match               | Skip the page                                                                                                                                                                                                                                           |
-| Either differs           | Validate the body's images against `*.meta.yaml` (fail fast if they are not the same set), write each image's `policy` and `manual` description, delete rows for images the body no longer references                                                   |
-| `content_hash` differs   | Upsert `kb_pages` by `(knowledge_base_id, id)`; the chunk tree's `source_page_hash` no longer equals `content_hash`, so the tree is stale; chunkify's gate compares those two and decides whether to rebuild ([chunk staleness](./README.md#staleness)) |
-| `meta_hash` differs only | Body and chunk tree stay; only the page's image rows change                                                                                                                                                                                             |
+| Situation                | Action                                                                                                                                                                                                                                                   |
+| ------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Both match               | Skip the page                                                                                                                                                                                                                                            |
+| Either differs           | Validate the body's images against `*.meta.yaml` (fail fast if they are not the same set), write each image's `policy` and `manual` description, delete rows for images the body no longer references                                                    |
+| `content_hash` differs   | Upsert `kb_pages` by `(knowledge_base_id, id)`; the changed `content_hash` is one input of the tree's `source_build_hash`, so the tree is stale; chunkify recomputes that hash and decides whether to rebuild ([chunk staleness](./README.md#staleness)) |
+| `meta_hash` differs only | Body and chunk tree stay; only the page's image rows change                                                                                                                                                                                              |
 
 `kb_pages.meta_hash` covers only the sibling image sidecar. It is unrelated to `kb_parents.meta`, which chunkify derives from the body's headings ([03.1-chunkify.md](./03.1-chunkify.md#heading-metadata)).
 

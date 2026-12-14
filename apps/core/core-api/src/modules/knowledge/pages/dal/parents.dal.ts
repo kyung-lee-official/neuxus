@@ -22,8 +22,8 @@ export type ParentInsert = {
   text: string;
   /** Heading metadata; null when the chunk has no heading. */
   meta: ParentMeta | null;
-  /** `kb_pages.content_hash` this tree was built from. */
-  sourcePageHash: string;
+  /** Hash of every input that produced this tree (`kb_parents.source_build_hash`). */
+  sourceBuildHash: string;
 };
 
 /** Parent rows for one page, ordered by `parent_index`. */
@@ -54,7 +54,7 @@ export async function replaceParents(
     await tx`
       INSERT INTO kb_parents (
         knowledge_base_id, id, page_id, parent_index, text, meta,
-        source_page_hash
+        source_build_hash
       )
       VALUES (
         ${knowledgeBaseId},
@@ -63,7 +63,7 @@ export async function replaceParents(
         ${row.parentIndex},
         ${row.text},
         ${row.meta === null ? null : JSON.stringify(row.meta)}::jsonb,
-        ${row.sourcePageHash}
+        ${row.sourceBuildHash}
       )
     `;
   }

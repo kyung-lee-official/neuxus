@@ -250,7 +250,7 @@ export abstract class Corpus {
     }
   }
 
-  /** Force-rebuild every `kb_pages` row of one knowledge base into fresh trees. */
+  /** Rebuild the trees of one knowledge base whose build hash is stale. */
   static rechunk(knowledgeBaseId: string): void {
     if (!Corpus.tryStart(CORPUS_OP_CHUNKIFY)) throw new CorpusLockedError();
     void Corpus.runChunkify(knowledgeBaseId).catch(() => {
@@ -270,7 +270,6 @@ export abstract class Corpus {
     try {
       Corpus.emitStage(CORPUS_STG_CHUNKIFY);
       await Page.chunkifyPages(knowledgeBaseId, {
-        force: true,
         onPageProgress: (processed, total) => {
           Corpus.emitProgress({
             phase: "chunkify",

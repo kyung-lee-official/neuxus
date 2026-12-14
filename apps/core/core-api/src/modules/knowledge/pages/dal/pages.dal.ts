@@ -7,7 +7,12 @@
 
 import { type SQL, sql } from "bun";
 import type { ChunkifyResult } from "../../chunkifier/index.ts";
-import { type ChildInsert, replaceChildren } from "./children.dal.ts";
+import { sha256Hex } from "../../hash.ts";
+import {
+  type ChildInsert,
+  type RestorableChildVector,
+  replaceChildren,
+} from "./children.dal.ts";
 import { type ParentInsert, replaceParents } from "./parents.dal.ts";
 
 export type PageSummaryRow = {
@@ -61,34 +66,38 @@ export async function listPageSummaries(
   `;
 }
 
-/** Page id + body + content_hash for one knowledge base (rechunk input). */
-export async function listPageBodies(
+/** Page id + content hash for every page in one knowledge base (build input). */
+export async function listPageBuildInputs(
   knowledgeBaseId: string,
-): Promise<{ id: string; body: string; content_hash: string }[]> {
-  return sql<{ id: string; body: string; content_hash: string }[]>`
-    SELECT id, body, content_hash FROM kb_pages
+): Promise<{ id: string; content_hash: string }[]> {
+  return sql<{ id: string; content_hash: string }[]>`
+    SELECT id, content_hash FROM kb_pages
+    WHERE knowledge_base_id = ${knowledgeBaseId}
+    ORDER BY id
+  `;
+}
+
+/** Distinct `(page_id, source_build_hash)` values stored on current trees. */
+export async function listParentBuildHashes(
+  knowledgeBaseId: string,
+): Promise<{ page_id: string; source_build_hash: string }[]> {
+  return sql<{ page_id: string; source_build_hash: string }[]>`
+    SELECT DISTINCT page_id, source_build_hash FROM kb_parents
     WHERE knowledge_base_id = ${knowledgeBaseId}
   `;
 }
 
-/**
- * Page id + body + content_hash for pages whose chunk tree is missing or was
- * built from a different `content_hash` (the chunkify skip gate).
- * @see docs/modern-knowledge-base-design/03.1-chunkify.md
- */
-export async function listPagesNeedingChunks(
+/** Page id + body + content_hash for the supplied ids (rechunk input). */
+export async function listPageBodiesByIds(
   knowledgeBaseId: string,
+  ids: string[],
 ): Promise<{ id: string; body: string; content_hash: string }[]> {
+  if (ids.length === 0) return [];
   return sql<{ id: string; body: string; content_hash: string }[]>`
-    SELECT p.id, p.body, p.content_hash
-    FROM kb_pages p
-    WHERE p.knowledge_base_id = ${knowledgeBaseId}
-      AND NOT EXISTS (
-        SELECT 1 FROM kb_parents par
-        WHERE par.knowledge_base_id = p.knowledge_base_id
-          AND par.page_id = p.id
-          AND par.source_page_hash = p.content_hash
-      )
+    SELECT id, body, content_hash FROM kb_pages
+    WHERE knowledge_base_id = ${knowledgeBaseId}
+      AND id = ANY(${sql.array(ids, "text")})
+    ORDER BY id
   `;
 }
 
@@ -141,11 +150,15 @@ export async function upsertPage(input: UpsertPageInput): Promise<void> {
   await upsertPageRow(sql, input);
 }
 
-/** Parent/child insert rows for one page's chunk tree. */
+/**
+ * Parent/child insert rows for one page's chunk tree. `vectorByHash` attaches
+ * a previously stored vector to children whose text hash still matches.
+ */
 export function chunkTreeRows(
   pageId: string,
-  sourcePageHash: string,
+  sourceBuildHash: string,
   chunks: ChunkifyResult,
+  vectorByHash?: Map<string, RestorableChildVector>,
 ): { parents: ParentInsert[]; children: ChildInsert[] } {
   const parents: ParentInsert[] = chunks.parents.map((parent) => ({
     id: `${pageId}:p:${parent.index}`,
@@ -153,17 +166,21 @@ export function chunkTreeRows(
     parentIndex: parent.index,
     text: parent.text,
     meta: parent.meta,
-    sourcePageHash,
+    sourceBuildHash,
   }));
 
   const children: ChildInsert[] = chunks.children.map((child) => {
     const parentId = `${pageId}:p:${child.parentIndex}`;
+    const vector = vectorByHash?.get(sha256Hex(child.text));
     return {
       id: `${parentId}:c:${child.index}`,
       parentId,
       pageId,
       childIndex: child.index,
       text: child.text,
+      embeddingLiteral: vector?.embeddingLiteral ?? null,
+      embeddingModel: vector?.embeddingModel ?? null,
+      embeddedAt: vector?.embeddedAt ?? null,
     };
   });
 

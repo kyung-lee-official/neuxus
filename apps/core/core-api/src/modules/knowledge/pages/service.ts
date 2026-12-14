@@ -1,20 +1,28 @@
 import { createHash } from "node:crypto";
 import { isoFromDate } from "../../../shared/serialize.ts";
+import { computeSourceBuildHash } from "../build-hash.ts";
 import { Chunkifier, ChunkifierSettings } from "../chunkifier/index.ts";
 import { Embedder } from "../embedder/index.ts";
 import { type ParentMeta, parseParentMeta } from "../meta.ts";
-import { findChildrenByPage } from "./dal/children.dal.ts";
+import {
+  findChildrenByPage,
+  findChildrenNeedingEmbedding,
+  findChildVectorsByPage,
+  writeChildEmbedding,
+} from "./dal/children.dal.ts";
 import {
   chunkTreeRows,
   findPageDetailRow,
   findPageHashes,
-  listPageBodies,
+  listPageBodiesByIds,
+  listPageBuildInputs,
   listPageSummaries,
-  listPagesNeedingChunks,
+  listParentBuildHashes,
   replacePageChunks,
   upsertPage,
 } from "./dal/pages.dal.ts";
 import { findParentsByPage } from "./dal/parents.dal.ts";
+import { restorableVectorsByHash } from "./vector-reuse.ts";
 
 export type PageHashFields = {
   title: string;
@@ -79,8 +87,6 @@ export type SaveKnowledgePageResult = {
 };
 
 export type ChunkifyPagesOptions = {
-  /** Rebuild every page's tree, ignoring the freshness gate. */
-  force?: boolean;
   /** Called after each page's tree is written. */
   onPageProgress?: (processed: number, total: number) => void;
   /** Called after each embedding batch. */
@@ -211,11 +217,12 @@ export abstract class Page {
   }
 
   /**
-   * Rebuild the parent/child tree for pages whose stored tree is missing or
-   * stale (`kb_parents.source_page_hash` ≠ the page's `content_hash`), or for
-   * every page when `force`, then embed the children via the shared embed
-   * utility (new children, plus any whose `embedding_model` is stale). Knobs
-   * come from `ChunkifierSettings`.
+   * Rebuild the parent/child tree for pages whose `source_build_hash` differs
+   * from the current inputs: `content_hash`, resolved chunk knobs, embedding
+   * model, or `CHUNKIFIER_VERSION`. A child whose text hash and embedding model
+   * still match keeps its stored vector; the rest are embedded after every
+   * stale tree is written.
+   *
    * @see docs/modern-knowledge-base-design/03.1-chunkify.md
    */
   static async chunkifyPages(
@@ -223,16 +230,48 @@ export abstract class Page {
     options?: ChunkifyPagesOptions,
   ): Promise<ChunkifyPagesResult> {
     const chunkOptions = await ChunkifierSettings.load(knowledgeBaseId);
-    const pages = options?.force
-      ? await listPageBodies(knowledgeBaseId)
-      : await listPagesNeedingChunks(knowledgeBaseId);
+    const { currentModel, embed } = await Embedder.resolve();
+
+    const inputs = await listPageBuildInputs(knowledgeBaseId);
+    const storedRows = await listParentBuildHashes(knowledgeBaseId);
+    const storedByPage = new Map<string, Set<string>>();
+    for (const row of storedRows) {
+      const hashes = storedByPage.get(row.page_id) ?? new Set<string>();
+      hashes.add(row.source_build_hash);
+      storedByPage.set(row.page_id, hashes);
+    }
+
+    const expectedByPage = new Map<string, string>();
+    const staleIds: string[] = [];
+    for (const page of inputs) {
+      const expected = computeSourceBuildHash({
+        contentHash: page.content_hash,
+        options: chunkOptions,
+        embeddingModel: currentModel,
+      });
+      expectedByPage.set(page.id, expected);
+      if (!storedByPage.get(page.id)?.has(expected)) staleIds.push(page.id);
+    }
+
+    const pages = await listPageBodiesByIds(knowledgeBaseId, staleIds);
 
     let pagesProcessed = 0;
     let pagesSkipped = 0;
 
     for (const page of pages) {
+      const vectors = restorableVectorsByHash(
+        await findChildVectorsByPage(knowledgeBaseId, page.id),
+        currentModel,
+      );
       const chunks = Chunkifier.chunkify(page.body, chunkOptions);
-      const tree = chunkTreeRows(page.id, page.content_hash, chunks);
+      const expected =
+        expectedByPage.get(page.id) ??
+        computeSourceBuildHash({
+          contentHash: page.content_hash,
+          options: chunkOptions,
+          embeddingModel: currentModel,
+        });
+      const tree = chunkTreeRows(page.id, expected, chunks, vectors);
       await replacePageChunks(
         knowledgeBaseId,
         page.id,
@@ -244,10 +283,21 @@ export abstract class Page {
       options?.onPageProgress?.(pagesProcessed, pages.length);
     }
 
-    await Embedder.embedStaleChildren({
+    const children = await findChildrenNeedingEmbedding(currentModel, {
       knowledgeBaseId,
+    });
+    await Embedder.embedRows(children, {
+      embedder: embed,
       failFast: true,
       onProgress: options?.onEmbedProgress,
+      writeVector: async (row, vector) => {
+        await writeChildEmbedding(
+          row.knowledgeBaseId,
+          row.id,
+          Embedder.pgvectorLiteral(vector),
+          currentModel,
+        );
+      },
     });
 
     return { pagesProcessed, pagesSkipped };
