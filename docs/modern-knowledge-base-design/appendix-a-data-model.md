@@ -57,6 +57,7 @@ CREATE TABLE kb_parents (
   page_id           TEXT NOT NULL,
   parent_index      INT NOT NULL,
   text              TEXT NOT NULL,
+  meta              JSONB,          -- optional chunk metadata; versioned inside: { "v": 1, "section": { ... } }; null when absent
   source_page_hash  TEXT NOT NULL,  -- kb_pages.content_hash this tree was built from
   PRIMARY KEY (knowledge_base_id, id),
   UNIQUE (knowledge_base_id, page_id, parent_index),
