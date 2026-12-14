@@ -1,7 +1,0 @@
-## One
-
-Alpha.
-
-## Two
-
-Beta.
