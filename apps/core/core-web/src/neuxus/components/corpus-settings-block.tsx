@@ -19,6 +19,7 @@ import {
   type CorpusStatus,
   cloneCorpus,
   getCorpusSettings,
+  knowledgeGlossaryQueryKey,
   listKnowledgePages,
   pullCorpus,
   putCorpusSettings,
@@ -275,6 +276,9 @@ export function CorpusSettingsBlock({
   const ingestMutation = useMutation({
     mutationFn: () => startIngest(actorApiKey, knowledgeBaseId),
     onSuccess: async () => {
+      await queryClient.invalidateQueries({
+        queryKey: knowledgeGlossaryQueryKey(knowledgeBaseId),
+      });
       await queryClient.invalidateQueries({
         queryKey: UserQueryKey.KnowledgePages(knowledgeBaseId),
       });

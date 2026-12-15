@@ -25,6 +25,7 @@ import {
 } from "@/neuxus/lib/api";
 import { CorpusSettingsBlock } from "./corpus-settings-block";
 import { KnowledgeBaseSelector } from "./knowledge-base-selector";
+import { KnowledgeGlossaryBlock } from "./knowledge-glossary-block";
 import { KnowledgePagesBlock } from "./knowledge-pages-block";
 import { useNeuxusToken } from "./neuxus-shell";
 
@@ -432,6 +433,11 @@ export function KnowledgeBasePanel() {
               knowledgeBaseId={selected.id}
             />
           )}
+          <KnowledgeGlossaryBlock
+            actorApiKey={token}
+            knowledgeBaseId={selected.id}
+            writable={selected.writable}
+          />
           <Suspense
             fallback={
               <Card>

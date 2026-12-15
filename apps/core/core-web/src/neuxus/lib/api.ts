@@ -824,6 +824,24 @@ export async function subscribeCorpusEvents(
   sink.flush();
 }
 
+export type KnowledgeGlossaryEntry = {
+  id: string;
+  sourceTerm: string;
+  sourceExplanation: string;
+  targetLocale: string;
+  targetTerm: string;
+};
+
+export const knowledgeGlossaryQueryKey = (knowledgeBaseId: string) =>
+  ["knowledge-glossary", knowledgeBaseId] as const;
+
+export function getKnowledgeGlossary(apiKey: string, knowledgeBaseId: string) {
+  return apiFetch<{ entries: KnowledgeGlossaryEntry[] }>(
+    `/admin/knowledge-bases/${encodeURIComponent(knowledgeBaseId)}/glossary`,
+    { apiKey },
+  );
+}
+
 export type KnowledgePageListItem = {
   knowledgeBaseId: string;
   id: string;
