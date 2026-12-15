@@ -16,10 +16,11 @@ datasource db {
 /// base, and a query is scoped to one. `writable` false = read-only
 /// (corpus-backed, ingest-written); true = updated directly.
 model KnowledgeBase {
-    id        String   @id
-    name      String
-    writable  Boolean  @default(false)
-    createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+    id           String   @id
+    name         String
+    writable     Boolean  @default(false)
+    sourceLocale String   @default("en-US") @map("source_locale")
+    createdAt    DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
 
     pages            KnowledgePage[]
     glossaryEntries  KnowledgeGlossaryEntry[]
@@ -97,6 +98,7 @@ model KnowledgeRetrieveSettings {
 model KnowledgePage {
     knowledgeBaseId String   @map("knowledge_base_id")
     id              String
+    locale          String   @default("en-US")
     title           String
     tags            String[] @default([])
     body            String
@@ -110,6 +112,7 @@ model KnowledgePage {
     imageDescriptions KnowledgeImageDescription[]
 
     @@id([knowledgeBaseId, id])
+    @@index([knowledgeBaseId, locale])
     @@map("kb_pages")
 }
 
