@@ -22,10 +22,26 @@ model KnowledgeBase {
     createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
 
     pages            KnowledgePage[]
+    glossaryEntries  KnowledgeGlossaryEntry[]
     corpusSettings   KnowledgeCorpusSettings?
     chunkSettings    KnowledgeChunkSettings?
 
     @@map("kb_knowledge_bases")
+}
+
+/// Preferred translation for an English term in a specific sense and locale.
+model KnowledgeGlossaryEntry {
+    id                String @id @default(cuid())
+    knowledgeBaseId   String @map("knowledge_base_id")
+    sourceTerm        String @map("source_term")
+    sourceExplanation String @map("source_explanation")
+    targetLocale      String @map("target_locale")
+    targetTerm        String @map("target_term")
+
+    knowledgeBase KnowledgeBase @relation(fields: [knowledgeBaseId], references: [id], onDelete: Cascade)
+
+    @@index([knowledgeBaseId, targetLocale])
+    @@map("kb_glossary_entries")
 }
 
 /// Corpus git remote (`kb_corpus_settings`), one row per knowledge base.
