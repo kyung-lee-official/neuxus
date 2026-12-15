@@ -25,7 +25,15 @@ export function parseGlossary(source: string): GlossaryEntry[] {
     throw new Error("Expected version: 1 and an entries array");
   }
 
-  return document.entries.map((entry, index) => {
+  return parseGlossaryEntries(document.entries, "entries");
+}
+
+export function parseGlossaryEntries(
+  value: unknown,
+  field: string,
+): GlossaryEntry[] {
+  if (!Array.isArray(value)) throw new Error(`${field} must be an array`);
+  return value.map((entry, index) => {
     try {
       if (!entry || typeof entry !== "object" || Array.isArray(entry)) {
         throw new Error("Expected an entry object");
@@ -43,7 +51,7 @@ export function parseGlossary(source: string): GlossaryEntry[] {
       };
     } catch (error) {
       throw new Error(
-        `entries[${index}]: ${error instanceof Error ? error.message : String(error)}`,
+        `${field}[${index}]: ${error instanceof Error ? error.message : String(error)}`,
       );
     }
   });

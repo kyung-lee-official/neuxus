@@ -22,28 +22,41 @@ The corpus is materialized into a local checkout before anything reads it:
 
 ## Repo layout
 
-Keep translations in the same corpus under canonical locale directories, such
-as `en-US/guide/install.md` and `zh-CN/guide/install.md`. Exports can also
-retain `src/app/` before the locale. Ingest keeps the full relative page ID
-and records its locale; paths without a locale directory are treated as `en-US`.
-
-A corpus can include a root-level `glossary.yaml`:
+A corpus can declare page locales and terminology in a root-level `corpus.yaml`:
 
 ```yaml
 version: 1
-entries:
+defaultPageLocale: en-US
+pageLocales:
+  - locale: zh-CN
+    paths:
+      - "manuals/chinese/**/*.md"
+      - "help/setup-cn.md"
+glossary:
   - sourceTerm: support
     sourceExplanation: Structural support added to a model in the slicer.
     targetLocale: zh-CN
     targetTerm: 支撑
 ```
 
-Run **Pull** and then **Ingest** to publish glossary changes. Ingest validates
-the file before writing pages and replaces the knowledge base's glossary in one
-transaction after page ingest succeeds. Removing the file or setting
-`entries: []` clears the glossary on the next successful ingest. Use separate
-rows for different senses or locales; to keep a term in English, set
+`version` and `defaultPageLocale` are required when the file is present.
+`pageLocales` and `glossary` are optional and default to empty lists. Locale
+tags are canonicalized. Rules match included Markdown files by corpus-relative
+path (including `.md`), using case-sensitive paths or Bun globs with `/`.
+Unmatched pages use `defaultPageLocale`. Overlapping rules may agree; matches
+for different locales fail ingest before any page writes. Page IDs stay unchanged.
+`KnowledgeBase.defaultRetrievalLocale` controls retrieval separately.
+
+Run **Pull** and then **Ingest** to publish changes. Ingest validates the config
+before writing pages and replaces the glossary in one transaction after page
+ingest succeeds. An empty or omitted `glossary` clears the stored glossary.
+Use separate rows for each sense or locale; to keep an English term, set
 `targetTerm` to the English term.
+
+Without `corpus.yaml`, all pages default to `en-US`, and an existing root
+`glossary.yaml` (`version: 1` and `entries`) is still accepted. If both files
+exist, ingest fails. Move `entries` into `corpus.yaml` as `glossary` and remove
+the old file in the same commit.
 
 `POST /v1/messages` sends the full glossary for the selected knowledge bases
 to the model as answer-writing guidance. The model chooses terminology based

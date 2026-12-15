@@ -1,31 +1,6 @@
-import { readFile } from "node:fs/promises";
-import { join } from "node:path";
 import { glossaryByKnowledgeBaseIds, replaceGlossary } from "./dal.ts";
-import { type GlossaryEntry, parseGlossary } from "./entry.ts";
 
-async function readCorpusGlossary(
-  checkoutDir: string,
-): Promise<GlossaryEntry[]> {
-  const path = join(checkoutDir, "glossary.yaml");
-  try {
-    return parseGlossary(await readFile(path, "utf8"));
-  } catch (error) {
-    if (error instanceof Error && "code" in error && error.code === "ENOENT")
-      return [];
-    throw new Error(
-      `Cannot load ${path}: ${error instanceof Error ? error.message : String(error)}`,
-      { cause: error },
-    );
-  }
-}
-
-export async function prepareCorpusGlossary(
-  knowledgeBaseId: string,
-  checkoutDir: string,
-): Promise<() => Promise<void>> {
-  const entries = await readCorpusGlossary(checkoutDir);
-  return () => replaceGlossary(knowledgeBaseId, entries);
-}
+export { replaceGlossary as publishCorpusGlossary };
 
 export async function inspectGlossaryByKnowledgeBaseId(
   knowledgeBaseId: string,

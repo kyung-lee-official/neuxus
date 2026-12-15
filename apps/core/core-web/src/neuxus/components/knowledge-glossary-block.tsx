@@ -33,8 +33,8 @@ export function KnowledgeGlossaryBlock({
           {!writable && (
             <>
               {" "}
-              To update it, edit <code>glossary.yaml</code> in the corpus, then
-              run Pull and Ingest.
+              To update it, edit the <code>glossary</code> in{" "}
+              <code>corpus.yaml</code>, then run Pull and Ingest.
             </>
           )}
         </CardDescription>

@@ -1,9 +1,10 @@
 import { createHash } from "node:crypto";
 import { readFile } from "node:fs/promises";
 import { basename, dirname, join } from "node:path";
-import { prepareCorpusGlossary } from "../glossary/service.ts";
+import { publishCorpusGlossary } from "../glossary/service.ts";
 import { reconcilePageImagePolicies } from "../image-desc/index.ts";
 import { deleteKnowledgePagesMissingIds, Page } from "../pages/index.ts";
+import { pageLocaleByPath, readCorpusConfig } from "./corpus-config.ts";
 import { Ingester } from "./service.ts";
 import { listCorpusMarkdownFiles } from "./walk.ts";
 
@@ -47,25 +48,11 @@ export async function ingestCorpusCheckout(
   knowledgeBaseId: string,
   checkoutDir: string,
 ): Promise<IngestCorpusCheckoutResult> {
-  const files = (await listCorpusMarkdownFiles(checkoutDir)).map((file) => {
-    // Docs exports may retain the original src/app/ path in their page IDs.
-    const directory = file.path.replace(/^src\/app\//, "").split("/");
-    const prefix = directory[0] ?? "";
-    if (directory.length < 2 || !/^[a-z]{2,3}[-_]/i.test(prefix)) {
-      return { ...file, locale: "en-US" };
-    }
-    try {
-      const [locale] = Intl.getCanonicalLocales(prefix);
-      if (locale && locale === prefix) return { ...file, locale };
-    } catch {
-      // Report the offending path below.
-    }
-    throw new Error(`Expected a canonical locale directory for ${file.path}`);
-  });
-  const saveGlossary = await prepareCorpusGlossary(
-    knowledgeBaseId,
-    checkoutDir,
-  );
+  const config = await readCorpusConfig(checkoutDir);
+  const files = (await listCorpusMarkdownFiles(checkoutDir)).map((file) => ({
+    ...file,
+    locale: pageLocaleByPath(config, file.path),
+  }));
   const keepIds = files.map((file) => file.id);
   let pagesProcessed = 0;
   let imagesUpserted = 0;
@@ -101,6 +88,6 @@ export async function ingestCorpusCheckout(
   }
 
   await deleteKnowledgePagesMissingIds(knowledgeBaseId, keepIds);
-  await saveGlossary();
+  await publishCorpusGlossary(knowledgeBaseId, config.glossary);
   return { pagesProcessed, imagesUpserted, imagesDeleted };
 }
