@@ -1002,6 +1002,7 @@ export type RetrieveResponse = {
 };
 
 export async function retrieveEvidence(input: {
+  locale?: string;
   apiKey: string;
   knowledgeBaseIds: string[];
   question: string;
@@ -1014,6 +1015,7 @@ export async function retrieveEvidence(input: {
       knowledgeBaseIds: input.knowledgeBaseIds,
       question: input.question,
       ...(input.includeChildren ? { options: { includeChildren: true } } : {}),
+      locale: input.locale,
     }),
   });
 }

@@ -1,5 +1,7 @@
+import { zodResolver } from "@hookform/resolvers/zod";
 import { useMutation } from "@tanstack/react-query";
-import { useState } from "react";
+import { Controller, useForm } from "react-hook-form";
+import { z } from "zod";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -10,6 +12,7 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { Checkbox } from "@/components/ui/checkbox";
+import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Separator } from "@/components/ui/separator";
 import { Textarea } from "@/components/ui/textarea";
@@ -72,6 +75,23 @@ function ImageCard({ image }: { image: RetrieveImageResult }) {
   );
 }
 
+const retrievalForm = z.object({
+  question: z.string().trim().min(1),
+  locale: z
+    .string()
+    .trim()
+    .refine((value) => {
+      if (!value) return true;
+      try {
+        Intl.getCanonicalLocales(value);
+        return true;
+      } catch {
+        return false;
+      }
+    }, "Enter a valid locale tag, such as zh-CN."),
+  includeChildren: z.boolean(),
+});
+
 /** Evidence-only retrieval test for one or more knowledge bases. */
 export function RetrievalTesterBlock({
   actorApiKey,
@@ -80,15 +100,22 @@ export function RetrievalTesterBlock({
   actorApiKey: string;
   knowledgeBaseIds: string[];
 }) {
-  const [question, setQuestion] = useState("");
-  const [includeChildren, setIncludeChildren] = useState(false);
+  const form = useForm<z.infer<typeof retrievalForm>>({
+    resolver: zodResolver(retrievalForm),
+    defaultValues: { question: "", locale: "", includeChildren: false },
+  });
 
   const mutation = useMutation({
-    mutationFn: () =>
+    mutationFn: ({
+      question,
+      locale,
+      includeChildren,
+    }: z.infer<typeof retrievalForm>) =>
       retrieveEvidence({
         apiKey: actorApiKey,
         knowledgeBaseIds,
         question,
+        locale: locale || undefined,
         includeChildren,
       }),
   });
@@ -111,31 +138,50 @@ export function RetrievalTesterBlock({
       <CardContent className="flex flex-col gap-4">
         <form
           className="flex flex-col gap-3"
-          onSubmit={(event) => {
-            event.preventDefault();
-            if (question.trim() === "") return;
-            mutation.mutate();
-          }}
+          onSubmit={form.handleSubmit((values) => mutation.mutate(values))}
         >
           <div className="flex flex-col gap-1.5">
             <Label htmlFor="retrieval-question">Question</Label>
             <Textarea
               id="retrieval-question"
               className="min-h-20 resize-y"
-              value={question}
+              {...form.register("question")}
               disabled={busy}
               placeholder="Which profiles support layer height 0.2 mm?"
-              onChange={(event) => setQuestion(event.target.value)}
             />
           </div>
-          <div className="flex items-center gap-2.5">
-            <Checkbox
-              id="retrieval-include-children"
-              checked={includeChildren}
+          <div className="flex flex-col gap-1.5">
+            <Label htmlFor="retrieval-locale">Retrieval locale</Label>
+            <Input
+              id="retrieval-locale"
+              placeholder="Use KB default"
               disabled={busy}
-              onCheckedChange={(checked) =>
-                setIncludeChildren(checked === true)
-              }
+              aria-invalid={!!form.formState.errors.locale}
+              aria-describedby="retrieval-locale-help"
+              {...form.register("locale")}
+            />
+            <p
+              id="retrieval-locale-help"
+              className="text-muted-foreground text-xs"
+            >
+              {form.formState.errors.locale?.message ??
+                "Enter a locale such as zh-CN, or leave blank to use each knowledge base’s default."}
+            </p>
+          </div>
+          <div className="flex items-center gap-2.5">
+            <Controller
+              control={form.control}
+              name="includeChildren"
+              render={({ field }) => (
+                <Checkbox
+                  id="retrieval-include-children"
+                  checked={field.value}
+                  disabled={busy}
+                  onCheckedChange={(checked) =>
+                    field.onChange(checked === true)
+                  }
+                />
+              )}
             />
             <Label
               htmlFor="retrieval-include-children"
@@ -145,7 +191,10 @@ export function RetrievalTesterBlock({
             </Label>
           </div>
           <div className="flex flex-wrap items-center gap-2">
-            <Button type="submit" disabled={busy || question.trim() === ""}>
+            <Button
+              type="submit"
+              disabled={busy || form.watch("question").trim() === ""}
+            >
               {busy ? "Retrieving…" : "Run retrieval"}
             </Button>
             {result && !busy ? (
