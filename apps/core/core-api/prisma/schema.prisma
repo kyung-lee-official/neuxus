@@ -16,11 +16,11 @@ datasource db {
 /// base, and a query is scoped to one. `writable` false = read-only
 /// (corpus-backed, ingest-written); true = updated directly.
 model KnowledgeBase {
-    id           String   @id
-    name         String
-    writable     Boolean  @default(false)
-    sourceLocale String   @default("en-US") @map("source_locale")
-    createdAt    DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+    id                     String   @id
+    name                   String
+    writable               Boolean  @default(false)
+    defaultRetrievalLocale String   @default("en-US") @map("default_retrieval_locale")
+    createdAt              DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
 
     pages            KnowledgePage[]
     glossaryEntries  KnowledgeGlossaryEntry[]
