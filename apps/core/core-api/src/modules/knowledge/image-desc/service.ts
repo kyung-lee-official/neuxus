@@ -79,6 +79,8 @@ export type CaptionPassResult = {
   failed: number;
 };
 
+const CAPTION_CONCURRENCY = 5;
+
 export class ImageCaptioner {
   /** Caption every stale `vision-captioning` image in one knowledge base. */
   static async captionStale(
@@ -108,7 +110,10 @@ export class ImageCaptioner {
     let failed = 0;
     let processed = 0;
 
-    for (const candidate of candidates) {
+    const pending = candidates.values();
+    let failure: { error: unknown } | undefined;
+
+    async function captionCandidate(candidate: (typeof candidates)[number]) {
       try {
         const imageAbsPath = join(options.checkoutDir, candidate.imagePath);
         const bytes = await readFile(imageAbsPath);
@@ -122,7 +127,7 @@ export class ImageCaptioner {
           candidate.description != null;
         if (fresh) {
           skipped += 1;
-          continue;
+          return;
         }
 
         const description = (
@@ -149,13 +154,34 @@ export class ImageCaptioner {
         );
         captioned += 1;
       } catch (err) {
-        if (options.failFast) throw err;
         failed += 1;
+        if (options.failFast) failure ??= { error: err };
       } finally {
         processed += 1;
         options.onProgress?.(processed, candidates.length);
       }
     }
+
+    async function worker() {
+      while (!failure) {
+        const next = pending.next();
+        if (next.done) return;
+        try {
+          await captionCandidate(next.value);
+        } catch (error) {
+          // A progress callback can also fail. Drain the other workers first.
+          failure ??= { error };
+        }
+      }
+    }
+
+    await Promise.all(
+      Array.from(
+        { length: Math.min(CAPTION_CONCURRENCY, candidates.length) },
+        worker,
+      ),
+    );
+    if (failure) throw failure.error;
 
     return {
       currentModel,
