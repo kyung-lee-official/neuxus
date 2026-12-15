@@ -47,7 +47,21 @@ export async function ingestCorpusCheckout(
   knowledgeBaseId: string,
   checkoutDir: string,
 ): Promise<IngestCorpusCheckoutResult> {
-  const files = await listCorpusMarkdownFiles(checkoutDir);
+  const files = (await listCorpusMarkdownFiles(checkoutDir)).map((file) => {
+    // Docs exports may retain the original src/app/ path in their page IDs.
+    const directory = file.path.replace(/^src\/app\//, "").split("/");
+    const prefix = directory[0] ?? "";
+    if (directory.length < 2 || !/^[a-z]{2,3}[-_]/i.test(prefix)) {
+      return { ...file, locale: "en-US" };
+    }
+    try {
+      const [locale] = Intl.getCanonicalLocales(prefix);
+      if (locale && locale === prefix) return { ...file, locale };
+    } catch {
+      // Report the offending path below.
+    }
+    throw new Error(`Expected a canonical locale directory for ${file.path}`);
+  });
   const saveGlossary = await prepareCorpusGlossary(
     knowledgeBaseId,
     checkoutDir,
@@ -65,6 +79,7 @@ export async function ingestCorpusCheckout(
     const saved = await Page.save({
       knowledgeBaseId,
       id: file.id,
+      locale: file.locale,
       title: ingested.title,
       tags: ingested.tags,
       body: ingested.body,

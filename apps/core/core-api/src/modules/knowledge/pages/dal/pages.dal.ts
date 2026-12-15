@@ -118,6 +118,7 @@ export async function findPageDetailRow(
 }
 
 export type PageHashRow = {
+  locale: string;
   content_hash: string;
   meta_hash: string | null;
 };
@@ -128,7 +129,7 @@ export async function findPageHashes(
   pageId: string,
 ): Promise<PageHashRow | null> {
   const rows = await sql<PageHashRow[]>`
-    SELECT content_hash, meta_hash FROM kb_pages
+    SELECT locale, content_hash, meta_hash FROM kb_pages
     WHERE knowledge_base_id = ${knowledgeBaseId} AND id = ${pageId}
     LIMIT 1
   `;
@@ -136,6 +137,7 @@ export async function findPageHashes(
 }
 
 export type UpsertPageInput = {
+  locale: string;
   knowledgeBaseId: string;
   id: string;
   title: string;
@@ -191,12 +193,13 @@ export function chunkTreeRows(
 async function upsertPageRow(tx: SQL, input: UpsertPageInput): Promise<void> {
   await tx`
     INSERT INTO kb_pages (
-      knowledge_base_id, id, title, tags, body, content_hash,
+      knowledge_base_id, id, locale, title, tags, body, content_hash,
       meta_hash, updated_at
     )
     VALUES (
       ${input.knowledgeBaseId},
       ${input.id},
+      ${input.locale},
       ${input.title},
       ${tx.array(input.tags, "text")},
       ${input.body},
@@ -205,6 +208,7 @@ async function upsertPageRow(tx: SQL, input: UpsertPageInput): Promise<void> {
       NOW()
     )
     ON CONFLICT (knowledge_base_id, id) DO UPDATE SET
+      locale = EXCLUDED.locale,
       title = EXCLUDED.title,
       tags = EXCLUDED.tags,
       body = EXCLUDED.body,

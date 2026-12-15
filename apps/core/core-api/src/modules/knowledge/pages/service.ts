@@ -72,6 +72,7 @@ export type KnowledgePageDetail = {
 };
 
 export type SaveKnowledgePageInput = {
+  locale: string;
   knowledgeBaseId: string;
   id: string;
   title: string;
@@ -198,12 +199,14 @@ export abstract class Page {
     if (
       stored &&
       stored.content_hash === contentHash &&
+      stored.locale === input.locale &&
       stored.meta_hash === input.metaHash
     ) {
       return { contentHash, skipped: true };
     }
 
     await upsertPage({
+      locale: input.locale,
       knowledgeBaseId: input.knowledgeBaseId,
       id: input.id,
       title: input.title,

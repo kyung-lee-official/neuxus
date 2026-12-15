@@ -11,6 +11,7 @@ import { Retriever, RetrieverSettings } from "../knowledge/retriever/index.ts";
 import { logRetrievalWarnings } from "../knowledge/retriever/warnings.ts";
 
 type RetrieveBody = {
+  locale?: string;
   knowledgeBaseIds: string[];
   question: string;
   options?: { includeChildren?: boolean };
@@ -106,6 +107,16 @@ function retrieveBody(value: unknown): RetrieveBody {
   if (!isObject(value)) invalid("Request body must be a JSON object.");
   const knowledgeBaseIds = knowledgeBaseIdsFromBody(value.knowledgeBaseIds);
   const question = value.question;
+  let locale: string | undefined;
+  if (value.locale !== undefined) {
+    if (typeof value.locale !== "string")
+      invalid("locale must be a locale tag.");
+    try {
+      [locale] = Intl.getCanonicalLocales(value.locale.trim());
+    } catch {
+      invalid("locale must be a valid locale tag.");
+    }
+  }
   if (typeof question !== "string") {
     invalid("question must be a string.");
   }
@@ -122,6 +133,7 @@ function retrieveBody(value: unknown): RetrieveBody {
   return {
     knowledgeBaseIds,
     question,
+    locale,
     ...(includeChildren === undefined ? {} : { options: { includeChildren } }),
   };
 }
@@ -157,6 +169,7 @@ export abstract class Retrieve {
       result = await Retriever.parentsByQuestion(body.question, {
         ...settings,
         knowledgeBaseIds: found.map((kb) => kb.id),
+        locale: body.locale,
       });
     } catch {
       throw new ProtocolError(

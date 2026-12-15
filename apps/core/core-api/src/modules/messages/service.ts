@@ -192,8 +192,10 @@ export abstract class Messages {
       validKnowledgeBaseIds,
     );
     const callerSystem = forwardBodyBase.system;
+    const languageGuidance =
+      "By default, answer in the language of the user's question, regardless of the language of the retrieved evidence. Honor an explicit request for a different answer language.";
     const system =
-      glossary === null
+      glossary === null && !human
         ? callerSystem
         : [
             ...(Array.isArray(callerSystem)
@@ -201,11 +203,12 @@ export abstract class Messages {
               : typeof callerSystem === "string" && callerSystem !== ""
                 ? [{ type: "text", text: callerSystem }]
                 : []),
-            { type: "text", text: glossary },
+            ...(human ? [{ type: "text", text: languageGuidance }] : []),
+            ...(glossary ? [{ type: "text", text: glossary }] : []),
           ];
     const forwardBody = {
       ...forwardBodyBase,
-      ...(glossary !== null ? { system } : {}),
+      ...(human || glossary !== null ? { system } : {}),
       model: model.modelId,
       messages: enrichedMessages,
     };

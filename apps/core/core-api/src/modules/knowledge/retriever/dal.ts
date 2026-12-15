@@ -46,6 +46,7 @@ export type ImageDescriptionHitRow = {
  */
 export async function scanChildVectors(args: {
   knowledgeBaseIds: string[];
+  locale?: string;
   currentModel: string;
   embeddingLiteral: string;
   limit: number;
@@ -61,9 +62,12 @@ export async function scanChildVectors(args: {
       c.text AS child_text,
       1 - (c.embedding <=> ${args.embeddingLiteral}::vector) AS score
     FROM kb_children c
+    JOIN kb_pages pg ON pg.knowledge_base_id = c.knowledge_base_id AND pg.id = c.page_id
+    JOIN kb_knowledge_bases kb ON kb.id = pg.knowledge_base_id
     WHERE c.embedding IS NOT NULL
       AND c.embedding_model IS NOT DISTINCT FROM ${args.currentModel}
       AND c.knowledge_base_id = ANY(${sql.array(args.knowledgeBaseIds, "text")})
+      AND pg.locale = COALESCE(${args.locale ?? null}::text, kb.default_retrieval_locale)
     ORDER BY c.embedding <=> ${args.embeddingLiteral}::vector
     LIMIT ${args.limit}
   `;
@@ -108,6 +112,7 @@ export async function findParentsByIds(
  */
 export async function scanImageDescriptionVectors(args: {
   knowledgeBaseIds: string[];
+  locale?: string;
   currentModel: string;
   embeddingLiteral: string;
   policies: string[];
@@ -126,10 +131,12 @@ export async function scanImageDescriptionVectors(args: {
     JOIN kb_pages pg
       ON pg.knowledge_base_id = d.knowledge_base_id
      AND pg.id = d.page_id
+    JOIN kb_knowledge_bases kb ON kb.id = pg.knowledge_base_id
     WHERE d.embedding IS NOT NULL
       AND d.embedding_model IS NOT DISTINCT FROM ${args.currentModel}
       AND d.knowledge_base_id = ANY(${sql.array(args.knowledgeBaseIds, "text")})
       AND d.policy = ANY(${sql.array(args.policies, "text")})
+      AND pg.locale = COALESCE(${args.locale ?? null}::text, kb.default_retrieval_locale)
     ORDER BY d.embedding <=> ${args.embeddingLiteral}::vector
     LIMIT 3
   `;

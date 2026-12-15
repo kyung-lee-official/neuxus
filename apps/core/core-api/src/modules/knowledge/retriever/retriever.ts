@@ -92,6 +92,7 @@ export function capParents(
 const retrieveLog = Logger.child({ module: "retrieve" }, "retrieve");
 
 export type RetrieveParentsByQuestionOptions = RetrieveOptions & {
+  locale?: string;
   /** The knowledge bases to search. A query requires at least one. */
   knowledgeBaseIds: string[];
   embedder?: EmbedFn;
@@ -151,18 +152,21 @@ function childKey(child: ChildHit): string {
 /** Retrieve one KB with an already-computed query vector. */
 async function retrieveOneKnowledgeBase(input: {
   knowledgeBaseId: string;
+  locale?: string;
   currentModel: string;
   embeddingLiteral: string;
   childLimit: number;
 }): Promise<KnowledgeBaseResult> {
   const [childRows, imageRows] = await Promise.all([
     scanChildVectors({
+      locale: input.locale,
       knowledgeBaseIds: [input.knowledgeBaseId],
       currentModel: input.currentModel,
       embeddingLiteral: input.embeddingLiteral,
       limit: input.childLimit,
     }),
     scanImageDescriptionVectors({
+      locale: input.locale,
       knowledgeBaseIds: [input.knowledgeBaseId],
       currentModel: input.currentModel,
       embeddingLiteral: input.embeddingLiteral,
@@ -304,6 +308,7 @@ export abstract class Retriever {
         knowledgeBaseIds.map((knowledgeBaseId) =>
           retrieveOneKnowledgeBase({
             knowledgeBaseId,
+            locale: options.locale,
             currentModel,
             embeddingLiteral,
             childLimit: knobs.childLimit,
