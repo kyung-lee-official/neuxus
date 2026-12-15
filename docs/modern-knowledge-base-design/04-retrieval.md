@@ -141,3 +141,10 @@ When at least one KB succeeds, retrieval returns the merged results from success
 ## Stale vectors
 
 A null `embedding`, or an `embedding_model` that differs from the current embedding model `identifier`, excludes the row from search; the owning stage repairs it — **Chunkify** re-embeds children, the **Caption pass** re-embeds image descriptions. Provider connection changes do not make vectors stale.
+## Locale selection
+
+`POST /api/retrieve` and `POST /api/admin/retrieve` accept an optional top-level
+`locale` (for example, `"zh-CN"`). Retrieval filters both text and image
+candidates by page locale before ranking. If omitted, each knowledge base uses
+its `defaultRetrievalLocale`. `/v1/messages` uses that default for evidence and
+answers in the user's language by default.

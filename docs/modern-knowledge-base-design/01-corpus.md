@@ -22,6 +22,11 @@ The corpus is materialized into a local checkout before anything reads it:
 
 ## Repo layout
 
+Keep translations in the same corpus under canonical locale directories, such
+as `en-US/guide/install.md` and `zh-CN/guide/install.md`. Exports can also
+retain `src/app/` before the locale. Ingest keeps the full relative page ID
+and records its locale; paths without a locale directory are treated as `en-US`.
+
 A corpus can include a root-level `glossary.yaml`:
 
 ```yaml
