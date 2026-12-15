@@ -7,6 +7,7 @@
 
 import type { KnowledgeWarning } from "../../shared/knowledge.ts";
 import { ProtocolError } from "../../shared/protocol.ts";
+import { glossaryPromptByKnowledgeBaseIds } from "../knowledge/glossary/service.ts";
 import { KnowledgeBases } from "../knowledge/knowledge-bases/index.ts";
 import { Retriever, RetrieverSettings } from "../knowledge/retriever/index.ts";
 import { logRetrievalWarnings } from "../knowledge/retriever/warnings.ts";
@@ -187,8 +188,24 @@ export abstract class Messages {
     };
     const includeExtension = requestHeaders.extensions !== "none";
     const { knowledgeBaseIds: _knowledgeBaseIds, ...forwardBodyBase } = body;
+    const glossary = await glossaryPromptByKnowledgeBaseIds(
+      validKnowledgeBaseIds,
+    );
+    const callerSystem = forwardBodyBase.system;
+    const system =
+      glossary === null
+        ? callerSystem
+        : [
+            ...(Array.isArray(callerSystem)
+              ? callerSystem
+              : typeof callerSystem === "string" && callerSystem !== ""
+                ? [{ type: "text", text: callerSystem }]
+                : []),
+            { type: "text", text: glossary },
+          ];
     const forwardBody = {
       ...forwardBodyBase,
+      ...(glossary !== null ? { system } : {}),
       model: model.modelId,
       messages: enrichedMessages,
     };

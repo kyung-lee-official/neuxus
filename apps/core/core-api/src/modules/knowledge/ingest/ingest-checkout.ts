@@ -1,6 +1,7 @@
 import { createHash } from "node:crypto";
 import { readFile } from "node:fs/promises";
 import { basename, dirname, join } from "node:path";
+import { prepareCorpusGlossary } from "../glossary/service.ts";
 import { reconcilePageImagePolicies } from "../image-desc/index.ts";
 import { deleteKnowledgePagesMissingIds, Page } from "../pages/index.ts";
 import { Ingester } from "./service.ts";
@@ -47,6 +48,10 @@ export async function ingestCorpusCheckout(
   checkoutDir: string,
 ): Promise<IngestCorpusCheckoutResult> {
   const files = await listCorpusMarkdownFiles(checkoutDir);
+  const saveGlossary = await prepareCorpusGlossary(
+    knowledgeBaseId,
+    checkoutDir,
+  );
   const keepIds = files.map((file) => file.id);
   let pagesProcessed = 0;
   let imagesUpserted = 0;
@@ -81,5 +86,6 @@ export async function ingestCorpusCheckout(
   }
 
   await deleteKnowledgePagesMissingIds(knowledgeBaseId, keepIds);
+  await saveGlossary();
   return { pagesProcessed, imagesUpserted, imagesDeleted };
 }

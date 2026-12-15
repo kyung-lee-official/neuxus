@@ -22,6 +22,29 @@ The corpus is materialized into a local checkout before anything reads it:
 
 ## Repo layout
 
+A corpus can include a root-level `glossary.yaml`:
+
+```yaml
+version: 1
+entries:
+  - sourceTerm: support
+    sourceExplanation: Structural support added to a model in the slicer.
+    targetLocale: zh-CN
+    targetTerm: 支撑
+```
+
+Run **Pull** and then **Ingest** to publish glossary changes. Ingest validates
+the file before writing pages and replaces the knowledge base's glossary in one
+transaction after page ingest succeeds. Removing the file or setting
+`entries: []` clears the glossary on the next successful ingest. Use separate
+rows for different senses or locales; to keep a term in English, set
+`targetTerm` to the English term.
+
+`POST /v1/messages` sends the full glossary for the selected knowledge bases
+to the model as answer-writing guidance. The model chooses terminology based
+on the answer language and intended sense. Glossary changes do not require
+Chunkify.
+
 The whole checkout is the corpus; every included `*.md` becomes a page:
 
 ```text

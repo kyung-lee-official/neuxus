@@ -3,6 +3,7 @@ import { API_TAGS, bearerSecurity } from "../../shared/openapi.ts";
 import { adminAuth } from "../admin-auth/index.ts";
 import { corpus } from "./corpus/route.ts";
 import { corpusSettings } from "./corpus/settings/route.ts";
+import { inspectGlossaryByKnowledgeBaseId } from "./glossary/service.ts";
 import { knowledgeBases } from "./knowledge-bases/route.ts";
 import { KnowledgeModel } from "./model.ts";
 import { retrieverSettings } from "./retriever/settings/route.ts";
@@ -16,6 +17,14 @@ const pageDetail = {
 /** Page inspection routes, scoped to one knowledge base. */
 const knowledgePages = new Elysia({ prefix: "/knowledge-bases/:kbId" })
   .use(adminAuth)
+  .get(
+    "/glossary",
+    ({ params }) => inspectGlossaryByKnowledgeBaseId(params.kbId),
+    {
+      requireMember: true,
+      detail: { ...pageDetail, summary: "Inspect the imported glossary" },
+    },
+  )
   .get("/pages", ({ params }) => Knowledge.listPages(params.kbId), {
     requireMember: true,
     response: KnowledgeModel.pageListResponse,
