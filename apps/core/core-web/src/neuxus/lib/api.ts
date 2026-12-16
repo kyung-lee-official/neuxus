@@ -468,6 +468,8 @@ export function listLogs(
     level?: string;
     name?: string;
     q?: string;
+    from?: string;
+    to?: string;
     cursor?: string | null;
   },
 ): Promise<AdminLogPage> {
@@ -475,6 +477,8 @@ export function listLogs(
   if (filters.level) params.set("level", filters.level);
   if (filters.name) params.set("name", filters.name);
   if (filters.q) params.set("q", filters.q);
+  if (filters.from) params.set("from", filters.from);
+  if (filters.to) params.set("to", filters.to);
   if (filters.cursor) params.set("cursor", filters.cursor);
   const qs = params.toString();
   return apiFetch<AdminLogPage>(`/admin/log${qs ? `?${qs}` : ""}`, {

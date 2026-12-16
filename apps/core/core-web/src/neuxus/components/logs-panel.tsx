@@ -2,7 +2,8 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { useInfiniteQuery, useQueryClient } from "@tanstack/react-query";
 import { Check, Copy } from "lucide-react";
 import { useMemo, useState } from "react";
-import { useForm } from "react-hook-form";
+import type { DateRange } from "react-day-picker";
+import { Controller, useForm } from "react-hook-form";
 import { z } from "zod";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -13,6 +14,7 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
+import { DateRangePicker } from "@/components/ui/date-range-picker";
 import {
   Dialog,
   DialogContent,
@@ -22,6 +24,13 @@ import {
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import {
   type AdminLogItem,
   ApiError,
@@ -34,8 +43,47 @@ const filterSchema = z.object({
   q: z.string().max(200),
   level: z.string(),
   name: z.string().max(100),
+  range: z.custom<DateRange | undefined>(
+    (value) =>
+      value === undefined ||
+      (typeof value === "object" &&
+        value !== null &&
+        ("from" in value
+          ? value.from === undefined || value.from instanceof Date
+          : true) &&
+        ("to" in value
+          ? value.to === undefined || value.to instanceof Date
+          : true)),
+  ),
 });
 type Filters = z.infer<typeof filterSchema>;
+
+const EMPTY_FILTERS: Filters = {
+  q: "",
+  level: "",
+  name: "",
+  range: undefined,
+};
+
+function startOfDay(date: Date): string {
+  return new Date(
+    date.getFullYear(),
+    date.getMonth(),
+    date.getDate(),
+  ).toISOString();
+}
+
+function endOfDay(date: Date): string {
+  return new Date(
+    date.getFullYear(),
+    date.getMonth(),
+    date.getDate(),
+    23,
+    59,
+    59,
+    999,
+  ).toISOString();
+}
 
 function formatTime(value: string): string {
   const date = new Date(value);
@@ -86,22 +134,25 @@ function LogRow({ row, onOpen }: { row: AdminLogItem; onOpen: () => void }) {
 export function LogsPanel() {
   const token = useNeuxusToken();
   const queryClient = useQueryClient();
-  const [filters, setFilters] = useState<Filters>({
-    q: "",
-    level: "",
-    name: "",
-  });
+  const [filters, setFilters] = useState<Filters>(EMPTY_FILTERS);
   const [selected, setSelected] = useState<AdminLogItem | null>(null);
   const [copied, setCopied] = useState(false);
   const form = useForm<Filters>({
     resolver: zodResolver(filterSchema),
-    defaultValues: { q: "", level: "", name: "" },
+    defaultValues: EMPTY_FILTERS,
   });
 
   const logs = useInfiniteQuery({
     queryKey: UserQueryKey.Logs(filters),
     queryFn: ({ pageParam }) =>
-      listLogs(token, { ...filters, cursor: pageParam }),
+      listLogs(token, {
+        q: filters.q,
+        level: filters.level,
+        name: filters.name,
+        from: filters.range?.from ? startOfDay(filters.range.from) : undefined,
+        to: filters.range?.to ? endOfDay(filters.range.to) : undefined,
+        cursor: pageParam,
+      }),
     initialPageParam: null as string | null,
     getNextPageParam: (page) => page.nextCursor,
   });
@@ -139,7 +190,7 @@ export function LogsPanel() {
         </CardHeader>
         <CardContent className="flex flex-col gap-4">
           <form
-            className="grid gap-3 sm:grid-cols-[minmax(0,1fr)_180px_180px_auto]"
+            className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3"
             onSubmit={form.handleSubmit((values) => setFilters(values))}
           >
             <div className="flex flex-col gap-1.5">
@@ -152,20 +203,32 @@ export function LogsPanel() {
             </div>
             <div className="flex flex-col gap-1.5">
               <Label htmlFor="log-level">Level</Label>
-              <select
-                id="log-level"
-                className="h-9 rounded-md border border-input bg-transparent px-3 text-sm shadow-xs"
-                {...form.register("level")}
-              >
-                <option value="">All levels</option>
-                {["trace", "debug", "info", "warn", "error", "fatal"].map(
-                  (level) => (
-                    <option key={level} value={level}>
-                      {level}
-                    </option>
-                  ),
+              <Controller
+                control={form.control}
+                name="level"
+                render={({ field }) => (
+                  <Select
+                    value={field.value || "all"}
+                    onValueChange={(value) =>
+                      field.onChange(value === "all" ? "" : value)
+                    }
+                  >
+                    <SelectTrigger id="log-level">
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="all">All levels</SelectItem>
+                      {["trace", "debug", "info", "warn", "error", "fatal"].map(
+                        (level) => (
+                          <SelectItem key={level} value={level}>
+                            {level}
+                          </SelectItem>
+                        ),
+                      )}
+                    </SelectContent>
+                  </Select>
                 )}
-              </select>
+              />
             </div>
             <div className="flex flex-col gap-1.5">
               <Label htmlFor="log-name">Logger name</Label>
@@ -173,6 +236,19 @@ export function LogsPanel() {
                 id="log-name"
                 placeholder="e.g. retrieve"
                 {...form.register("name")}
+              />
+            </div>
+            <div className="flex flex-col gap-1.5">
+              <Label>Date range</Label>
+              <Controller
+                control={form.control}
+                name="range"
+                render={({ field }) => (
+                  <DateRangePicker
+                    value={field.value}
+                    onChange={field.onChange}
+                  />
+                )}
               />
             </div>
             <div className="flex items-end gap-2">
@@ -183,8 +259,8 @@ export function LogsPanel() {
                 type="button"
                 variant="ghost"
                 onClick={() => {
-                  form.reset({ q: "", level: "", name: "" });
-                  setFilters({ q: "", level: "", name: "" });
+                  form.reset(EMPTY_FILTERS);
+                  setFilters(EMPTY_FILTERS);
                 }}
               >
                 Clear

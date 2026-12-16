@@ -28,7 +28,8 @@ export const logRoutes = new Elysia({ prefix: "/log" })
         if (
           err instanceof Error &&
           (err.message === "Invalid log level" ||
-            err.message === "Invalid log cursor")
+            err.message === "Invalid log cursor" ||
+            err.message === "Invalid log date range")
         ) {
           throw status(400, { error: err.message });
         }
@@ -41,7 +42,7 @@ export const logRoutes = new Elysia({ prefix: "/log" })
         ...logDetail,
         summary: "List persisted log entries",
         description:
-          "Newest-first `app_log` pages. Optional exact `level` and `name` filters, full-text `q` (message/name/JSON metadata), per-page `limit` (1–100), and opaque `cursor`.",
+          "Newest-first `app_log` pages. Optional exact `level` and `name` filters, full-text `q` (message/name/JSON metadata), inclusive ISO timestamp range `from`/`to`, per-page `limit` (1–100), and opaque `cursor`.",
       },
     },
   )

@@ -78,12 +78,16 @@ export async function findLogs(options: {
   level?: string;
   name?: string;
   q?: string;
+  from?: Date;
+  to?: Date;
   cursor?: bigint;
   take: number;
 }): Promise<AppLogListRow[]> {
   const conditions: Prisma.Sql[] = [];
   if (options.level) conditions.push(Prisma.sql`level = ${options.level}`);
   if (options.name) conditions.push(Prisma.sql`name = ${options.name}`);
+  if (options.from) conditions.push(Prisma.sql`created_at >= ${options.from}`);
+  if (options.to) conditions.push(Prisma.sql`created_at <= ${options.to}`);
   if (options.q) {
     const pattern = likePattern(options.q);
     conditions.push(
