@@ -78,7 +78,7 @@ export class OllamaProvider extends ModelProvider<OllamaConnection> {
     url.port = String(conn.port);
     const res = await fetch(`${url.toString().replace(/\/$/, "")}/api/embed`, {
       method: "POST",
-      signal: AbortSignal.timeout(30_000),
+      signal: AbortSignal.timeout(120_000),
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
         model: modelId,

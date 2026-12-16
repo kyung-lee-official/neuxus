@@ -19,6 +19,7 @@ import {
   type CorpusStatus,
   cloneCorpus,
   getCorpusSettings,
+  getCorpusStatus,
   knowledgeGlossaryQueryKey,
   listKnowledgePages,
   pullCorpus,
@@ -114,21 +115,36 @@ function progressText(progress: CorpusStatus["progress"]): string | null {
 
 function operationHint(args: {
   status: CorpusStatus | null;
+  statusReady: boolean;
+  statusConnected: boolean;
   mutationError: string | null;
   hasSavedRepo: boolean;
   finished: CorpusOperation | null;
 }): SyncHint | null {
-  const { status, mutationError, hasSavedRepo, finished } = args;
+  const {
+    status,
+    statusReady,
+    statusConnected,
+    mutationError,
+    hasSavedRepo,
+    finished,
+  } = args;
+  if (!statusReady) {
+    return { tone: "muted", text: "Checking corpus status…" };
+  }
   if (status?.running) {
     const stageText = stageLabel(status.stage);
     const p = progressText(status.progress);
     return {
       tone: "muted",
-      text: p ? `${stageText} — ${p}` : `${stageText}…`,
+      text: `${p ? `${stageText} — ${p}` : `${stageText}…`}${statusConnected ? "" : " · reconnecting status…"}`,
     };
   }
   if (mutationError) {
     return { tone: "danger", text: mutationError };
+  }
+  if (!statusConnected) {
+    return { tone: "muted", text: "Live status disconnected — reconnecting…" };
   }
   if (status?.lastError) {
     return {
@@ -157,6 +173,8 @@ export function CorpusSettingsBlock({
 }) {
   const queryClient = useQueryClient();
   const [status, setStatus] = useState<CorpusStatus | null>(null);
+  const [statusReady, setStatusReady] = useState(false);
+  const [statusConnected, setStatusConnected] = useState(false);
   const [finished, setFinished] = useState<CorpusOperation | null>(null);
   const [lastAction, setLastAction] = useState<ActionKey>("settings");
   const wasRunning = useRef(false);
@@ -190,8 +208,32 @@ export function CorpusSettingsBlock({
     });
   }, [settingsQuery.data, form]);
 
+  async function refreshStatus(): Promise<boolean> {
+    try {
+      const next = await getCorpusStatus(knowledgeBaseId);
+      setStatus(next);
+      setStatusReady(true);
+      return true;
+    } catch {
+      /* the SSE reconnect loop will retry */
+      return false;
+    }
+  }
+
+  async function onOperationError(error: unknown) {
+    if (error instanceof ApiError && error.status === 409) {
+      if (await refreshStatus()) setLastAction("settings");
+    }
+  }
+
   useEffect(() => {
     const ac = new AbortController();
+    let disposed = false;
+    const accept = (next: CorpusStatus) => {
+      if (disposed) return;
+      setStatus(next);
+      setStatusReady(true);
+    };
     const sleep = (ms: number) =>
       new Promise<void>((resolve) => {
         const id = setTimeout(resolve, ms);
@@ -201,24 +243,39 @@ export function CorpusSettingsBlock({
         });
       });
 
+    void getCorpusStatus(knowledgeBaseId, ac.signal)
+      .then(accept)
+      .catch(() => {});
+
     const run = async () => {
       while (!ac.signal.aborted) {
         try {
           await subscribeCorpusEvents(
             actorApiKey,
             knowledgeBaseId,
-            setStatus,
+            accept,
             ac.signal,
+            (connected) => {
+              if (!disposed) setStatusConnected(connected);
+            },
           );
         } catch {
           if (ac.signal.aborted) return;
         }
         if (ac.signal.aborted) return;
+        try {
+          accept(await getCorpusStatus(knowledgeBaseId, ac.signal));
+        } catch {
+          /* SSE reconnect loop retries both status and events */
+        }
         await sleep(2000);
       }
     };
     void run();
-    return () => ac.abort();
+    return () => {
+      disposed = true;
+      ac.abort();
+    };
   }, [actorApiKey, knowledgeBaseId]);
 
   useEffect(() => {
@@ -228,6 +285,7 @@ export function CorpusSettingsBlock({
     }
     if (wasRunning.current && !running) {
       setFinished(lastError ? null : lastOpRef.current);
+      setLastAction("settings");
       void queryClient.invalidateQueries({
         queryKey: UserQueryKey.CorpusSettings(knowledgeBaseId),
       });
@@ -258,24 +316,29 @@ export function CorpusSettingsBlock({
   const cloneMutation = useMutation({
     mutationFn: () => cloneCorpus(actorApiKey, knowledgeBaseId),
     onSuccess: async () => {
+      await refreshStatus();
       await queryClient.invalidateQueries({
         queryKey: UserQueryKey.CorpusSettings(knowledgeBaseId),
       });
     },
+    onError: onOperationError,
   });
 
   const pullMutation = useMutation({
     mutationFn: () => pullCorpus(actorApiKey, knowledgeBaseId),
     onSuccess: async () => {
+      await refreshStatus();
       await queryClient.invalidateQueries({
         queryKey: UserQueryKey.CorpusSettings(knowledgeBaseId),
       });
     },
+    onError: onOperationError,
   });
 
   const ingestMutation = useMutation({
     mutationFn: () => startIngest(actorApiKey, knowledgeBaseId),
     onSuccess: async () => {
+      await refreshStatus();
       await queryClient.invalidateQueries({
         queryKey: knowledgeGlossaryQueryKey(knowledgeBaseId),
       });
@@ -283,22 +346,46 @@ export function CorpusSettingsBlock({
         queryKey: UserQueryKey.KnowledgePages(knowledgeBaseId),
       });
     },
+    onError: onOperationError,
   });
 
   const chunkifyMutation = useMutation({
     mutationFn: () => startChunkify(actorApiKey, knowledgeBaseId),
     onSuccess: async () => {
+      setStatus({
+        running: true,
+        operation: "chunkify",
+        stage: "chunkify",
+        progress: null,
+        lastError: null,
+      });
+      setStatusReady(true);
+      await refreshStatus();
       await queryClient.invalidateQueries({
         queryKey: UserQueryKey.KnowledgePages(knowledgeBaseId),
       });
     },
+    onError: onOperationError,
   });
 
   const captionMutation = useMutation({
     mutationFn: () => startCaption(actorApiKey, knowledgeBaseId),
+    onSuccess: async () => {
+      setStatus({
+        running: true,
+        operation: "caption",
+        stage: "caption",
+        progress: null,
+        lastError: null,
+      });
+      setStatusReady(true);
+      await refreshStatus();
+    },
+    onError: onOperationError,
   });
 
   const busy =
+    !statusReady ||
     settingsQuery.isFetching ||
     saveMutation.isPending ||
     cloneMutation.isPending ||
@@ -328,6 +415,8 @@ export function CorpusSettingsBlock({
   const hasPages = (pagesQuery.data?.pages.length ?? 0) > 0;
   const hint = operationHint({
     status,
+    statusReady,
+    statusConnected,
     mutationError: actionError,
     hasSavedRepo,
     finished,

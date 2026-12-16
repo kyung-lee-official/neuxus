@@ -98,6 +98,15 @@ export const corpus = new Elysia({ prefix: "/knowledge-bases/:kbId/corpus" })
       },
     },
   )
+  .get("/status", () => Corpus.status(), {
+    requireMember: true,
+    detail: {
+      ...corpusDetail,
+      summary: "Get the current corpus operation status (JSON)",
+      description:
+        "Returns `{ running, operation, stage, progress, lastError }` for the single corpus operation lock. Useful before/after SSE reconnects.",
+    },
+  })
   .get("/events", () => Corpus.events(), {
     requireMember: true,
     response: CorpusModel.corpusEvent,

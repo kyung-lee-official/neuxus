@@ -79,7 +79,10 @@ export class CorpusLockedError extends Error {
   readonly httpStatus = 409;
 
   constructor() {
-    super("A corpus operation is already running.");
+    const active = operation
+      ? ` (${operation}${stage ? `: ${stage}` : ""})`
+      : "";
+    super(`A corpus operation is already running${active}.`);
     this.name = "CorpusLockedError";
   }
 }
@@ -145,10 +148,9 @@ export abstract class Corpus {
             /* closed */
           }
         };
-        // On connect, omit the last operation's error — it is a transient
-        // event, delivered live via `broadcast`, not replayed on a fresh
-        // connection.
-        send({ ...Corpus.status(), lastError: null });
+        // Send the full snapshot including lastError so a client reconnecting
+        // after a failure does not lose the reason the operation failed.
+        send(Corpus.status());
         unsub = subscribe(send);
         ping = setInterval(() => {
           try {

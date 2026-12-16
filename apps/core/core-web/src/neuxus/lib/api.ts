@@ -826,12 +826,27 @@ function consumeCorpusSseBuffer(
   return rest;
 }
 
+/** One-shot current corpus status. */
+export async function getCorpusStatus(
+  knowledgeBaseId: string,
+  signal?: AbortSignal,
+): Promise<CorpusStatus> {
+  const data = await apiFetch<unknown>(
+    `/admin/knowledge-bases/${encodeURIComponent(knowledgeBaseId)}/corpus/status`,
+    { signal },
+  );
+  const parsed = parseCorpusStatus(data);
+  if (!parsed) throw new ApiError("Invalid corpus status response", 502);
+  return parsed;
+}
+
 /** Stay-open SSE via fetch (admin session cookie). Resolves when the stream ends. */
 export async function subscribeCorpusEvents(
   _apiKey: string,
   knowledgeBaseId: string,
   onStatus: (status: CorpusStatus) => void,
   signal: AbortSignal,
+  onConnectionChange?: (connected: boolean) => void,
 ): Promise<void> {
   const res = await fetch(
     `${apiBaseUrl()}/admin/knowledge-bases/${encodeURIComponent(knowledgeBaseId)}/corpus/events`,
@@ -847,18 +862,22 @@ export async function subscribeCorpusEvents(
   if (!res.body) {
     throw new ApiError("No event stream", res.status);
   }
-
-  const reader = res.body.getReader();
-  const decoder = new TextDecoder();
-  const sink = createStatusSink(onStatus);
-  let buffer = "";
-  while (true) {
-    const { done, value } = await reader.read();
-    if (done) break;
-    buffer += decoder.decode(value, { stream: true });
-    buffer = consumeCorpusSseBuffer(buffer, sink);
+  onConnectionChange?.(true);
+  try {
+    const reader = res.body.getReader();
+    const decoder = new TextDecoder();
+    const sink = createStatusSink(onStatus);
+    let buffer = "";
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      buffer += decoder.decode(value, { stream: true });
+      buffer = consumeCorpusSseBuffer(buffer, sink);
+    }
+    sink.flush();
+  } finally {
+    onConnectionChange?.(false);
   }
-  sink.flush();
 }
 
 export type KnowledgeGlossaryEntry = {
