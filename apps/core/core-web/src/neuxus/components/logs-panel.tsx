@@ -1,5 +1,6 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useInfiniteQuery, useQueryClient } from "@tanstack/react-query";
+import { Check, Copy } from "lucide-react";
 import { useMemo, useState } from "react";
 import { useForm } from "react-hook-form";
 import { z } from "zod";
@@ -91,6 +92,7 @@ export function LogsPanel() {
     name: "",
   });
   const [selected, setSelected] = useState<AdminLogItem | null>(null);
+  const [copied, setCopied] = useState(false);
   const form = useForm<Filters>({
     resolver: zodResolver(filterSchema),
     defaultValues: { q: "", level: "", name: "" },
@@ -230,10 +232,13 @@ export function LogsPanel() {
       <Dialog
         open={selected !== null}
         onOpenChange={(open) => {
-          if (!open) setSelected(null);
+          if (!open) {
+            setSelected(null);
+            setCopied(false);
+          }
         }}
       >
-        <DialogContent className="max-h-dvh overflow-y-auto sm:max-w-2xl">
+        <DialogContent className="flex h-[85dvh] max-h-dvh flex-col overflow-hidden sm:max-w-4xl">
           {selected ? (
             <>
               <DialogHeader>
@@ -252,13 +257,33 @@ export function LogsPanel() {
                   {selected.userId ? ` · user ${selected.userId}` : ""}
                 </DialogDescription>
               </DialogHeader>
-              <div className="space-y-3">
+              <div className="flex justify-end">
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  onClick={async () => {
+                    try {
+                      await navigator.clipboard.writeText(
+                        JSON.stringify(selected, null, 2),
+                      );
+                      setCopied(true);
+                    } catch {
+                      setCopied(false);
+                    }
+                  }}
+                >
+                  {copied ? <Check /> : <Copy />}
+                  {copied ? "Copied" : "Copy log"}
+                </Button>
+              </div>
+              <div className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto">
                 <p className="m-0 whitespace-pre-wrap break-words text-sm">
                   {selected.msg}
                 </p>
-                <div className="space-y-1.5">
+                <div className="flex min-h-48 flex-1 flex-col gap-1.5">
                   <h3 className="m-0 font-medium text-sm">Metadata</h3>
-                  <pre className="m-0 max-h-80 overflow-auto whitespace-pre-wrap break-all rounded-md bg-muted p-3 font-mono text-xs">
+                  <pre className="m-0 min-h-0 flex-1 overflow-auto whitespace-pre-wrap break-all rounded-md bg-muted p-3 font-mono text-xs">
                     {JSON.stringify(selected.meta, null, 2)}
                   </pre>
                 </div>
