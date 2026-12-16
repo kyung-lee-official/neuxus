@@ -10,9 +10,11 @@ import {
 } from "@/components/ui/popover";
 
 export function DateRangePicker({
+  id,
   value,
   onChange,
 }: {
+  id?: string;
   value: DateRange | undefined;
   onChange: (range: DateRange | undefined) => void;
 }) {
@@ -29,6 +31,7 @@ export function DateRangePicker({
     <Popover>
       <PopoverTrigger asChild>
         <Button
+          id={id}
           type="button"
           variant="outline"
           data-empty={!from}
@@ -38,7 +41,10 @@ export function DateRangePicker({
           {label ?? <span>Pick a date range</span>}
         </Button>
       </PopoverTrigger>
-      <PopoverContent className="w-auto p-0" align="start">
+      <PopoverContent
+        className="max-h-dvh w-auto overflow-auto p-0"
+        align="start"
+      >
         <Calendar
           mode="range"
           selected={value}
