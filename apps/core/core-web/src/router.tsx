@@ -4,6 +4,7 @@ import { KnowledgeBasePanel } from "@/neuxus/components/knowledge-base-panel";
 import { ProviderListPanel } from "@/neuxus/components/provider-list-panel";
 import { ServerSettingsPanel } from "@/neuxus/components/server-settings-panel";
 import { chatWebUrl } from "@/shared/lib/env";
+import { LogsPage } from "./pages/logs-page";
 import { MembersPage } from "./pages/members-page";
 import { NeuxusLayout } from "./pages/neuxus-layout";
 import { ProviderPage } from "./pages/provider-page";
@@ -43,6 +44,7 @@ export function AppRoutes() {
         <Route path="knowledge-base" element={<KnowledgeBasePanel />} />
         <Route path="retrieval" element={<RetrievalPage />} />
         <Route path="server-settings" element={<ServerSettingsPanel />} />
+        <Route path="logs" element={<LogsPage />} />
         <Route path="service-tokens" element={<ServiceTokensPage />} />
         <Route path="members" element={<MembersPage />} />
         <Route

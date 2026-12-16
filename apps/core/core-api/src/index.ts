@@ -1,6 +1,10 @@
 import { openapi } from "@elysia/openapi";
 import { cors } from "@elysiajs/cors";
-import { configure, getConsoleSink } from "@logtape/logtape";
+import {
+  configure,
+  getConsoleSink,
+  type LogRecord as LogTapeRecord,
+} from "@logtape/logtape";
 import { Elysia, status } from "elysia";
 import { adminAuthRoutes } from "./modules/admin-auth/route.ts";
 import { health } from "./modules/health/route.ts";
@@ -42,13 +46,31 @@ const admin = new Elysia({ prefix: "/admin" })
   .use(serviceTokens)
   .use(members);
 
+function messageFromRecord(record: LogTapeRecord): string {
+  return record.message
+    .map((part) => (typeof part === "string" ? part : JSON.stringify(part)))
+    .join("");
+}
+
+const appLogSink = (record: LogTapeRecord) => {
+  if (!usePostgres) return;
+  Logger.getTransport().enqueueDirect({
+    level: record.level === "warning" ? "warn" : record.level,
+    msg: messageFromRecord(record),
+    name: record.category.join("."),
+    userId: null,
+    meta: { ...record.properties },
+    time: new Date(record.timestamp).toISOString(),
+  });
+};
+
 await configure({
-  sinks: { console: getConsoleSink() },
+  sinks: { console: getConsoleSink(), appLog: appLogSink },
   loggers: [
     {
       category: ["neuxus", "retrieve"],
       lowestLevel: "warning",
-      sinks: ["console"],
+      sinks: ["console", "appLog"],
     },
   ],
 });

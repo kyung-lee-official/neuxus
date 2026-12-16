@@ -8,6 +8,7 @@
  */
 
 import { hostname } from "node:os";
+import { Prisma } from "../../generated/prisma/client.ts";
 import { getPrisma } from "../../shared/db.ts";
 
 export type LogRecord = {
@@ -64,4 +65,41 @@ export type LogRow = {
 /** One `app_log` row by id, or null. */
 export async function findLogById(id: bigint): Promise<LogRow | null> {
   return getPrisma().appLog.findUnique({ where: { id } });
+}
+
+export type AppLogListRow = LogRow & { userId: string | null };
+
+function likePattern(value: string): string {
+  return `%${value.replace(/[\\%_]/g, "\\$&")}%`;
+}
+
+/** Newest-first admin log page; `q` also searches JSON metadata. */
+export async function findLogs(options: {
+  level?: string;
+  name?: string;
+  q?: string;
+  cursor?: bigint;
+  take: number;
+}): Promise<AppLogListRow[]> {
+  const conditions: Prisma.Sql[] = [];
+  if (options.level) conditions.push(Prisma.sql`level = ${options.level}`);
+  if (options.name) conditions.push(Prisma.sql`name = ${options.name}`);
+  if (options.q) {
+    const pattern = likePattern(options.q);
+    conditions.push(
+      Prisma.sql`(msg ILIKE ${pattern} ESCAPE '\\' OR COALESCE(name, '') ILIKE ${pattern} ESCAPE '\\' OR meta::text ILIKE ${pattern} ESCAPE '\\')`,
+    );
+  }
+  if (options.cursor) conditions.push(Prisma.sql`id < ${options.cursor}`);
+  const where =
+    conditions.length > 0
+      ? Prisma.sql`WHERE ${Prisma.join(conditions, " AND ")}`
+      : Prisma.empty;
+  return getPrisma().$queryRaw<AppLogListRow[]>`
+    SELECT id, level, name, msg, meta, user_id AS "userId", created_at AS "createdAt"
+    FROM app_log
+    ${where}
+    ORDER BY id DESC
+    LIMIT ${options.take}
+  `;
 }

@@ -132,6 +132,8 @@ export const UserQueryKey = {
   CorpusSettings: (knowledgeBaseId: string) =>
     ["knowledge-bases", knowledgeBaseId, "corpus", "settings"] as const,
   LogSettings: ["log", "settings"] as const,
+  Logs: (filters: { level?: string; name?: string; q?: string }) =>
+    ["log", "entries", filters] as const,
   RetrieveSettings: ["retriever", "settings"] as const,
   KnowledgePages: (knowledgeBaseId: string) =>
     ["knowledge-bases", knowledgeBaseId, "pages"] as const,
@@ -441,6 +443,41 @@ export async function purgeLogSettings(
 ): Promise<{ deleted: number }> {
   return apiFetch<{ deleted: number }>("/admin/log/purge", {
     method: "POST",
+    apiKey,
+  });
+}
+
+export type AdminLogItem = {
+  id: string;
+  level: string;
+  msg: string;
+  name: string | null;
+  userId: string | null;
+  meta: unknown;
+  createdAt: string;
+};
+
+export type AdminLogPage = {
+  items: AdminLogItem[];
+  nextCursor: string | null;
+};
+
+export function listLogs(
+  apiKey: string,
+  filters: {
+    level?: string;
+    name?: string;
+    q?: string;
+    cursor?: string | null;
+  },
+): Promise<AdminLogPage> {
+  const params = new URLSearchParams();
+  if (filters.level) params.set("level", filters.level);
+  if (filters.name) params.set("name", filters.name);
+  if (filters.q) params.set("q", filters.q);
+  if (filters.cursor) params.set("cursor", filters.cursor);
+  const qs = params.toString();
+  return apiFetch<AdminLogPage>(`/admin/log${qs ? `?${qs}` : ""}`, {
     apiKey,
   });
 }

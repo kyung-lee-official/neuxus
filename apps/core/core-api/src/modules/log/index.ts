@@ -10,6 +10,7 @@
 
 export { deleteAllLogs } from "./dal.ts";
 export { Logger } from "./logger.ts";
+export { type AdminLogItem, Logs } from "./service.ts";
 export {
   LOG_DEFAULTS,
   LOG_SINK_VALUES,
