@@ -25,6 +25,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Separator } from "@/components/ui/separator";
+import { ErrorState, LoadingState } from "@/components/ui/state-panel";
 import {
   ApiError,
   getLogSettings,
@@ -144,9 +145,7 @@ export function LogSettingsBlock({ actorApiKey }: { actorApiKey: string }) {
 
   const actionError =
     (saveMutation.isError ? errorMessage(saveMutation.error) : null) ||
-    (resetMutation.isError ? errorMessage(resetMutation.error) : null) ||
-    (purgeMutation.isError ? errorMessage(purgeMutation.error) : null) ||
-    (settingsQuery.isError ? errorMessage(settingsQuery.error) : null);
+    (resetMutation.isError ? errorMessage(resetMutation.error) : null);
 
   const placeholders = settingsQuery.data?.defaults;
   const defaultSinks = useMemo(
@@ -166,9 +165,13 @@ export function LogSettingsBlock({ actorApiKey }: { actorApiKey: string }) {
       </CardHeader>
       <CardContent className="flex flex-col gap-4">
         {settingsQuery.isLoading ? (
-          <p className="m-0 text-muted-foreground text-sm">
-            Loading log settings…
-          </p>
+          <LoadingState label="Loading log settings…" />
+        ) : settingsQuery.isError ? (
+          <ErrorState
+            title="Unable to load log settings"
+            message={errorMessage(settingsQuery.error)}
+            onRetry={() => void settingsQuery.refetch()}
+          />
         ) : (
           <form
             className="flex flex-col gap-4"
@@ -176,8 +179,8 @@ export function LogSettingsBlock({ actorApiKey }: { actorApiKey: string }) {
               saveMutation.mutate(values),
             )}
           >
-            <fieldset className="flex flex-col gap-3 rounded-md border border-border p-3">
-              <legend className="px-1 text-sm">Sinks</legend>
+            <fieldset className="flex flex-col gap-3 rounded-lg border border-border bg-muted/20 p-4">
+              <legend className="px-1 font-medium text-sm">Sinks</legend>
               <p className="m-0 text-muted-foreground text-xs">
                 Defaults:{" "}
                 {Array.from(defaultSinks).length > 0
@@ -214,37 +217,41 @@ export function LogSettingsBlock({ actorApiKey }: { actorApiKey: string }) {
               </div>
             </fieldset>
 
-            <div className="flex flex-col gap-1.5">
-              <Label htmlFor="log-queue-size">Queue size</Label>
-              <Input
-                id="log-queue-size"
-                inputMode="numeric"
-                placeholder={
-                  placeholders ? String(placeholders.queueSize) : undefined
-                }
-                disabled={busy}
-                {...form.register("queueSize")}
-              />
-              <p className="m-0 text-muted-foreground text-xs">
-                Bounded queue capacity for the postgres sink. Records past the
-                cap are dropped (oldest first).
-              </p>
-            </div>
+            <div className="grid gap-4 sm:grid-cols-2">
+              <div className="flex flex-col gap-1.5">
+                <Label htmlFor="log-queue-size">Queue size</Label>
+                <Input
+                  id="log-queue-size"
+                  inputMode="numeric"
+                  placeholder={
+                    placeholders ? String(placeholders.queueSize) : undefined
+                  }
+                  disabled={busy}
+                  {...form.register("queueSize")}
+                />
+                <p className="m-0 text-muted-foreground text-xs">
+                  Bounded queue capacity for the postgres sink. Records past the
+                  cap are dropped (oldest first).
+                </p>
+              </div>
 
-            <div className="flex flex-col gap-1.5">
-              <Label htmlFor="log-drain-timeout">Drain timeout (ms)</Label>
-              <Input
-                id="log-drain-timeout"
-                inputMode="numeric"
-                placeholder={
-                  placeholders ? String(placeholders.drainTimeoutMs) : undefined
-                }
-                disabled={busy}
-                {...form.register("drainTimeoutMs")}
-              />
-              <p className="m-0 text-muted-foreground text-xs">
-                Budget for draining the queue on shutdown / SIGTERM.
-              </p>
+              <div className="flex flex-col gap-1.5">
+                <Label htmlFor="log-drain-timeout">Drain timeout (ms)</Label>
+                <Input
+                  id="log-drain-timeout"
+                  inputMode="numeric"
+                  placeholder={
+                    placeholders
+                      ? String(placeholders.drainTimeoutMs)
+                      : undefined
+                  }
+                  disabled={busy}
+                  {...form.register("drainTimeoutMs")}
+                />
+                <p className="m-0 text-muted-foreground text-xs">
+                  Budget for draining the queue on shutdown / SIGTERM.
+                </p>
+              </div>
             </div>
 
             <div className="flex items-center gap-2.5">
@@ -262,10 +269,14 @@ export function LogSettingsBlock({ actorApiKey }: { actorApiKey: string }) {
             </div>
 
             {actionError ? (
-              <p className="m-0 text-destructive text-sm">{actionError}</p>
+              <p role="alert" className="m-0 text-destructive text-sm">
+                {actionError}
+              </p>
             ) : null}
             {saveMutation.isSuccess || resetMutation.isSuccess ? (
-              <p className="m-0 text-ok text-sm">Saved.</p>
+              <p role="status" className="m-0 text-ok text-sm">
+                Saved.
+              </p>
             ) : null}
 
             <div className="flex flex-wrap gap-2">
@@ -278,7 +289,7 @@ export function LogSettingsBlock({ actorApiKey }: { actorApiKey: string }) {
                 disabled={busy}
                 onClick={() => resetMutation.mutate()}
               >
-                Reset to defaults
+                {resetMutation.isPending ? "Resetting…" : "Reset to defaults"}
               </Button>
             </div>
           </form>
@@ -286,24 +297,28 @@ export function LogSettingsBlock({ actorApiKey }: { actorApiKey: string }) {
 
         <Separator />
 
-        <div className="flex flex-col gap-2">
-          <h3 className="m-0 font-display text-base text-destructive">
-            Danger zone
-          </h3>
-          <p className="m-0 text-muted-foreground text-sm">
-            Drop every row currently in{" "}
-            <code className="font-mono text-xs">app_log</code>. Configuration is
-            untouched.
-          </p>
+        <div className="flex flex-col gap-3 rounded-lg border border-destructive/30 bg-destructive/5 p-4">
+          <div className="space-y-1">
+            <h3 className="m-0 font-display text-base text-destructive">
+              Clear stored logs
+            </h3>
+            <p className="m-0 text-muted-foreground text-sm">
+              Drop every row currently in{" "}
+              <code className="font-mono text-xs">app_log</code>. Logger
+              configuration is untouched.
+            </p>
+          </div>
           {purgeDeletedCount !== null && !purgeMutation.isError ? (
-            <p className="m-0 text-ok text-sm">
+            <p role="status" className="m-0 text-ok text-sm">
               Deleted {purgeDeletedCount}{" "}
               {purgeDeletedCount === 1 ? "row" : "rows"} from{" "}
               <code className="font-mono text-xs">app_log</code>.
             </p>
           ) : null}
           {purgeMutation.isError ? (
-            <p className="m-0 text-destructive text-sm">{actionError}</p>
+            <p role="alert" className="m-0 text-destructive text-sm">
+              {errorMessage(purgeMutation.error)}
+            </p>
           ) : null}
 
           <AlertDialog
@@ -334,7 +349,7 @@ export function LogSettingsBlock({ actorApiKey }: { actorApiKey: string }) {
                 </AlertDialogDescription>
               </AlertDialogHeader>
               {purgeMutation.isError ? (
-                <p className="m-0 text-destructive text-sm">
+                <p role="alert" className="m-0 text-destructive text-sm">
                   {errorMessage(purgeMutation.error)}
                 </p>
               ) : null}

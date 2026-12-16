@@ -1,4 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { ChevronRight, Layers } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import { Badge } from "@/components/ui/badge";
@@ -12,6 +13,11 @@ import {
 } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import {
+  EmptyState,
+  ErrorState,
+  LoadingState,
+} from "@/components/ui/state-panel";
 import {
   ApiError,
   getProviderConnection,
@@ -97,7 +103,31 @@ export function ProviderModelsPanel({ providerId }: { providerId: string }) {
 
   if (providersQuery.isLoading) {
     return (
-      <p className="m-0 text-muted-foreground text-sm">Loading provider…</p>
+      <div className="flex w-full flex-col gap-4">
+        <Breadcrumb providerLabel={providerId} />
+        <Card>
+          <CardContent>
+            <LoadingState label="Loading provider…" />
+          </CardContent>
+        </Card>
+      </div>
+    );
+  }
+
+  if (providersQuery.isError) {
+    return (
+      <div className="flex w-full flex-col gap-4">
+        <Breadcrumb providerLabel={providerId} />
+        <Card>
+          <CardContent>
+            <ErrorState
+              title="Unable to load provider"
+              message={errorMessage(providersQuery.error)}
+              onRetry={() => void providersQuery.refetch()}
+            />
+          </CardContent>
+        </Card>
+      </div>
     );
   }
 
@@ -146,12 +176,25 @@ export function ProviderModelsPanel({ providerId }: { providerId: string }) {
         onSave={(next) => saveMutation.mutate(next)}
       />
 
+      {saveMutation.isError ? (
+        <ErrorState
+          title="Could not save connection"
+          message={errorMessage(saveMutation.error)}
+        />
+      ) : saveMutation.isSuccess ? (
+        <p role="status" className="m-0 text-ok text-sm">
+          Connection saved.
+        </p>
+      ) : null}
+
       {models.length === 0 ? (
         <Card>
           <CardContent>
-            <p className="m-0 text-muted-foreground text-sm">
-              No models are catalogued under this provider.
-            </p>
+            <EmptyState
+              icon={Layers}
+              title="No models catalogued"
+              description="This provider does not expose any models in the catalog."
+            />
           </CardContent>
         </Card>
       ) : (
@@ -162,12 +205,6 @@ export function ProviderModelsPanel({ providerId }: { providerId: string }) {
           canTest={Boolean(connection)}
         />
       )}
-
-      {saveMutation.isError ? (
-        <p className="m-0 text-destructive text-sm">
-          {errorMessage(saveMutation.error)}
-        </p>
-      ) : null}
     </div>
   );
 }
@@ -222,6 +259,13 @@ function ProviderConnectionCard({
               <Input
                 id={`connection-${field}`}
                 type={field === "apiKey" ? "password" : "text"}
+                placeholder={
+                  field === "apiKey"
+                    ? "Enter API key"
+                    : field === "baseUrl"
+                      ? "http://localhost"
+                      : "11434"
+                }
                 autoComplete="off"
                 value={String(draft[field] ?? "")}
                 disabled={busy}
@@ -244,11 +288,11 @@ function ProviderConnectionCard({
             disabled={busy || !dirty}
             onClick={() => onSave(draft)}
           >
-            {busy ? "Saving…" : "Save"}
+            {busy ? "Saving…" : "Save connection"}
           </Button>
           {dirty ? (
-            <span className="text-muted-foreground text-xs">
-              unsaved changes
+            <span role="status" className="text-muted-foreground text-xs">
+              Unsaved changes
             </span>
           ) : null}
         </div>
@@ -310,13 +354,13 @@ function ModelRow({
   const token = useNeuxusToken();
 
   return (
-    <li className="flex flex-col rounded-md border border-border bg-background p-3">
-      <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
-        <div className="flex flex-col">
+    <li className="flex flex-col gap-3 rounded-lg border border-border bg-background p-4">
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div className="flex min-w-0 flex-col gap-0.5">
           <p className="m-0 font-display text-foreground text-sm">
             {model.displayName}
           </p>
-          <p className="m-0 font-mono text-muted-foreground text-xs">
+          <p className="m-0 break-all font-mono text-muted-foreground text-xs">
             {model.identifier}
           </p>
         </div>
@@ -329,7 +373,9 @@ function ModelRow({
           ))}
           {inUse ? <Badge variant="secondary">in use</Badge> : null}
         </div>
+      </div>
 
+      <div className="flex flex-wrap items-center gap-2">
         {model.capabilities.embedding ? (
           <EmbeddingTester
             apiKey={token}
@@ -361,15 +407,20 @@ function ModelRow({
 
 function Breadcrumb({ providerLabel }: { providerLabel: string }) {
   return (
-    <nav className="flex flex-wrap items-center gap-1 text-muted-foreground text-sm">
+    <nav
+      aria-label="Breadcrumb"
+      className="flex flex-wrap items-center gap-1 text-muted-foreground text-sm"
+    >
       <Link
         to="/neuxus/server-settings/providers"
-        className="text-primary no-underline hover:underline"
+        className="rounded-sm text-primary no-underline hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
       >
         Providers
       </Link>
-      <span>/</span>
-      <span className="text-foreground">{providerLabel}</span>
+      <ChevronRight className="size-3.5" aria-hidden="true" />
+      <span className="text-foreground" aria-current="page">
+        {providerLabel}
+      </span>
     </nav>
   );
 }

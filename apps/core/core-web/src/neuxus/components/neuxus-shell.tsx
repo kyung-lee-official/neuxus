@@ -10,6 +10,7 @@ import {
 import { Link, useLocation } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
+import { ErrorState } from "@/components/ui/state-panel";
 import {
   ApiError,
   getAdminSession,
@@ -99,14 +100,14 @@ export function NeuxusShell({ children }: { children: ReactNode }) {
     const notMember = error instanceof ApiError && error.status === 403;
     if (!unauthenticated && !notMember) {
       return (
-        <main className="flex min-h-dvh flex-col items-center justify-center gap-3 px-5">
-          <p role="status">Could not check your session. Please try again.</p>
-          <Button
-            disabled={session.isFetching}
-            onClick={() => void session.refetch()}
-          >
-            Retry session check
-          </Button>
+        <main className="flex min-h-dvh items-center justify-center px-5 py-10">
+          <ErrorState
+            className="w-full max-w-md"
+            title="Could not check your session"
+            message="The server did not respond. Check your connection and try again."
+            onRetry={() => void session.refetch()}
+            retryLabel="Retry session check"
+          />
         </main>
       );
     }
@@ -134,6 +135,12 @@ export function NeuxusShell({ children }: { children: ReactNode }) {
         signOut,
       }}
     >
+      <a
+        href="#main-content"
+        className="sr-only focus:not-sr-only focus:absolute focus:top-3 focus:left-3 focus:z-50 focus:rounded-md focus:bg-background focus:px-3 focus:py-2 focus:text-sm focus:ring-2 focus:ring-ring"
+      >
+        Skip to content
+      </a>
       <div className="flex h-dvh overflow-hidden">
         <NeuxusNavPanel
           accountUrl={session.data.accountUrl}
@@ -163,8 +170,12 @@ export function NeuxusShell({ children }: { children: ReactNode }) {
             </Link>
           </header>
 
-          <div className="relative min-h-0 flex-1 overflow-y-auto px-4 pt-6 pb-16 sm:px-5 sm:pt-8">
-            <div className="mx-auto w-full max-w-4xl">{children}</div>
+          <div
+            id="main-content"
+            tabIndex={-1}
+            className="relative min-h-0 flex-1 overflow-y-auto px-4 pt-6 pb-16 focus:outline-none sm:px-5 sm:pt-8"
+          >
+            <div className="mx-auto w-full max-w-5xl">{children}</div>
           </div>
         </div>
       </div>

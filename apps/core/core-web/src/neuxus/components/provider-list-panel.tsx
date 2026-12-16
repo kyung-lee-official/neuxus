@@ -1,4 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
+import { Server } from "lucide-react";
 import { useMemo } from "react";
 import { Link } from "react-router-dom";
 import { Badge } from "@/components/ui/badge";
@@ -10,6 +11,11 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import {
+  EmptyState,
+  ErrorState,
+  LoadingState,
+} from "@/components/ui/state-panel";
+import {
   getProviderConnections,
   getProviders,
   getTaskModelMap,
@@ -18,6 +24,11 @@ import {
   UserQueryKey,
 } from "@/neuxus/lib/api";
 import { useNeuxusToken } from "./neuxus-shell";
+
+function errorMessage(error: unknown): string {
+  if (error instanceof Error) return error.message;
+  return String(error);
+}
 
 const CAPABILITY_LABEL = {
   embedding: "Embedding",
@@ -98,7 +109,31 @@ export function ProviderListPanel() {
       </Card>
 
       {providersQuery.isLoading ? (
-        <p className="m-0 text-muted-foreground text-sm">Loading providers…</p>
+        <Card>
+          <CardContent>
+            <LoadingState label="Loading providers…" />
+          </CardContent>
+        </Card>
+      ) : providersQuery.isError ? (
+        <Card>
+          <CardContent>
+            <ErrorState
+              title="Unable to load providers"
+              message={errorMessage(providersQuery.error)}
+              onRetry={() => void providersQuery.refetch()}
+            />
+          </CardContent>
+        </Card>
+      ) : rows.length === 0 ? (
+        <Card>
+          <CardContent>
+            <EmptyState
+              icon={Server}
+              title="No providers in the catalog"
+              description="The server did not expose any model providers."
+            />
+          </CardContent>
+        </Card>
       ) : (
         <div className="flex flex-col gap-3">
           {rows.map((row) => (
@@ -154,9 +189,9 @@ function ProviderRow({ row }: { row: ProviderRow }) {
   return (
     <Link
       to={`/neuxus/server-settings/providers/${encodeURIComponent(provider.id)}`}
-      className="group no-underline"
+      className="group rounded-xl no-underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
     >
-      <Card className="gap-2 transition-colors group-hover:border-primary">
+      <Card className="gap-2 transition-colors group-hover:border-primary motion-reduce:transition-none">
         <CardHeader>
           <CardTitle className="flex flex-wrap items-baseline justify-between gap-2 text-lg">
             <span>{provider.displayName}</span>

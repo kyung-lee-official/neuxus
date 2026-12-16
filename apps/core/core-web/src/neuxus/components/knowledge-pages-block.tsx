@@ -1,9 +1,15 @@
 import { useQuery } from "@tanstack/react-query";
+import { FileText, Image as ImageIcon } from "lucide-react";
 import { useLocation, useNavigate, useSearchParams } from "react-router-dom";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Separator } from "@/components/ui/separator";
+import {
+  EmptyState,
+  ErrorState,
+  LoadingState,
+} from "@/components/ui/state-panel";
 import {
   ApiError,
   getKnowledgePage,
@@ -91,14 +97,18 @@ export function KnowledgePagesBlock({
           </Button>
         </CardHeader>
         <CardContent className="flex flex-col gap-4">
-          {pageQuery.isLoading ? (
-            <p className="m-0 text-muted-foreground text-sm">Loading page…</p>
+          {pageQuery.isLoading ? <LoadingState label="Loading page…" /> : null}
+          {err ? (
+            <ErrorState
+              title="Unable to load page"
+              message={err}
+              onRetry={() => void pageQuery.refetch()}
+            />
           ) : null}
-          {err ? <p className="m-0 text-destructive text-sm">{err}</p> : null}
           {page ? (
             <>
-              <CardTitle className="text-lg">{heading}</CardTitle>
-              <dl className="m-0 grid gap-1.5 text-sm">
+              <CardTitle className="text-xl">{heading}</CardTitle>
+              <dl className="m-0 grid gap-2 rounded-lg border border-border bg-muted/20 p-4 text-sm sm:grid-cols-2">
                 <div>
                   <dt className="m-0 text-muted-foreground">Id</dt>
                   <dd className="m-0 break-all font-mono text-foreground text-xs">
@@ -124,27 +134,27 @@ export function KnowledgePagesBlock({
                   </dd>
                 </div>
               </dl>
-              <div className="flex flex-col gap-1.5">
-                <h3 className="m-0 font-display text-base text-foreground">
+              <div className="flex flex-col gap-2">
+                <h3 className="m-0 font-medium text-base text-foreground">
                   Body
                 </h3>
                 <InspectPre text={page.body} />
               </div>
               <Separator />
               <div className="flex flex-col gap-3">
-                <h3 className="m-0 font-display text-base text-foreground">
+                <h3 className="m-0 font-medium text-base text-foreground">
                   Parents ({page.parents.length})
                 </h3>
                 {page.parents.length === 0 ? (
                   <p className="m-0 text-muted-foreground text-sm">
-                    No parents.
+                    No parent chunks.
                   </p>
                 ) : (
                   page.parents.map((parent) => {
                     return (
                       <div
                         key={parent.id}
-                        className="flex flex-col gap-2 rounded-md border border-border p-3"
+                        className="flex flex-col gap-3 rounded-lg border border-border bg-background p-4"
                       >
                         <p className="m-0 font-mono text-muted-foreground text-xs">
                           Parent {parent.parentIndex}
@@ -187,30 +197,33 @@ export function KnowledgePagesBlock({
                 )}
               </div>
               <Separator />
-              <div className="flex flex-col gap-2">
-                <h3 className="m-0 font-display text-base text-foreground">
+              <div className="flex flex-col gap-3">
+                <h3 className="m-0 font-medium text-base text-foreground">
                   Images ({imagesQuery.data?.images.length ?? 0})
                 </h3>
                 {imagesQuery.isLoading ? (
-                  <p className="m-0 text-muted-foreground text-sm">
-                    Loading images…
-                  </p>
+                  <LoadingState label="Loading images…" />
                 ) : null}
                 {imagesQuery.isError ? (
-                  <p className="m-0 text-destructive text-sm">
-                    {errorMessage(imagesQuery.error)}
-                  </p>
+                  <ErrorState
+                    title="Unable to load images"
+                    message={errorMessage(imagesQuery.error)}
+                    onRetry={() => void imagesQuery.refetch()}
+                  />
                 ) : null}
                 {imagesQuery.data && imagesQuery.data.images.length === 0 ? (
-                  <p className="m-0 text-muted-foreground text-sm">
-                    No images on this page.
-                  </p>
+                  <EmptyState
+                    icon={ImageIcon}
+                    title="No images"
+                    description="This page has no image descriptions."
+                    className="py-8"
+                  />
                 ) : null}
                 {imagesQuery.data?.images.map((image) => {
                   return (
                     <div
                       key={image.imagePath}
-                      className="flex flex-col gap-1 rounded-md border border-border p-3"
+                      className="flex flex-col gap-2 rounded-lg border border-border bg-background p-4"
                     >
                       <div className="flex flex-wrap items-center gap-2">
                         <span className="break-all font-mono text-foreground text-xs">
@@ -255,14 +268,20 @@ export function KnowledgePagesBlock({
         <CardTitle className="text-lg">Pages</CardTitle>
       </CardHeader>
       <CardContent className="flex flex-col gap-3">
-        {listQuery.isLoading ? (
-          <p className="m-0 text-muted-foreground text-sm">Loading pages…</p>
+        {listQuery.isLoading ? <LoadingState label="Loading pages…" /> : null}
+        {err ? (
+          <ErrorState
+            title="Unable to load pages"
+            message={err}
+            onRetry={() => void listQuery.refetch()}
+          />
         ) : null}
-        {err ? <p className="m-0 text-destructive text-sm">{err}</p> : null}
         {!listQuery.isLoading && !err && pages.length === 0 ? (
-          <p className="m-0 text-muted-foreground text-sm">
-            No pages yet. Run Ingest to load the corpus.
-          </p>
+          <EmptyState
+            icon={FileText}
+            title="No pages yet"
+            description="Run Ingest on the corpus repo to load pages."
+          />
         ) : null}
         {pages.length > 0 ? (
           <ul className="m-0 flex list-none flex-col gap-2 p-0">
@@ -273,10 +292,10 @@ export function KnowledgePagesBlock({
                   <Button
                     type="button"
                     variant="outline"
-                    className="h-auto w-full flex-col items-start gap-1 whitespace-normal py-2.5 text-left"
+                    className="h-auto w-full flex-col items-start gap-1 whitespace-normal px-4 py-3 text-left"
                     onClick={() => openPage(page.id)}
                   >
-                    <span className="break-words font-display text-foreground text-sm">
+                    <span className="break-words font-medium text-foreground text-sm">
                       {label}
                     </span>
                     <span className="break-all font-mono text-muted-foreground text-xs">

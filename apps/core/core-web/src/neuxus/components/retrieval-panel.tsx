@@ -1,4 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
+import { Database, Search } from "lucide-react";
 import { useEffect, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import {
@@ -9,6 +10,11 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { Checkbox } from "@/components/ui/checkbox";
+import {
+  EmptyState,
+  ErrorState,
+  LoadingState,
+} from "@/components/ui/state-panel";
 import { listKnowledgeBases, UserQueryKey } from "@/neuxus/lib/api";
 import { useNeuxusToken } from "./neuxus-shell";
 import { RetrievalTesterBlock } from "./retrieval-tester-block";
@@ -74,26 +80,31 @@ export function RetrievalPanel({
         </CardHeader>
         <CardContent>
           {basesQuery.isLoading ? (
-            <p className="m-0 text-muted-foreground text-sm">
-              Loading knowledge bases…
-            </p>
+            <LoadingState label="Loading knowledge bases…" />
           ) : basesQuery.isError ? (
-            <p className="m-0 text-destructive text-sm">
-              Could not load knowledge bases.
-            </p>
+            <ErrorState
+              title="Unable to load knowledge bases"
+              message="The server did not return the knowledge-base list."
+              onRetry={() => void basesQuery.refetch()}
+            />
           ) : bases.length === 0 ? (
-            <p className="m-0 text-muted-foreground text-sm">
-              No knowledge bases yet. Create one from the Knowledge base page.
-            </p>
+            <EmptyState
+              icon={Database}
+              title="No knowledge bases yet"
+              description="Create one from the Knowledge base page, then return here to test retrieval."
+              className="py-8"
+            />
           ) : (
             <fieldset className="m-0 flex min-w-0 flex-col gap-2 border-0 p-0">
-              <legend className="mb-2 p-0 text-sm">Knowledge bases</legend>
+              <legend className="mb-2 p-0 font-medium text-sm">
+                Knowledge bases
+              </legend>
               <div className="flex flex-wrap gap-2">
                 {bases.map((base) => (
                   <label
                     key={base.id}
                     htmlFor={`retrieval-kb-${base.id}`}
-                    className="flex cursor-pointer items-center gap-2 rounded-md border border-border bg-background px-2.5 py-1.5 text-sm has-data-[state=checked]:border-primary has-data-[state=checked]:bg-primary/5"
+                    className="flex cursor-pointer items-center gap-2 rounded-lg border border-border bg-background px-3 py-2 text-sm transition-colors focus-within:ring-2 focus-within:ring-ring hover:bg-muted/30 has-data-[state=checked]:border-primary has-data-[state=checked]:bg-primary/5 motion-reduce:transition-none"
                   >
                     <Checkbox
                       id={`retrieval-kb-${base.id}`}
@@ -115,9 +126,12 @@ export function RetrievalPanel({
       {selectedIds.length === 0 ? (
         <Card>
           <CardContent>
-            <p className="m-0 text-muted-foreground text-sm">
-              Select at least one knowledge base to run retrieval.
-            </p>
+            <EmptyState
+              icon={Search}
+              title="Select a knowledge base"
+              description="Choose at least one knowledge base above to run retrieval."
+              className="py-8"
+            />
           </CardContent>
         </Card>
       ) : (

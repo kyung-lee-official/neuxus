@@ -71,7 +71,7 @@ export function NeuxusNavPanel({
 
       <aside
         className={cn(
-          "fixed inset-y-0 left-0 z-40 flex h-dvh w-64 shrink-0 flex-col gap-3 border-border border-r bg-card px-4 py-4 transition-transform duration-200 lg:sticky lg:top-0 lg:z-auto lg:translate-x-0",
+          "fixed inset-y-0 left-0 z-40 flex h-dvh w-64 shrink-0 flex-col gap-3 border-border border-r bg-card px-4 py-4 transition-transform duration-200 motion-reduce:transition-none lg:sticky lg:top-0 lg:z-auto lg:translate-x-0",
           open ? "translate-x-0" : "-translate-x-full",
         )}
         id="neuxus-navigation"
@@ -119,7 +119,8 @@ export function NeuxusNavPanel({
                   onClick={onClose}
                 >
                   {item.label}
-                  <ExternalLink data-icon="inline-end" />
+                  <span className="sr-only"> (opens in a new tab)</span>
+                  <ExternalLink data-icon="inline-end" aria-hidden="true" />
                 </a>
               </Button>
             ) : (
@@ -129,7 +130,11 @@ export function NeuxusNavPanel({
                 variant={variant}
                 className={className}
               >
-                <Link to={item.href} onClick={onClose}>
+                <Link
+                  to={item.href}
+                  onClick={onClose}
+                  aria-current={selected ? "page" : undefined}
+                >
                   {item.label}
                 </Link>
               </Button>
@@ -151,7 +156,8 @@ export function NeuxusNavPanel({
               onClick={onClose}
             >
               Profile
-              <ExternalLink data-icon="inline-end" />
+              <span className="sr-only"> (opens in a new tab)</span>
+              <ExternalLink data-icon="inline-end" aria-hidden="true" />
             </a>
           </Button>
         ) : null}

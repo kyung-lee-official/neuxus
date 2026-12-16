@@ -13,6 +13,7 @@ import {
 } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { ErrorState, LoadingState } from "@/components/ui/state-panel";
 import {
   ApiError,
   getRetrieveSettings,
@@ -124,9 +125,13 @@ export function RetrieveSettingsBlock({
       </CardHeader>
       <CardContent>
         {settingsQuery.isLoading ? (
-          <p className="m-0 text-muted-foreground text-sm">
-            Loading retrieve settings…
-          </p>
+          <LoadingState label="Loading retrieve settings…" />
+        ) : settingsQuery.isError ? (
+          <ErrorState
+            title="Unable to load retrieve settings"
+            message={errorMessage(settingsQuery.error)}
+            onRetry={() => void settingsQuery.refetch()}
+          />
         ) : (
           <form
             className="flex flex-col gap-4"
@@ -134,62 +139,73 @@ export function RetrieveSettingsBlock({
               saveMutation.mutate(values),
             )}
           >
-            <div className="flex flex-col gap-1.5">
-              <Label htmlFor="retrieve-child-limit">Child limit (top-K)</Label>
-              <Input
-                id="retrieve-child-limit"
-                inputMode="numeric"
-                placeholder={
-                  placeholders ? String(placeholders.childLimit) : undefined
-                }
-                disabled={busy}
-                {...form.register("childLimit")}
-              />
-              <p className="m-0 text-muted-foreground text-xs">
-                Top-K child rows from the vector distance scan, before deduping
-                by parent.
-              </p>
-            </div>
+            <div className="grid gap-4 sm:grid-cols-3">
+              <div className="flex flex-col gap-1.5">
+                <Label htmlFor="retrieve-child-limit">
+                  Child limit (top-K)
+                </Label>
+                <Input
+                  id="retrieve-child-limit"
+                  inputMode="numeric"
+                  placeholder={
+                    placeholders ? String(placeholders.childLimit) : undefined
+                  }
+                  disabled={busy}
+                  {...form.register("childLimit")}
+                />
+                <p className="m-0 text-muted-foreground text-xs">
+                  Top-K child rows from the vector distance scan, before
+                  deduping by parent.
+                </p>
+              </div>
 
-            <div className="flex flex-col gap-1.5">
-              <Label htmlFor="retrieve-max-parents">Max parents</Label>
-              <Input
-                id="retrieve-max-parents"
-                inputMode="numeric"
-                placeholder={
-                  placeholders ? String(placeholders.maxParents) : undefined
-                }
-                disabled={busy}
-                {...form.register("maxParents")}
-              />
-              <p className="m-0 text-muted-foreground text-xs">
-                Max unique parents included in the LLM context.
-              </p>
-            </div>
+              <div className="flex flex-col gap-1.5">
+                <Label htmlFor="retrieve-max-parents">Max parents</Label>
+                <Input
+                  id="retrieve-max-parents"
+                  inputMode="numeric"
+                  placeholder={
+                    placeholders ? String(placeholders.maxParents) : undefined
+                  }
+                  disabled={busy}
+                  {...form.register("maxParents")}
+                />
+                <p className="m-0 text-muted-foreground text-xs">
+                  Max unique parents included in the LLM context.
+                </p>
+              </div>
 
-            <div className="flex flex-col gap-1.5">
-              <Label htmlFor="retrieve-max-characters">
-                Max characters (parent text)
-              </Label>
-              <Input
-                id="retrieve-max-characters"
-                inputMode="numeric"
-                placeholder={
-                  placeholders ? String(placeholders.maxCharacters) : undefined
-                }
-                disabled={busy}
-                {...form.register("maxCharacters")}
-              />
-              <p className="m-0 text-muted-foreground text-xs">
-                Hard cap on total parent-text characters (truncates after this).
-              </p>
+              <div className="flex flex-col gap-1.5">
+                <Label htmlFor="retrieve-max-characters">
+                  Max characters (parent text)
+                </Label>
+                <Input
+                  id="retrieve-max-characters"
+                  inputMode="numeric"
+                  placeholder={
+                    placeholders
+                      ? String(placeholders.maxCharacters)
+                      : undefined
+                  }
+                  disabled={busy}
+                  {...form.register("maxCharacters")}
+                />
+                <p className="m-0 text-muted-foreground text-xs">
+                  Hard cap on total parent-text characters (truncates after
+                  this).
+                </p>
+              </div>
             </div>
 
             {actionError ? (
-              <p className="m-0 text-destructive text-sm">{actionError}</p>
+              <p role="alert" className="m-0 text-destructive text-sm">
+                {actionError}
+              </p>
             ) : null}
             {saveMutation.isSuccess || resetMutation.isSuccess ? (
-              <p className="m-0 text-ok text-sm">Saved.</p>
+              <p role="status" className="m-0 text-ok text-sm">
+                Saved.
+              </p>
             ) : null}
 
             <div className="flex flex-wrap gap-2">
@@ -202,7 +218,7 @@ export function RetrieveSettingsBlock({
                 disabled={busy}
                 onClick={() => resetMutation.mutate()}
               >
-                Reset to defaults
+                {resetMutation.isPending ? "Resetting…" : "Reset to defaults"}
               </Button>
             </div>
           </form>

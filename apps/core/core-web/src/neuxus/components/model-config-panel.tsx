@@ -16,6 +16,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { ErrorState, LoadingState } from "@/components/ui/state-panel";
 import {
   ApiError,
   getProviderConnections,
@@ -144,13 +145,24 @@ export function ModelConfigPanel() {
       </Card>
 
       {providersQuery.isLoading || tasksQuery.isLoading ? (
-        <p className="m-0 text-muted-foreground text-sm">
-          Loading model tasks…
-        </p>
-      ) : tasksQuery.isError ? (
-        <p className="m-0 text-destructive text-sm">
-          {errorMessage(tasksQuery.error)}
-        </p>
+        <Card>
+          <CardContent>
+            <LoadingState label="Loading model tasks…" />
+          </CardContent>
+        </Card>
+      ) : providersQuery.isError || tasksQuery.isError ? (
+        <Card>
+          <CardContent>
+            <ErrorState
+              title="Unable to load model settings"
+              message={errorMessage(providersQuery.error ?? tasksQuery.error)}
+              onRetry={() => {
+                void providersQuery.refetch();
+                void tasksQuery.refetch();
+              }}
+            />
+          </CardContent>
+        </Card>
       ) : tasks ? (
         TASK_IDS.map((scenario) => (
           <ScenarioPanel
@@ -227,12 +239,10 @@ function ScenarioPanel({
             }
           >
             <SelectTrigger id={`model-${scenario}`} className="w-full">
-              <SelectValue placeholder="— select a configured model —" />
+              <SelectValue placeholder="Select a configured model" />
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value={NO_MODEL}>
-                — select a configured model —
-              </SelectItem>
+              <SelectItem value={NO_MODEL}>No model selected</SelectItem>
               {configured.map(({ model, provider }) => (
                 <SelectItem key={model.identifier} value={model.identifier}>
                   {model.displayName} · {provider.displayName}
@@ -248,20 +258,22 @@ function ScenarioPanel({
         </div>
 
         {updateMutation.isError ? (
-          <p className="m-0 text-destructive text-sm">
+          <p role="alert" className="m-0 text-destructive text-sm">
             {errorMessage(updateMutation.error)}
           </p>
         ) : null}
         {updateMutation.isSuccess ? (
-          <p className="m-0 text-ok text-sm">Saved.</p>
+          <p role="status" className="m-0 text-ok text-sm">
+            Saved.
+          </p>
         ) : null}
 
         {chosenModel ? (
           <Link
-            className="self-start text-primary text-sm underline-offset-4 hover:underline"
+            className="self-start rounded-sm text-primary text-sm underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
             to={`/neuxus/server-settings/providers/${chosenModel.provider.id}`}
           >
-            Test the model on provider page
+            Test this model on the provider page
           </Link>
         ) : null}
       </CardContent>

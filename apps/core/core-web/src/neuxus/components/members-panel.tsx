@@ -1,4 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { UsersRound } from "lucide-react";
 import { useState } from "react";
 import {
   AlertDialog,
@@ -21,6 +22,11 @@ import {
 } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import {
+  EmptyState,
+  ErrorState,
+  LoadingState,
+} from "@/components/ui/state-panel";
 import { useNeuxusAuth } from "@/neuxus/components/neuxus-shell";
 import {
   type AccountUser,
@@ -100,9 +106,7 @@ export function MembersPanel() {
   const actionError =
     (addMutation.isError ? errorMessage(addMutation.error) : null) ||
     (removeMutation.isError ? errorMessage(removeMutation.error) : null) ||
-    (transferMutation.isError ? errorMessage(transferMutation.error) : null) ||
-    (membersQuery.isError ? errorMessage(membersQuery.error) : null) ||
-    (candidatesQuery.isError ? errorMessage(candidatesQuery.error) : null);
+    (transferMutation.isError ? errorMessage(transferMutation.error) : null);
 
   const members = membersQuery.data ?? [];
   const candidates = candidatesQuery.data ?? [];
@@ -111,19 +115,26 @@ export function MembersPanel() {
     <div className="flex w-full flex-col gap-4">
       <Card>
         <CardHeader>
-          <CardTitle className="text-lg">Add a moderator</CardTitle>
+          <CardTitle className="text-2xl">Members</CardTitle>
           <CardDescription>
-            Search the account directory by email or name, select the person,
-            then add them. Moderators can use every admin screen; only an admin
-            can remove members or transfer the admin role.
+            Manage who can access the neuxus admin UI. Moderators can use every
+            admin screen; only an admin can remove members or transfer the admin
+            role.
           </CardDescription>
-          {actionError ? (
-            <p className="m-0 text-destructive text-sm">{actionError}</p>
-          ) : null}
         </CardHeader>
         <CardContent className="flex flex-col gap-3">
+          <h3 className="m-0 font-medium text-sm">Add a moderator</h3>
+          <p className="m-0 text-muted-foreground text-sm">
+            Search the account directory by email or name, then select the
+            person to add.
+          </p>
+          {actionError ? (
+            <p role="alert" className="m-0 text-destructive text-sm">
+              {actionError}
+            </p>
+          ) : null}
           {selected ? (
-            <div className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-border bg-background px-3 py-3">
+            <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-border bg-muted/20 px-3 py-3">
               <div className="flex min-w-0 flex-col">
                 <span className="break-all font-display text-base">
                   {selected.name.trim() || selected.email}
@@ -168,22 +179,26 @@ export function MembersPanel() {
               />
               {trimmed.length < 2 ? (
                 <p className="m-0 text-muted-foreground text-sm">
-                  Type at least two characters.
+                  Type at least two characters to search the account directory.
                 </p>
               ) : candidatesQuery.isLoading ? (
-                <p className="m-0 text-muted-foreground text-sm">Searching…</p>
+                <LoadingState label="Searching accounts…" />
+              ) : candidatesQuery.isError ? (
+                <p role="alert" className="m-0 text-destructive text-sm">
+                  {errorMessage(candidatesQuery.error)}
+                </p>
               ) : candidates.length === 0 ? (
                 <p className="m-0 text-muted-foreground text-sm">
                   No matching account. The person must sign up with the account
                   app first.
                 </p>
               ) : (
-                <ul className="m-0 flex max-h-72 list-none flex-col divide-y divide-border overflow-y-auto rounded-md border border-border p-0">
+                <ul className="m-0 flex max-h-72 list-none flex-col divide-y divide-border overflow-y-auto rounded-lg border border-border p-0">
                   {candidates.map((user) => (
                     <li key={user.id}>
                       <button
                         type="button"
-                        className="flex w-full min-w-0 flex-col items-start gap-0.5 px-3 py-2 text-left hover:bg-muted"
+                        className="flex w-full min-w-0 flex-col items-start gap-0.5 px-3 py-2.5 text-left hover:bg-muted/50 focus-visible:bg-muted/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset"
                         onClick={() => setSelected(user)}
                       >
                         <span className="break-all font-display text-sm">
@@ -204,7 +219,7 @@ export function MembersPanel() {
 
       <Card>
         <CardHeader>
-          <CardTitle className="text-lg">Members</CardTitle>
+          <CardTitle className="text-lg">Current members</CardTitle>
           <CardDescription>
             The admin and every moderator. Exactly one account holds the admin
             role.
@@ -212,11 +227,19 @@ export function MembersPanel() {
         </CardHeader>
         <CardContent>
           {membersQuery.isLoading ? (
-            <p className="m-0 text-muted-foreground text-sm">Loading…</p>
+            <LoadingState label="Loading members…" />
+          ) : membersQuery.isError ? (
+            <ErrorState
+              title="Unable to load members"
+              message={errorMessage(membersQuery.error)}
+              onRetry={() => void membersQuery.refetch()}
+            />
           ) : members.length === 0 ? (
-            <p className="m-0 text-muted-foreground text-sm">
-              No members yet. Run the seeding script first.
-            </p>
+            <EmptyState
+              icon={UsersRound}
+              title="No members yet"
+              description="Run the seeding script to create the first admin account."
+            />
           ) : (
             <ul className="m-0 flex list-none flex-col gap-3 p-0">
               {members.map((member) => {
@@ -225,11 +248,11 @@ export function MembersPanel() {
                 return (
                   <li
                     key={member.accountUserId}
-                    className="flex flex-col gap-2 rounded-md border border-border bg-background px-3 py-3"
+                    className="flex flex-col gap-3 rounded-lg border border-border bg-background p-4"
                   >
-                    <div className="flex flex-wrap items-center justify-between gap-2">
-                      <div className="flex min-w-0 flex-col">
-                        <span className="flex flex-wrap items-center gap-2 font-display text-base">
+                    <div className="flex flex-wrap items-start justify-between gap-3">
+                      <div className="flex min-w-0 flex-col gap-0.5">
+                        <span className="flex flex-wrap items-center gap-2 font-medium text-base">
                           <span className="break-all">
                             {displayName(member)}
                           </span>
@@ -248,7 +271,7 @@ export function MembersPanel() {
                         </span>
                         <span className="text-muted-foreground text-xs">
                           <span className="break-all">
-                            {member.email ?? "no email on record"}
+                            {member.email ?? "No email on record"}
                           </span>
                           {" · Added "}
                           {formatDateTime(member.createdAt)}
@@ -256,7 +279,7 @@ export function MembersPanel() {
                       </div>
 
                       {isAdmin && member.role === "moderator" ? (
-                        <div className="flex shrink-0 items-center gap-1.5">
+                        <div className="flex shrink-0 flex-wrap items-center gap-1.5">
                           <AlertDialog>
                             <AlertDialogTrigger asChild>
                               <Button

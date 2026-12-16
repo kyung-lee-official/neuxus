@@ -1,5 +1,6 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { TriangleAlert } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { useForm } from "react-hook-form";
 import { z } from "zod";
@@ -13,6 +14,7 @@ import {
 } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { LoadingState } from "@/components/ui/state-panel";
 import {
   ApiError,
   type CorpusOperation,
@@ -64,9 +66,12 @@ type ActionKey =
   | "caption";
 
 function hintClass(tone: SyncHint["tone"]): string {
-  if (tone === "ok") return "m-0 text-ok text-sm";
-  if (tone === "danger") return "m-0 text-destructive text-sm";
-  return "m-0 text-muted-foreground text-sm";
+  const base = "m-0 rounded-lg border px-3 py-2 text-sm";
+  if (tone === "ok") return `${base} border-ok/30 bg-ok/5 text-ok`;
+  if (tone === "danger") {
+    return `${base} border-destructive/30 bg-destructive/5 text-destructive`;
+  }
+  return `${base} border-border bg-muted/30 text-muted-foreground`;
 }
 
 const STAGE_LABELS: Record<Exclude<CorpusStatus["stage"], null>, string> = {
@@ -434,15 +439,19 @@ export function CorpusSettingsBlock({
         </CardDescription>
       </CardHeader>
       <CardContent className="flex flex-col gap-4">
-        <p className="m-0 text-destructive/80 text-sm">
-          Add this machine's SSH public key to the git repo (deploy key or
-          collaborator). Otherwise clone and pull may fail.
-        </p>
+        <div className="flex items-start gap-2.5 rounded-lg border border-warning/30 bg-warning/10 px-3 py-2.5 text-amber-800 text-sm dark:bg-warning/10 dark:text-warning">
+          <TriangleAlert
+            aria-hidden="true"
+            className="mt-0.5 size-4 shrink-0"
+          />
+          <p className="m-0">
+            Add this machine's SSH public key to the git repo (deploy key or
+            collaborator). Otherwise clone and pull may fail.
+          </p>
+        </div>
 
         {settingsQuery.isLoading ? (
-          <p className="m-0 text-muted-foreground text-sm">
-            Loading corpus settings…
-          </p>
+          <LoadingState label="Loading corpus settings…" />
         ) : (
           <form
             className="flex flex-col gap-4"
@@ -451,30 +460,41 @@ export function CorpusSettingsBlock({
               saveMutation.mutate(values);
             })}
           >
-            <div className="flex flex-col gap-1.5">
-              <Label htmlFor="corpus-repo-url">Repo URL</Label>
-              <Input
-                id="corpus-repo-url"
-                placeholder="https://github.com/org/kb.git"
-                disabled={busy}
-                {...form.register("repoUrl")}
-              />
-            </div>
-            <div className="flex flex-col gap-1.5">
-              <Label htmlFor="corpus-branch">Branch</Label>
-              <Input
-                id="corpus-branch"
-                placeholder="main"
-                disabled={busy}
-                {...form.register("branch")}
-              />
+            <div className="grid gap-4 sm:grid-cols-2">
+              <div className="flex flex-col gap-1.5">
+                <Label htmlFor="corpus-repo-url">Repo URL</Label>
+                <Input
+                  id="corpus-repo-url"
+                  placeholder="https://github.com/org/kb.git"
+                  disabled={busy}
+                  {...form.register("repoUrl")}
+                />
+              </div>
+              <div className="flex flex-col gap-1.5">
+                <Label htmlFor="corpus-branch">Branch</Label>
+                <Input
+                  id="corpus-branch"
+                  placeholder="main"
+                  disabled={busy}
+                  {...form.register("branch")}
+                />
+              </div>
             </div>
             <p className="m-0 font-mono text-muted-foreground text-xs">
               Last synced SHA: {lastSyncedSha ?? "none"}
             </p>
-            {hint ? <p className={hintClass(hint.tone)}>{hint.text}</p> : null}
+            {hint ? (
+              <p
+                role={hint.tone === "danger" ? "alert" : "status"}
+                className={hintClass(hint.tone)}
+              >
+                {hint.text}
+              </p>
+            ) : null}
             {saveMutation.isSuccess ? (
-              <p className="m-0 text-ok text-sm">Saved.</p>
+              <p role="status" className="m-0 text-ok text-sm">
+                Saved.
+              </p>
             ) : null}
             <div className="flex flex-wrap gap-2">
               <Button type="submit" disabled={busy}>
@@ -537,12 +557,14 @@ export function CorpusSettingsBlock({
               </Button>
             </div>
             {!running ? (
-              <p className="m-0 text-muted-foreground text-xs">
-                Clone and Pull only update the git checkout. Ingest walks the
-                checkout into pages. Chunkify re-chunks all pages and re-embeds
-                their children. Caption re-captions and embeds image
-                descriptions.
-              </p>
+              <div className="rounded-lg border border-border bg-muted/20 p-3">
+                <p className="m-0 text-muted-foreground text-xs leading-relaxed">
+                  Clone and Pull only update the git checkout. Ingest walks the
+                  checkout into pages. Chunkify rebuilds pages whose inputs
+                  changed and embeds missing vectors. Caption captions and
+                  embeds image descriptions.
+                </p>
+              </div>
             ) : null}
           </form>
         )}

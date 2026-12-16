@@ -1,5 +1,6 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { Check, Copy, KeyRound } from "lucide-react";
 import { useState } from "react";
 import { useForm } from "react-hook-form";
 import { z } from "zod";
@@ -23,6 +24,11 @@ import {
 } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import {
+  EmptyState,
+  ErrorState,
+  LoadingState,
+} from "@/components/ui/state-panel";
 import {
   ApiError,
   createServiceToken,
@@ -102,8 +108,7 @@ export function ServiceTokensPanel() {
   const actionError =
     (createMutation.isError ? errorMessage(createMutation.error) : null) ||
     (rotateMutation.isError ? errorMessage(rotateMutation.error) : null) ||
-    (deleteMutation.isError ? errorMessage(deleteMutation.error) : null) ||
-    (tokensQuery.isError ? errorMessage(tokensQuery.error) : null);
+    (deleteMutation.isError ? errorMessage(deleteMutation.error) : null);
 
   async function copyToken(token: ServiceToken) {
     try {
@@ -121,15 +126,12 @@ export function ServiceTokensPanel() {
     <div className="flex w-full flex-col gap-4">
       <Card>
         <CardHeader>
-          <CardTitle className="text-lg">Client service tokens</CardTitle>
+          <CardTitle className="text-2xl">Service tokens</CardTitle>
           <CardDescription>
             One token per client app. Give the token to the app that calls the
             business API. Tokens are shown in plaintext; rotate immediately if
             one leaks.
           </CardDescription>
-          {actionError ? (
-            <p className="m-0 text-destructive text-sm">{actionError}</p>
-          ) : null}
         </CardHeader>
         <CardContent>
           <form
@@ -153,9 +155,19 @@ export function ServiceTokensPanel() {
               ) : null}
             </div>
             <Button type="submit" disabled={busy}>
-              Create token
+              {createMutation.isPending ? "Creating…" : "Create token"}
             </Button>
           </form>
+          {actionError ? (
+            <p role="alert" className="m-0 mt-3 text-destructive text-sm">
+              {actionError}
+            </p>
+          ) : null}
+          {createMutation.isSuccess ? (
+            <p role="status" className="m-0 mt-3 text-ok text-sm">
+              Token created.
+            </p>
+          ) : null}
         </CardContent>
       </Card>
 
@@ -169,21 +181,29 @@ export function ServiceTokensPanel() {
         </CardHeader>
         <CardContent>
           {tokensQuery.isLoading ? (
-            <p className="m-0 text-muted-foreground text-sm">Loading…</p>
+            <LoadingState label="Loading tokens…" />
+          ) : tokensQuery.isError ? (
+            <ErrorState
+              title="Unable to load tokens"
+              message={errorMessage(tokensQuery.error)}
+              onRetry={() => void tokensQuery.refetch()}
+            />
           ) : tokens.length === 0 ? (
-            <p className="m-0 text-muted-foreground text-sm">
-              No service tokens yet. Create one above.
-            </p>
+            <EmptyState
+              icon={KeyRound}
+              title="No service tokens yet"
+              description="Create a token above to let a client app call the business API."
+            />
           ) : (
             <ul className="m-0 flex list-none flex-col gap-3 p-0">
               {tokens.map((token) => (
                 <li
                   key={token.id}
-                  className="flex flex-col gap-2 rounded-md border border-border bg-background px-3 py-3"
+                  className="flex flex-col gap-3 rounded-lg border border-border bg-background p-4"
                 >
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <div className="flex flex-col">
-                      <span className="font-display text-base">
+                  <div className="flex flex-wrap items-start justify-between gap-3">
+                    <div className="flex min-w-0 flex-col gap-0.5">
+                      <span className="break-words font-medium text-base">
                         {token.name}
                       </span>
                       <span className="text-muted-foreground text-xs">
@@ -191,7 +211,7 @@ export function ServiceTokensPanel() {
                         {formatDateTime(token.updatedAt)}
                       </span>
                     </div>
-                    <div className="flex shrink-0 items-center gap-1.5">
+                    <div className="flex shrink-0 flex-wrap items-center gap-1.5">
                       <Button
                         type="button"
                         variant="outline"
@@ -199,6 +219,11 @@ export function ServiceTokensPanel() {
                         disabled={busy}
                         onClick={() => void copyToken(token)}
                       >
+                        {copiedId === token.id ? (
+                          <Check aria-hidden="true" />
+                        ) : (
+                          <Copy aria-hidden="true" />
+                        )}
                         {copiedId === token.id ? "Copied" : "Copy"}
                       </Button>
                       <Button
@@ -245,7 +270,7 @@ export function ServiceTokensPanel() {
                       </AlertDialog>
                     </div>
                   </div>
-                  <code className="break-all font-mono text-muted-foreground text-xs">
+                  <code className="break-all rounded-md border border-border bg-muted/40 px-2.5 py-2 font-mono text-foreground text-xs">
                     {token.token}
                   </code>
                 </li>

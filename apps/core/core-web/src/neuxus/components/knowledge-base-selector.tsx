@@ -55,8 +55,8 @@ export function KnowledgeBaseSelector({
         </SelectContent>
       </Select>
       {query.isError ? (
-        <span className="text-destructive text-xs">
-          Could not load knowledge bases.
+        <span role="alert" className="text-destructive text-xs">
+          Could not load knowledge bases. Try reloading the page.
         </span>
       ) : null}
     </div>

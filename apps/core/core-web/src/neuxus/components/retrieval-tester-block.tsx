@@ -1,5 +1,6 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useMutation } from "@tanstack/react-query";
+import { Search } from "lucide-react";
 import { Controller, useForm } from "react-hook-form";
 import { z } from "zod";
 import { Badge } from "@/components/ui/badge";
@@ -15,6 +16,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Separator } from "@/components/ui/separator";
+import { EmptyState, ErrorState } from "@/components/ui/state-panel";
 import { Textarea } from "@/components/ui/textarea";
 import {
   ApiError,
@@ -35,19 +37,19 @@ function scoreText(score: number): string {
 
 function ParentCard({ parent }: { parent: RetrieveParentResult }) {
   return (
-    <article className="flex flex-col gap-1.5 rounded-md border border-border bg-background p-3">
-      <div className="flex flex-wrap items-baseline justify-between gap-2">
-        <h4 className="m-0 font-display text-foreground text-sm">
+    <article className="flex flex-col gap-2 rounded-lg border border-border bg-background p-4">
+      <div className="flex flex-wrap items-start justify-between gap-2">
+        <h4 className="m-0 font-medium text-foreground text-sm">
           {parent.title || parent.pageId}
         </h4>
         <Badge variant="outline" className="font-mono">
           score {scoreText(parent.score)}
         </Badge>
       </div>
-      <p className="m-0 font-mono text-muted-foreground text-xs">
+      <p className="m-0 break-all font-mono text-muted-foreground text-xs">
         {parent.knowledgeBaseId} · {parent.pageId} · {parent.parentId}
       </p>
-      <pre className="m-0 whitespace-pre-wrap break-words font-sans text-foreground text-sm leading-snug">
+      <pre className="m-0 whitespace-pre-wrap break-words font-sans text-foreground text-sm leading-relaxed">
         {parent.text}
       </pre>
     </article>
@@ -56,19 +58,19 @@ function ParentCard({ parent }: { parent: RetrieveParentResult }) {
 
 function ImageCard({ image }: { image: RetrieveImageResult }) {
   return (
-    <article className="flex flex-col gap-1.5 rounded-md border border-border bg-background p-3">
-      <div className="flex flex-wrap items-baseline justify-between gap-2">
-        <h4 className="m-0 font-display text-foreground text-sm">
+    <article className="flex flex-col gap-2 rounded-lg border border-border bg-background p-4">
+      <div className="flex flex-wrap items-start justify-between gap-2">
+        <h4 className="m-0 font-medium text-foreground text-sm">
           {image.title || image.pageId}
         </h4>
         <Badge variant="outline" className="font-mono">
           score {scoreText(image.score)}
         </Badge>
       </div>
-      <p className="m-0 font-mono text-muted-foreground text-xs">
+      <p className="m-0 break-all font-mono text-muted-foreground text-xs">
         {image.knowledgeBaseId} · {image.pageId} · {image.imagePath}
       </p>
-      <p className="m-0 text-foreground text-sm leading-snug">
+      <p className="m-0 text-foreground text-sm leading-relaxed">
         {image.description}
       </p>
     </article>
@@ -206,20 +208,21 @@ export function RetrievalTesterBlock({
         </form>
 
         {mutation.isError ? (
-          <p className="m-0 text-destructive text-sm">
-            {errorMessage(mutation.error)}
-          </p>
+          <ErrorState
+            title="Retrieval failed"
+            message={errorMessage(mutation.error)}
+          />
         ) : null}
 
         {result ? (
-          <div className="flex flex-col gap-3">
+          <div className="flex flex-col gap-4">
             <Separator />
             {result.warnings && result.warnings.length > 0 ? (
-              <ul className="m-0 flex list-none flex-col gap-1.5 p-0">
+              <ul className="m-0 flex list-none flex-col gap-2 p-0">
                 {result.warnings.map((warning) => (
                   <li
                     key={`${warning.code}:${warning.knowledgeBaseId}`}
-                    className="rounded-md border border-destructive bg-background px-2.5 py-1.5 text-destructive text-xs"
+                    className="rounded-lg border border-destructive/30 bg-destructive/5 px-3 py-2 text-destructive text-xs"
                   >
                     <span className="font-mono">{warning.knowledgeBaseId}</span>{" "}
                     · {warning.message}
@@ -229,13 +232,15 @@ export function RetrievalTesterBlock({
             ) : null}
 
             {result.outcome.kind === "no_hits" ? (
-              <p className="m-0 text-muted-foreground text-sm">
-                No hits. The question embedded successfully, but neither parents
-                nor image descriptions matched.
-              </p>
+              <EmptyState
+                icon={Search}
+                title="No evidence found"
+                description="The question embedded successfully, but neither parent chunks nor image descriptions matched."
+                className="py-8"
+              />
             ) : (
               <>
-                <p className="m-0 font-mono text-muted-foreground text-xs">
+                <p className="m-0 rounded-lg border border-border bg-muted/30 px-3 py-2.5 font-mono text-muted-foreground text-xs leading-relaxed">
                   {hits?.signals.hits ?? 0} child hits ·{" "}
                   {hits?.signals.usedParents ?? 0} parents ·{" "}
                   {hits?.images.length ?? 0} images · top{" "}
@@ -249,8 +254,8 @@ export function RetrievalTesterBlock({
                   {hits?.signals.truncated ? " · truncated" : ""}
                 </p>
 
-                <div className="flex flex-col gap-2">
-                  <h3 className="m-0 font-display text-base text-foreground">
+                <div className="flex flex-col gap-2.5">
+                  <h3 className="m-0 font-medium text-base text-foreground">
                     Parents ({hits?.parents.length ?? 0})
                   </h3>
                   {hits && hits.parents.length > 0 ? (
@@ -267,8 +272,8 @@ export function RetrievalTesterBlock({
                   )}
                 </div>
 
-                <div className="flex flex-col gap-2">
-                  <h3 className="m-0 font-display text-base text-foreground">
+                <div className="flex flex-col gap-2.5">
+                  <h3 className="m-0 font-medium text-base text-foreground">
                     Images ({hits?.images.length ?? 0})
                   </h3>
                   {hits && hits.images.length > 0 ? (
@@ -286,8 +291,8 @@ export function RetrievalTesterBlock({
                 </div>
 
                 {hits?.children && hits.children.length > 0 ? (
-                  <details className="rounded-md border border-border bg-background p-3">
-                    <summary className="cursor-pointer font-display text-foreground text-sm">
+                  <details className="rounded-lg border border-border bg-background p-3">
+                    <summary className="cursor-pointer rounded-sm font-medium text-foreground text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
                       Raw child hits ({hits.children.length})
                     </summary>
                     <ul className="m-0 mt-2 flex list-none flex-col gap-2 p-0">
@@ -311,8 +316,8 @@ export function RetrievalTesterBlock({
               </>
             )}
 
-            <details className="rounded-md border border-border bg-background p-3">
-              <summary className="cursor-pointer font-display text-foreground text-sm">
+            <details className="rounded-lg border border-border bg-background p-3">
+              <summary className="cursor-pointer rounded-sm font-medium text-foreground text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
                 Raw JSON
               </summary>
               <pre className="m-0 mt-2 max-h-80 overflow-auto whitespace-pre-wrap break-words font-mono text-xs leading-snug">

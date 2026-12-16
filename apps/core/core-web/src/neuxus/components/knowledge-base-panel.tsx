@@ -1,5 +1,6 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { Database } from "lucide-react";
 import { Suspense, useEffect, useState } from "react";
 import { useForm } from "react-hook-form";
 import { Link } from "react-router-dom";
@@ -14,6 +15,11 @@ import {
 } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import {
+  EmptyState,
+  ErrorState,
+  LoadingState,
+} from "@/components/ui/state-panel";
 import {
   ApiError,
   createKnowledgeBase,
@@ -85,10 +91,10 @@ function CreateBaseForm({
 
   return (
     <form
-      className="flex flex-col gap-3 rounded-md border border-border bg-background p-4"
+      className="flex flex-col gap-4 rounded-lg border border-border bg-muted/20 p-4"
       onSubmit={form.handleSubmit((values) => createMutation.mutate(values))}
     >
-      <h3 className="m-0 font-display text-base text-foreground">
+      <h3 className="m-0 font-medium text-base text-foreground">
         New knowledge base
       </h3>
       <div className="flex flex-col gap-1.5">
@@ -97,6 +103,7 @@ function CreateBaseForm({
           id="kb-create-id"
           placeholder="docs"
           disabled={createMutation.isPending}
+          aria-invalid={!!form.formState.errors.id}
           {...form.register("id")}
         />
         {form.formState.errors.id ? (
@@ -111,6 +118,7 @@ function CreateBaseForm({
           id="kb-create-name"
           placeholder="Product docs"
           disabled={createMutation.isPending}
+          aria-invalid={!!form.formState.errors.name}
           {...form.register("name")}
         />
         {form.formState.errors.name ? (
@@ -120,13 +128,13 @@ function CreateBaseForm({
         ) : null}
       </div>
       {createMutation.isError ? (
-        <p className="m-0 text-destructive text-sm">
+        <p role="alert" className="m-0 text-destructive text-sm">
           {errorMessage(createMutation.error)}
         </p>
       ) : null}
       <div className="flex flex-wrap gap-2">
         <Button type="submit" disabled={createMutation.isPending}>
-          {createMutation.isPending ? "Creating…" : "Create"}
+          {createMutation.isPending ? "Creating…" : "Create knowledge base"}
         </Button>
         <Button
           type="button"
@@ -176,10 +184,10 @@ function RenameBaseForm({
 
   return (
     <form
-      className="flex flex-col gap-3 rounded-md border border-border bg-background p-4"
+      className="flex flex-col gap-4 rounded-lg border border-border bg-muted/20 p-4"
       onSubmit={form.handleSubmit((values) => renameMutation.mutate(values))}
     >
-      <h3 className="m-0 font-display text-base text-foreground">
+      <h3 className="m-0 font-medium text-base text-foreground">
         Rename {base.id}
       </h3>
       <div className="flex flex-col gap-1.5">
@@ -187,6 +195,7 @@ function RenameBaseForm({
         <Input
           id="kb-rename-name"
           disabled={renameMutation.isPending}
+          aria-invalid={!!form.formState.errors.name}
           {...form.register("name")}
         />
         {form.formState.errors.name ? (
@@ -196,13 +205,13 @@ function RenameBaseForm({
         ) : null}
       </div>
       {renameMutation.isError ? (
-        <p className="m-0 text-destructive text-sm">
+        <p role="alert" className="m-0 text-destructive text-sm">
           {errorMessage(renameMutation.error)}
         </p>
       ) : null}
       <div className="flex flex-wrap gap-2">
         <Button type="submit" disabled={renameMutation.isPending}>
-          {renameMutation.isPending ? "Saving…" : "Save"}
+          {renameMutation.isPending ? "Saving…" : "Save name"}
         </Button>
         <Button
           type="button"
@@ -241,13 +250,13 @@ function DeleteBaseConfirm({
   });
 
   return (
-    <div className="flex flex-col gap-3 rounded-md border border-destructive/60 bg-background p-4">
+    <div className="flex flex-col gap-3 rounded-lg border border-destructive/30 bg-destructive/5 p-4">
       <p className="m-0 text-foreground text-sm">
         Delete <span className="font-mono">{base.id}</span>? This removes its
         pages, chunks, and vectors.
       </p>
       {deleteMutation.isError ? (
-        <p className="m-0 text-destructive text-sm">
+        <p role="alert" className="m-0 text-destructive text-sm">
           {errorMessage(deleteMutation.error)}
         </p>
       ) : null}
@@ -258,7 +267,7 @@ function DeleteBaseConfirm({
           disabled={deleteMutation.isPending}
           onClick={() => deleteMutation.mutate()}
         >
-          {deleteMutation.isPending ? "Deleting…" : "Delete"}
+          {deleteMutation.isPending ? "Deleting…" : "Delete knowledge base"}
         </Button>
         <Button
           type="button"
@@ -323,7 +332,7 @@ export function KnowledgeBasePanel() {
               variant="outline"
               onClick={() => switchPanel("create")}
             >
-              New
+              New knowledge base
             </Button>
             <Button
               type="button"
@@ -388,32 +397,27 @@ export function KnowledgeBasePanel() {
       {basesQuery.isLoading ? (
         <Card>
           <CardContent>
-            <p className="m-0 text-muted-foreground text-sm">
-              Loading knowledge bases…
-            </p>
+            <LoadingState label="Loading knowledge bases…" />
           </CardContent>
         </Card>
       ) : basesQuery.isError ? (
         <Card>
-          <CardContent className="flex flex-col items-start gap-2">
-            <p className="m-0 text-destructive text-sm">
-              {errorMessage(basesQuery.error)}
-            </p>
-            <Button
-              type="button"
-              variant="outline"
-              onClick={() => void basesQuery.refetch()}
-            >
-              Retry
-            </Button>
+          <CardContent>
+            <ErrorState
+              title="Unable to load knowledge bases"
+              message={errorMessage(basesQuery.error)}
+              onRetry={() => void basesQuery.refetch()}
+            />
           </CardContent>
         </Card>
       ) : !selected ? (
         <Card>
           <CardContent>
-            <p className="m-0 text-muted-foreground text-sm">
-              No knowledge bases yet. Use <strong>New</strong> to create one.
-            </p>
+            <EmptyState
+              icon={Database}
+              title="No knowledge bases yet"
+              description="Use New knowledge base above to create the first one."
+            />
           </CardContent>
         </Card>
       ) : (
@@ -422,8 +426,8 @@ export function KnowledgeBasePanel() {
             <Card>
               <CardContent>
                 <p className="m-0 text-muted-foreground text-sm">
-                  Direct-write knowledge base — no corpus. Page editing is
-                  coming later.
+                  This is a direct-write knowledge base with no corpus. Page
+                  editing is not available yet.
                 </p>
               </CardContent>
             </Card>
@@ -442,9 +446,7 @@ export function KnowledgeBasePanel() {
             fallback={
               <Card>
                 <CardContent>
-                  <p className="m-0 text-muted-foreground text-sm">
-                    Loading pages…
-                  </p>
+                  <LoadingState label="Loading pages…" />
                 </CardContent>
               </Card>
             }

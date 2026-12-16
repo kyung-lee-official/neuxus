@@ -1,3 +1,4 @@
+import { ShieldCheck, UserX } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
   Card,
@@ -38,6 +39,13 @@ export function NeuxusAuthPanel({
   return (
     <Card className="w-full max-w-md">
       <CardHeader>
+        <div className="mb-2 grid size-10 place-items-center rounded-xl bg-primary/10 text-primary">
+          {notMember ? (
+            <UserX className="size-5" aria-hidden="true" />
+          ) : (
+            <ShieldCheck className="size-5" aria-hidden="true" />
+          )}
+        </div>
         <CardTitle className="text-2xl">
           {notMember ? "Not authorized" : "NEUXUS sign in"}
         </CardTitle>

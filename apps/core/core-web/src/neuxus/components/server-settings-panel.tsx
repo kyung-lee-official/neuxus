@@ -86,7 +86,7 @@ function NukeDbBlock({
       </CardHeader>
       <CardContent className="flex flex-col gap-3">
         {nukeMutation.isError ? (
-          <p className="m-0 text-destructive text-sm">
+          <p role="alert" className="m-0 text-destructive text-sm">
             {errorMessage(nukeMutation.error)}
           </p>
         ) : null}

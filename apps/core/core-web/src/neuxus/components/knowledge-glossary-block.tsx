@@ -1,6 +1,7 @@
 "use client";
 
 import { useQuery } from "@tanstack/react-query";
+import { BookOpen } from "lucide-react";
 import {
   Card,
   CardContent,
@@ -8,6 +9,11 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
+import {
+  EmptyState,
+  ErrorState,
+  LoadingState,
+} from "@/components/ui/state-panel";
 import { getKnowledgeGlossary, knowledgeGlossaryQueryKey } from "../lib/api";
 
 export function KnowledgeGlossaryBlock({
@@ -27,7 +33,7 @@ export function KnowledgeGlossaryBlock({
   return (
     <Card>
       <CardHeader>
-        <CardTitle>Glossary</CardTitle>
+        <CardTitle className="text-lg">Glossary</CardTitle>
         <CardDescription>
           Preferred terminology for generated answers.
           {!writable && (
@@ -41,31 +47,38 @@ export function KnowledgeGlossaryBlock({
       </CardHeader>
       <CardContent>
         {glossary.isPending ? (
-          <p className="text-muted-foreground text-sm">Loading glossary…</p>
+          <LoadingState label="Loading glossary…" />
         ) : glossary.isError ? (
-          <p role="alert" className="text-destructive text-sm">
-            Could not load glossary: {glossary.error.message}
-          </p>
+          <ErrorState
+            title="Unable to load glossary"
+            message={glossary.error.message}
+            onRetry={() => void glossary.refetch()}
+          />
         ) : glossary.data.entries.length === 0 ? (
-          <p className="text-muted-foreground text-sm">No glossary entries.</p>
+          <EmptyState
+            icon={BookOpen}
+            title="No glossary entries"
+            description="Add terminology to corpus.yaml and run Ingest to publish it here."
+            className="py-8"
+          />
         ) : (
-          <div className="overflow-x-auto">
+          <div className="overflow-x-auto rounded-lg border border-border">
             <table
               aria-label="Glossary entries"
               className="w-full text-left text-sm"
             >
-              <thead>
-                <tr className="border-b">
-                  <th scope="col" className="p-2">
+              <thead className="bg-muted/30 text-muted-foreground text-xs">
+                <tr className="border-border border-b">
+                  <th scope="col" className="px-4 py-2.5 font-medium">
                     English term
                   </th>
-                  <th scope="col" className="p-2">
+                  <th scope="col" className="px-4 py-2.5 font-medium">
                     When to use it
                   </th>
-                  <th scope="col" className="p-2">
+                  <th scope="col" className="px-4 py-2.5 font-medium">
                     Locale
                   </th>
-                  <th scope="col" className="p-2">
+                  <th scope="col" className="px-4 py-2.5 font-medium">
                     Preferred term
                   </th>
                 </tr>
@@ -74,16 +87,16 @@ export function KnowledgeGlossaryBlock({
                 {glossary.data.entries.map((entry) => (
                   <tr
                     key={entry.id}
-                    className="border-b align-top last:border-0"
+                    className="border-border border-b align-top last:border-0"
                   >
-                    <th scope="row" lang="en" className="p-2 font-medium">
+                    <th scope="row" lang="en" className="px-4 py-3 font-medium">
                       {entry.sourceTerm}
                     </th>
-                    <td lang="en" className="p-2">
+                    <td lang="en" className="px-4 py-3">
                       {entry.sourceExplanation}
                     </td>
-                    <td className="p-2">{entry.targetLocale}</td>
-                    <td lang={entry.targetLocale} className="p-2">
+                    <td className="px-4 py-3">{entry.targetLocale}</td>
+                    <td lang={entry.targetLocale} className="px-4 py-3">
                       {entry.targetTerm}
                     </td>
                   </tr>

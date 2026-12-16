@@ -14,8 +14,9 @@ function errorMessage(err: unknown): string {
   return String(err);
 }
 
-/** Wraps to its own full-width line inside the model row's flex-wrap header. */
-const RESULT_CLASS = "m-0 basis-full text-xs";
+/** Wraps to its own full-width line inside the model row's tester area. */
+const RESULT_CLASS =
+  "m-0 basis-full rounded-md border px-2.5 py-2 text-xs leading-relaxed";
 
 type TesterProps = {
   apiKey: string;
@@ -47,12 +48,17 @@ export function EmbeddingTester({
         {mutation.isPending ? "Embedding…" : "Test embed"}
       </Button>
       {mutation.isError ? (
-        <p className={`${RESULT_CLASS} text-destructive`}>
+        <p
+          role="alert"
+          className={`${RESULT_CLASS} border-destructive/30 bg-destructive/5 text-destructive`}
+        >
           {errorMessage(mutation.error)}
         </p>
       ) : null}
       {result && !mutation.isPending ? (
-        <p className={`${RESULT_CLASS} text-muted-foreground`}>
+        <p
+          className={`${RESULT_CLASS} border-border bg-muted/30 text-muted-foreground`}
+        >
           dim {result.dim} ·{" "}
           <span className="break-all font-mono text-foreground">
             [{preview.map((n) => n.toFixed(4)).join(", ")}
@@ -85,12 +91,17 @@ export function TextChatTester({
         {mutation.isPending ? "Sending…" : "Test chat"}
       </Button>
       {mutation.isError ? (
-        <p className={`${RESULT_CLASS} text-destructive`}>
+        <p
+          role="alert"
+          className={`${RESULT_CLASS} border-destructive/30 bg-destructive/5 text-destructive`}
+        >
           {errorMessage(mutation.error)}
         </p>
       ) : null}
       {mutation.data && !mutation.isPending ? (
-        <p className={`${RESULT_CLASS} whitespace-pre-wrap text-foreground`}>
+        <p
+          className={`${RESULT_CLASS} whitespace-pre-wrap border-border bg-muted/30 text-foreground`}
+        >
           {mutation.data.response}
         </p>
       ) : null}
@@ -119,12 +130,17 @@ export function ImageChatTester({
         {mutation.isPending ? "Sending…" : "Test image"}
       </Button>
       {mutation.isError ? (
-        <p className={`${RESULT_CLASS} text-destructive`}>
+        <p
+          role="alert"
+          className={`${RESULT_CLASS} border-destructive/30 bg-destructive/5 text-destructive`}
+        >
           {errorMessage(mutation.error)}
         </p>
       ) : null}
       {mutation.data && !mutation.isPending ? (
-        <p className={`${RESULT_CLASS} whitespace-pre-wrap text-foreground`}>
+        <p
+          className={`${RESULT_CLASS} whitespace-pre-wrap border-border bg-muted/30 text-foreground`}
+        >
           {mutation.data.response}
         </p>
       ) : null}
