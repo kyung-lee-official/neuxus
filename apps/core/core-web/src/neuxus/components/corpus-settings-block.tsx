@@ -23,6 +23,7 @@ import {
   getCorpusSettings,
   getCorpusStatus,
   knowledgeGlossaryQueryKey,
+  listKnowledgeImages,
   listKnowledgePages,
   pullCorpus,
   putCorpusSettings,
@@ -195,6 +196,10 @@ export function CorpusSettingsBlock({
     queryKey: UserQueryKey.KnowledgePages(knowledgeBaseId),
     queryFn: () => listKnowledgePages(actorApiKey, knowledgeBaseId),
   });
+  const imagesQuery = useQuery({
+    queryKey: UserQueryKey.KnowledgeImages(knowledgeBaseId),
+    queryFn: () => listKnowledgeImages(actorApiKey, knowledgeBaseId),
+  });
 
   const form = useForm<CorpusValues>({
     resolver: zodResolver(corpusSchema),
@@ -297,6 +302,9 @@ export function CorpusSettingsBlock({
       void queryClient.invalidateQueries({
         queryKey: UserQueryKey.KnowledgePages(knowledgeBaseId),
       });
+      void queryClient.invalidateQueries({
+        queryKey: UserQueryKey.KnowledgeImages(knowledgeBaseId),
+      });
     }
     wasRunning.current = running;
   }, [running, operation, lastError, queryClient, knowledgeBaseId]);
@@ -349,6 +357,9 @@ export function CorpusSettingsBlock({
       });
       await queryClient.invalidateQueries({
         queryKey: UserQueryKey.KnowledgePages(knowledgeBaseId),
+      });
+      await queryClient.invalidateQueries({
+        queryKey: UserQueryKey.KnowledgeImages(knowledgeBaseId),
       });
     },
     onError: onOperationError,
@@ -417,7 +428,22 @@ export function CorpusSettingsBlock({
 
   const lastSyncedSha = settingsQuery.data?.lastSyncedSha;
   const hasSavedRepo = Boolean(settingsQuery.data?.repoUrl);
-  const hasPages = (pagesQuery.data?.pages.length ?? 0) > 0;
+  const pages = pagesQuery.data?.pages;
+  const pageCount = pages?.length ?? null;
+  const parentCount = pages
+    ? pages.reduce((total, page) => total + page.parentCount, 0)
+    : null;
+  const childCount = pages
+    ? pages.reduce((total, page) => total + page.childCount, 0)
+    : null;
+  const chunkCount =
+    parentCount !== null && childCount !== null
+      ? parentCount + childCount
+      : null;
+  const imageCount = imagesQuery.data?.images.length ?? null;
+  const hasPages = (pageCount ?? 0) > 0;
+  const countText = (value: number | null) =>
+    value === null ? "—" : value.toLocaleString();
   const hint = operationHint({
     status,
     statusReady,
@@ -439,6 +465,38 @@ export function CorpusSettingsBlock({
         </CardDescription>
       </CardHeader>
       <CardContent className="flex flex-col gap-4">
+        <dl
+          aria-label="Knowledge base totals"
+          aria-busy={pagesQuery.isLoading || imagesQuery.isLoading}
+          className="m-0 grid grid-cols-1 gap-3 sm:grid-cols-3"
+        >
+          <div className="rounded-lg border border-border bg-muted/20 px-3 py-2.5">
+            <dt className="text-muted-foreground text-xs">Pages</dt>
+            <dd className="m-0 font-medium text-lg tabular-nums">
+              {countText(pageCount)}
+            </dd>
+          </div>
+          <div className="rounded-lg border border-border bg-muted/20 px-3 py-2.5">
+            <dt className="text-muted-foreground text-xs">Chunks</dt>
+            <dd className="m-0 flex flex-wrap items-baseline gap-x-2">
+              <span className="font-medium text-lg tabular-nums">
+                {countText(chunkCount)}
+              </span>
+              {parentCount !== null && childCount !== null ? (
+                <span className="text-muted-foreground text-xs">
+                  {parentCount.toLocaleString()} parents ·{" "}
+                  {childCount.toLocaleString()} children
+                </span>
+              ) : null}
+            </dd>
+          </div>
+          <div className="rounded-lg border border-border bg-muted/20 px-3 py-2.5">
+            <dt className="text-muted-foreground text-xs">Images</dt>
+            <dd className="m-0 font-medium text-lg tabular-nums">
+              {countText(imageCount)}
+            </dd>
+          </div>
+        </dl>
         <div className="flex items-start gap-2.5 rounded-lg border border-warning/30 bg-warning/10 px-3 py-2.5 text-amber-800 text-sm dark:bg-warning/10 dark:text-warning">
           <TriangleAlert
             aria-hidden="true"
