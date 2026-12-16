@@ -165,7 +165,11 @@ export const adminAuthRoutes = new Elysia()
       return { error: "unauthenticated" };
     }
 
-    const session = await resolveBffSession(sessionId).catch(() => null);
+    const session = await resolveBffSession(sessionId).catch(() => undefined);
+    if (session === undefined) {
+      set.status = 503;
+      return { error: "session_unavailable" };
+    }
     if (!session) {
       clearCookie(cookie, SESSION_COOKIE);
       set.status = 401;

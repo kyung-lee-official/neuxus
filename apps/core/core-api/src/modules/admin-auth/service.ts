@@ -82,6 +82,12 @@ export async function createBffSessionFromTokens(
 async function refreshSessionTokens(sessionId: string) {
   const session = await findBffSessionById(sessionId);
   if (!session) return null;
+  if (
+    session.accessTokenExpiresAt.getTime() - Date.now() >=
+    adminAuthConfig.refreshSkewSeconds * 1000
+  ) {
+    return session;
+  }
 
   const refreshToken = session.refreshToken
     ? decryptValue(session.refreshToken)
@@ -106,14 +112,24 @@ async function refreshSessionTokens(sessionId: string) {
       ),
     });
   } catch (error) {
-    console.error("failed to refresh neuxus admin session", error);
-    return null;
+    if (error instanceof OidcError && error.message === "invalid_grant") {
+      // Another server may already have rotated the refresh token.
+      const latest = await findBffSessionById(session.id);
+      if (latest && latest.refreshToken !== session.refreshToken) return latest;
+      return null;
+    }
+    throw error;
   }
 }
 
 /// Resolves a cookie value to a live session, refreshing the access token when
 /// it is close to expiry. Returns `null` for unknown, expired, or revoked
 /// sessions; the caller clears the cookie and answers 403.
+const pendingRefreshes = new Map<
+  string,
+  ReturnType<typeof refreshSessionTokens>
+>();
+
 export async function resolveBffSession(
   sessionId: string,
 ): Promise<ResolvedAdminSession | null> {
@@ -131,7 +147,15 @@ export async function resolveBffSession(
     session.accessTokenExpiresAt.getTime() - Date.now() <
     adminAuthConfig.refreshSkewSeconds * 1000
   ) {
-    const refreshed = await refreshSessionTokens(session.id);
+    let pending = pendingRefreshes.get(session.id);
+    if (!pending) {
+      const id = session.id;
+      pending = refreshSessionTokens(id).finally(() =>
+        pendingRefreshes.delete(id),
+      );
+      pendingRefreshes.set(id, pending);
+    }
+    const refreshed = await pending;
     if (!refreshed) {
       await deleteBffSession(session.id).catch(() => undefined);
       return null;
@@ -163,9 +187,7 @@ export async function resolveBffSession(
     // Do not keep the admin session alive in that case.
     if (
       error instanceof OidcError &&
-      error.status !== undefined &&
-      error.status >= 400 &&
-      error.status < 500
+      (error.status === 401 || error.status === 403)
     ) {
       await deleteBffSession(session.id).catch(() => undefined);
       return null;

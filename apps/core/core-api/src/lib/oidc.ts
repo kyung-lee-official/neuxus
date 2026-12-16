@@ -91,8 +91,16 @@ async function requestToken(
   const text = await response.text();
 
   if (!response.ok) {
+    let rejectedGrant = false;
+    try {
+      rejectedGrant =
+        response.status === 400 && JSON.parse(text)?.error === "invalid_grant";
+    } catch {
+      // A non-JSON gateway response is not an OAuth grant rejection.
+    }
     throw new OidcError(
-      `token endpoint returned ${response.status}: ${text.slice(0, 200)}`,
+      rejectedGrant ? "invalid_grant" : "Token endpoint request failed",
+      response.status,
     );
   }
 

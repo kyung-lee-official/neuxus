@@ -53,7 +53,8 @@ export function NeuxusShell({ children }: { children: ReactNode }) {
   const session = useQuery({
     queryKey: UserQueryKey.AdminSession,
     queryFn: getAdminSession,
-    retry: false,
+    retry: (count, error) =>
+      count < 2 && (!(error instanceof ApiError) || error.status >= 500),
     staleTime: 60_000,
   });
 
@@ -96,16 +97,22 @@ export function NeuxusShell({ children }: { children: ReactNode }) {
     const error = session.error;
     const unauthenticated = error instanceof ApiError && error.status === 401;
     const notMember = error instanceof ApiError && error.status === 403;
-    const message =
-      unauthenticated || notMember
-        ? undefined
-        : error instanceof Error
-          ? error.message
-          : "Could not authenticate with neuxus.";
+    if (!unauthenticated && !notMember) {
+      return (
+        <main className="flex min-h-dvh flex-col items-center justify-center gap-3 px-5">
+          <p role="status">Could not check your session. Please try again.</p>
+          <Button
+            disabled={session.isFetching}
+            onClick={() => void session.refetch()}
+          >
+            Retry session check
+          </Button>
+        </main>
+      );
+    }
     return (
       <main className="flex min-h-dvh items-center justify-center px-5 py-10">
         <NeuxusAuthPanel
-          error={message}
           notMember={notMember}
           onSignOut={notMember ? signOut : undefined}
         />

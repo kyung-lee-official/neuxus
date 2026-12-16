@@ -9,13 +9,14 @@ type RequestCookies = Context["cookie"];
 /**
  * Resolves the `__Host-neuxus_session` cookie to a signed-in member. Missing,
  * expired, or CSRF-invalid requests get 403, as does a valid session whose
- * account is not in `app_members`.
+ * account is not in `app_members`. Session lookup failures get 503.
  */
 async function resolveMember(cookie: RequestCookies, request: Request) {
   const sessionId = readCookie(cookie, SESSION_COOKIE);
   if (!sessionId) return null;
 
-  const session = await resolveBffSession(sessionId).catch(() => null);
+  const session = await resolveBffSession(sessionId).catch(() => undefined);
+  if (session === undefined) return undefined;
   if (!session) {
     clearCookie(cookie, SESSION_COOKIE);
     return null;
@@ -53,6 +54,8 @@ export const adminAuth = new Elysia({ name: "AdminAuth" }).macro({
   requireMember: {
     async resolve({ cookie, request }) {
       const resolved = await resolveMember(cookie, request);
+      if (resolved === undefined)
+        return status(503, { error: "session_unavailable" });
       if (!resolved) return status(403, { error: "forbidden" });
       return resolved;
     },
@@ -60,6 +63,8 @@ export const adminAuth = new Elysia({ name: "AdminAuth" }).macro({
   requireAdmin: {
     async resolve({ cookie, request }) {
       const resolved = await resolveMember(cookie, request);
+      if (resolved === undefined)
+        return status(503, { error: "session_unavailable" });
       if (!resolved) return status(403, { error: "forbidden" });
       if (resolved.member.role !== "admin") {
         return status(403, { error: "forbidden" });
