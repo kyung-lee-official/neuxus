@@ -113,6 +113,7 @@ export abstract class Messages {
       const retrieval = await Retriever.parentsByQuestion(human.text, {
         ...settings,
         knowledgeBaseIds: validKnowledgeBaseIds,
+        requestId: input.requestId,
         userId,
       });
       warnings.push(...retrieval.warnings);

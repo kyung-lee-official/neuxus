@@ -3,12 +3,15 @@
  * model call and no enrichment.
  */
 
+import { getLogger } from "@logtape/logtape";
 import type { KnowledgeWarning } from "../../shared/knowledge.ts";
 import { ProtocolError } from "../../shared/protocol.ts";
 import { KnowledgeBases } from "../knowledge/knowledge-bases/index.ts";
 import type { HeadingMeta } from "../knowledge/meta.ts";
 import { Retriever, RetrieverSettings } from "../knowledge/retriever/index.ts";
 import { logRetrievalWarnings } from "../knowledge/retriever/warnings.ts";
+
+const diagnosticsLog = getLogger(["neuxus", "retrieve"]);
 
 type RetrieveBody = {
   locale?: string;
@@ -163,30 +166,69 @@ export abstract class Retrieve {
     }));
 
     const start = performance.now();
+    let stage = "retrieval_settings";
     let result: Awaited<ReturnType<typeof Retriever.parentsByQuestion>>;
     try {
       const settings = await RetrieverSettings.load();
+      stage = "retriever";
       result = await Retriever.parentsByQuestion(body.question, {
         ...settings,
         knowledgeBaseIds: found.map((kb) => kb.id),
         locale: body.locale,
+        requestId: input.requestId,
       });
-    } catch {
-      throw new ProtocolError(
-        500,
-        "api_error",
-        "internal_error",
-        "Retrieval failed.",
+    } catch (cause) {
+      const error =
+        cause instanceof ProtocolError
+          ? cause
+          : new ProtocolError(
+              500,
+              "api_error",
+              "internal_error",
+              "Could not complete retrieval. Check the logs using the request ID.",
+              { cause },
+            );
+      const underlying = error.diagnostics?.cause;
+      const status =
+        underlying && typeof underlying === "object" && "status" in underlying
+          ? underlying.status
+          : undefined;
+      const code =
+        underlying && typeof underlying === "object" && "code" in underlying
+          ? underlying.code
+          : undefined;
+      diagnosticsLog.error(
+        "Retrieval failed: {errorCode} ({requestId}); model: {model}, provider: {provider}, upstream status: {upstreamStatus}, driver code: {driverCode}",
+        {
+          requestId: input.requestId,
+          errorCode: error.code,
+          stage,
+          knowledgeBaseIds: body.knowledgeBaseIds,
+          model: error.diagnostics?.model,
+          provider: error.diagnostics?.provider,
+          upstreamStatus: typeof status === "number" ? status : undefined,
+          driverCode:
+            typeof code === "string" && /^[A-Z0-9_]{1,40}$/.test(code)
+              ? code
+              : undefined,
+        },
       );
+      throw error;
     }
 
     warnings.push(...result.warnings);
     if (result.searchedKnowledgeBaseIds.length === 0) {
+      diagnosticsLog.error("All knowledge base searches failed ({requestId})", {
+        requestId: input.requestId,
+        errorCode: "retrieval_query_failed",
+        knowledgeBaseIds: body.knowledgeBaseIds,
+        model: result.currentModel,
+      });
       throw new ProtocolError(
         500,
         "api_error",
-        "internal_error",
-        "All requested knowledge bases failed retrieval.",
+        "retrieval_query_failed",
+        "The knowledge base search failed. Check the logs using the request ID.",
       );
     }
 

@@ -24,9 +24,14 @@ export type NeuxusErrorCode =
   | "upstream_error"
   | "non_anthropic_upstream"
   | "model_not_configured"
+  | "embedding_provider_not_configured"
+  | "embedding_upstream_error"
+  | "embedding_timeout"
+  | "retrieval_query_failed"
   | "upstream_timeout";
 
 export class ProtocolError extends Error {
+  readonly diagnostics?: { cause?: unknown; model?: string; provider?: string };
   readonly statusCode: number;
   readonly errorType: AnthropicErrorType;
   readonly code: NeuxusErrorCode;
@@ -36,8 +41,10 @@ export class ProtocolError extends Error {
     errorType: AnthropicErrorType,
     code: NeuxusErrorCode,
     message: string,
+    diagnostics?: { cause?: unknown; model?: string; provider?: string },
   ) {
-    super(message);
+    super(message, { cause: diagnostics?.cause });
+    this.diagnostics = diagnostics;
     this.name = "ProtocolError";
     this.statusCode = statusCode;
     this.errorType = errorType;

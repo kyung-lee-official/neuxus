@@ -1,4 +1,6 @@
+import { getLogger } from "@logtape/logtape";
 import type { KnowledgeWarning } from "../../../shared/knowledge.ts";
+import { ProtocolError } from "../../../shared/protocol.ts";
 import { Logger } from "../../log/index.ts";
 import {
   resolveTaskModelLink,
@@ -90,8 +92,10 @@ export function capParents(
 }
 
 const retrieveLog = Logger.child({ module: "retrieve" }, "retrieve");
+const diagnosticsLog = getLogger(["neuxus", "retrieve"]);
 
 export type RetrieveParentsByQuestionOptions = RetrieveOptions & {
+  requestId?: string;
   locale?: string;
   /** The knowledge bases to search. A query requires at least one. */
   knowledgeBaseIds: string[];
@@ -267,7 +271,12 @@ export abstract class Retriever {
     const knobs = resolveRetrieveOptions(options);
     const link = await resolveTaskModelLink(TASK_EMBEDDING);
     if (!link) {
-      throw new Error("No model is linked to the embedding task");
+      throw new ProtocolError(
+        503,
+        "api_error",
+        "model_not_configured",
+        "No model is linked to the embedding task. Configure one in Server Settings.",
+      );
     }
     const currentModel = link.model.identifier;
     const start = performance.now();
@@ -293,16 +302,41 @@ export abstract class Retriever {
       };
     }
 
-    try {
+    {
       const embedder =
         options.embedder ??
         ((texts: string[]) => link.provider.embed(link.model.modelId, texts));
-      const vectors = await embedder([trimmed]);
-      const vector = vectors[0];
-      if (!vector) {
-        throw new Error("Question embed returned no vector");
+      if (!options.embedder && !(await link.provider.loadConnection())) {
+        throw new ProtocolError(
+          503,
+          "api_error",
+          "embedding_provider_not_configured",
+          "Configure the provider connection for the linked embedding model.",
+        );
       }
-      const embeddingLiteral = Embedder.pgvectorLiteral(vector);
+      let embeddingLiteral: string;
+      try {
+        const [vector] = await embedder([trimmed]);
+        if (
+          !vector?.length ||
+          !vector.every(Number.isFinite) ||
+          !vector.some((value) => value !== 0)
+        ) {
+          throw new Error("Invalid query embedding");
+        }
+        embeddingLiteral = Embedder.pgvectorLiteral(vector);
+      } catch (cause) {
+        const timeout = cause instanceof Error && cause.name === "TimeoutError";
+        throw new ProtocolError(
+          timeout ? 504 : 502,
+          "api_error",
+          timeout ? "embedding_timeout" : "embedding_upstream_error",
+          timeout
+            ? "The embedding provider did not respond in time."
+            : "The embedding provider could not produce a query embedding.",
+          { cause, model: currentModel, provider: link.provider.id },
+        );
+      }
 
       const settled = await Promise.allSettled(
         knowledgeBaseIds.map((knowledgeBaseId) =>
@@ -324,13 +358,28 @@ export abstract class Retriever {
         if (result.status === "fulfilled") {
           successes.push(result.value);
         } else {
+          const cause: unknown = result.reason;
+          const code =
+            cause && typeof cause === "object" && "code" in cause
+              ? cause.code
+              : undefined;
+          diagnosticsLog.warn(
+            "Knowledge base {knowledgeBaseId} search failed ({requestId}); driver code: {driverCode}",
+            {
+              requestId: options.requestId,
+              knowledgeBaseId,
+              embeddingModel: currentModel,
+              driverCode:
+                typeof code === "string" && /^[A-Z0-9_]{1,40}$/.test(code)
+                  ? code
+                  : undefined,
+            },
+          );
           warnings.push({
             code: "retrieval_failed",
             knowledgeBaseId,
             message:
-              result.reason instanceof Error
-                ? result.reason.message
-                : String(result.reason),
+              "Knowledge base search failed. Check the logs using the request ID.",
           });
         }
       }
@@ -364,7 +413,6 @@ export abstract class Retriever {
         retrieveLog.error("retrieve all_failed", {
           userId: options.userId,
           status: "error",
-          question: trimmed,
           knowledgeBaseIds,
           embeddingModel: currentModel,
           childLimit: knobs.childLimit,
@@ -386,7 +434,6 @@ export abstract class Retriever {
                 : children.length === 0
                   ? "no_hits"
                   : "ok",
-            question: trimmed,
             knowledgeBaseIds,
             searchedKnowledgeBaseIds,
             embeddingModel: currentModel,
@@ -410,19 +457,6 @@ export abstract class Retriever {
         searchedKnowledgeBaseIds,
         warnings,
       };
-    } catch (err) {
-      const message = err instanceof Error ? err.message : String(err);
-      retrieveLog.error("retrieve error", {
-        userId: options.userId,
-        status: "error",
-        question: trimmed,
-        knowledgeBaseIds,
-        embeddingModel: currentModel,
-        childLimit: knobs.childLimit,
-        error: message,
-        latencyMs: Math.round(performance.now() - start),
-      });
-      throw err;
     }
   }
 }

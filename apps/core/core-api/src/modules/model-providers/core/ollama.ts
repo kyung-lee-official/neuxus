@@ -78,6 +78,7 @@ export class OllamaProvider extends ModelProvider<OllamaConnection> {
     url.port = String(conn.port);
     const res = await fetch(`${url.toString().replace(/\/$/, "")}/api/embed`, {
       method: "POST",
+      signal: AbortSignal.timeout(30_000),
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
         model: modelId,
@@ -86,7 +87,9 @@ export class OllamaProvider extends ModelProvider<OllamaConnection> {
     });
     const raw = await res.text();
     if (!res.ok)
-      throw new Error(raw.trim() || `Ollama embed failed (${res.status})`);
+      throw Object.assign(new Error("Ollama embedding request failed"), {
+        status: res.status,
+      });
     let json: { embeddings?: unknown; embedding?: unknown };
     try {
       json = JSON.parse(raw);

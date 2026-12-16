@@ -1,5 +1,6 @@
 import { openapi } from "@elysia/openapi";
 import { cors } from "@elysiajs/cors";
+import { configure, getConsoleSink } from "@logtape/logtape";
 import { Elysia, status } from "elysia";
 import { adminAuthRoutes } from "./modules/admin-auth/route.ts";
 import { health } from "./modules/health/route.ts";
@@ -40,6 +41,17 @@ const admin = new Elysia({ prefix: "/admin" })
   .use(serverSetting)
   .use(serviceTokens)
   .use(members);
+
+await configure({
+  sinks: { console: getConsoleSink() },
+  loggers: [
+    {
+      category: ["neuxus", "retrieve"],
+      lowestLevel: "warning",
+      sinks: ["console"],
+    },
+  ],
+});
 
 const app = new Elysia({ prefix: API_PREFIX })
   .use(
