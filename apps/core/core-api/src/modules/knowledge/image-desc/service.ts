@@ -56,6 +56,16 @@ function mimeTypeFor(imageAbsPath: string): string {
   );
 }
 
+function isLfsPointer(bytes: Buffer): boolean {
+  return (
+    bytes.length < 1024 &&
+    bytes
+      .subarray(0, 64)
+      .toString("utf8")
+      .startsWith("version https://git-lfs.github.com/spec/")
+  );
+}
+
 function sha256Hex(bytes: Buffer): string {
   return createHash("sha256").update(bytes).digest("hex");
 }
@@ -117,6 +127,11 @@ export class ImageCaptioner {
       try {
         const imageAbsPath = join(options.checkoutDir, candidate.imagePath);
         const bytes = await readFile(imageAbsPath);
+        if (isLfsPointer(bytes)) {
+          throw new Error(
+            `Image ${candidate.imagePath} is an unresolved Git LFS pointer. Install git-lfs and run Pull to download the image files.`,
+          );
+        }
         const imageContentHash = sha256Hex(bytes);
 
         const fresh =

@@ -1,5 +1,5 @@
 import { existsSync } from "node:fs";
-import { mkdir, rm } from "node:fs/promises";
+import { mkdir, readFile, rm } from "node:fs/promises";
 import { join, resolve } from "node:path";
 import {
   type SimpleGit,
@@ -81,6 +81,33 @@ function gitFor(
   }).env({ ...process.env, GIT_TERMINAL_PROMPT: "0" });
 }
 
+async function usesLfs(checkout: string): Promise<boolean> {
+  try {
+    const attributes = await readFile(join(checkout, ".gitattributes"), "utf8");
+    return attributes
+      .split(/\r?\n/)
+      .some(
+        (line) => !line.trim().startsWith("#") && /\bfilter=lfs\b/.test(line),
+      );
+  } catch {
+    return false;
+  }
+}
+
+/** Download and smudge LFS objects, replacing any pointer files in the checkout. */
+async function hydrateLfs(checkout: string): Promise<void> {
+  if (!(await usesLfs(checkout))) return;
+  try {
+    await gitFor(checkout).raw(["lfs", "pull"]);
+  } catch (err) {
+    if (err instanceof CorpusGitError) throw err;
+    throw new CorpusGitError(
+      500,
+      `Git LFS download failed: ${redact(errorMessage(err)) || "git lfs pull failed"}`,
+    );
+  }
+}
+
 async function requireHeadSha(checkout: string): Promise<string> {
   let sha: string;
   try {
@@ -131,10 +158,12 @@ async function cloneIntoCheckout(
   }
   try {
     await gitFor(undefined, onProgress).clone(settings.repoUrl, checkout, args);
+    await hydrateLfs(checkout);
   } catch (err) {
     if (existsSync(checkout) && !existsSync(gitDir(checkout))) {
       await rm(checkout, { recursive: true, force: true });
     }
+    if (err instanceof CorpusGitError) throw err;
     throw new CorpusGitError(
       500,
       redact(errorMessage(err)) || "git clone failed",
@@ -161,7 +190,9 @@ async function pullInCheckout(
     }
     onStage?.("merge");
     await git.pull(undefined, undefined, ["--ff-only"]);
+    await hydrateLfs(checkout);
   } catch (err) {
+    if (err instanceof CorpusGitError) throw err;
     throw new CorpusGitError(
       500,
       redact(errorMessage(err)) || "git pull failed",
