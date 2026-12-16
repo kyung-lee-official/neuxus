@@ -79,7 +79,7 @@ export type CaptionPassResult = {
   failed: number;
 };
 
-const CAPTION_CONCURRENCY = 5;
+const CAPTION_CONCURRENCY = 8;
 
 export class ImageCaptioner {
   /** Caption every stale `vision-captioning` image in one knowledge base. */
