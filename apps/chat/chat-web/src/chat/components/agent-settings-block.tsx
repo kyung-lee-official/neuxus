@@ -1,4 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { TriangleAlert } from "lucide-react";
 import { useEffect, useState } from "react";
 import {
   ApiError,
@@ -17,6 +18,7 @@ import {
 import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { ErrorState, LoadingState } from "@/components/ui/state-panel";
 
 function errorMessage(err: unknown): string {
   if (err instanceof ApiError) return err.message;
@@ -100,16 +102,18 @@ export function AgentSettingsBlock({ apiKey }: { apiKey: string }) {
       <CardHeader>
         <CardTitle className="text-lg">Agent settings</CardTitle>
         <CardDescription>
-          Admin-only configuration stored in <code>agent_settings</code>. The
-          DeepSeek key is stored server-side, never returned by the API, and is
-          not encrypted at rest.
+          Admin-only configuration stored in <code>agent_settings</code>.
         </CardDescription>
       </CardHeader>
       <CardContent>
         {settingsQuery.isLoading ? (
-          <p className="m-0 text-muted-foreground text-sm">
-            Loading agent settings…
-          </p>
+          <LoadingState label="Loading agent settings…" />
+        ) : settingsQuery.isError ? (
+          <ErrorState
+            title="Unable to load agent settings"
+            message={errorMessage(settingsQuery.error)}
+            onRetry={() => void settingsQuery.refetch()}
+          />
         ) : (
           <form
             className="flex flex-col gap-4"
@@ -119,6 +123,17 @@ export function AgentSettingsBlock({ apiKey }: { apiKey: string }) {
               saveMutation.mutate();
             }}
           >
+            <div className="flex items-start gap-2.5 rounded-lg border border-warning/30 bg-warning/10 px-3 py-2.5 text-amber-800 text-sm dark:bg-warning/10 dark:text-warning">
+              <TriangleAlert
+                aria-hidden="true"
+                className="mt-0.5 size-4 shrink-0"
+              />
+              <p className="m-0">
+                The DeepSeek key is stored server-side and never returned by the
+                API, but it is not encrypted at rest.
+              </p>
+            </div>
+
             <div className="flex flex-col gap-1.5">
               <Label htmlFor="deepseek-key">DeepSeek API key</Label>
               <p className="m-0 text-muted-foreground text-xs">
@@ -158,53 +173,61 @@ export function AgentSettingsBlock({ apiKey }: { apiKey: string }) {
               ) : null}
             </div>
 
-            <div className="flex flex-col gap-1.5">
-              <Label htmlFor="max-tool-iterations">Max tool iterations</Label>
-              <Input
-                id="max-tool-iterations"
-                type="number"
-                min={1}
-                value={maxToolIterations}
-                placeholder={
-                  defaults ? String(defaults.maxToolIterations) : "4"
-                }
-                disabled={busy}
-                onChange={(event) => setMaxToolIterations(event.target.value)}
-              />
-            </div>
+            <div className="grid gap-4 sm:grid-cols-3">
+              <div className="flex flex-col gap-1.5">
+                <Label htmlFor="max-tool-iterations">Max tool iterations</Label>
+                <Input
+                  id="max-tool-iterations"
+                  type="number"
+                  min={1}
+                  value={maxToolIterations}
+                  placeholder={
+                    defaults ? String(defaults.maxToolIterations) : "4"
+                  }
+                  disabled={busy}
+                  onChange={(event) => setMaxToolIterations(event.target.value)}
+                />
+              </div>
 
-            <div className="flex flex-col gap-1.5">
-              <Label htmlFor="stream-timeout">Stream timeout (ms)</Label>
-              <Input
-                id="stream-timeout"
-                type="number"
-                min={1}
-                value={streamTimeoutMs}
-                placeholder={
-                  defaults ? String(defaults.streamTimeoutMs) : "300000"
-                }
-                disabled={busy}
-                onChange={(event) => setStreamTimeoutMs(event.target.value)}
-              />
-            </div>
+              <div className="flex flex-col gap-1.5">
+                <Label htmlFor="stream-timeout">Stream timeout (ms)</Label>
+                <Input
+                  id="stream-timeout"
+                  type="number"
+                  min={1}
+                  value={streamTimeoutMs}
+                  placeholder={
+                    defaults ? String(defaults.streamTimeoutMs) : "300000"
+                  }
+                  disabled={busy}
+                  onChange={(event) => setStreamTimeoutMs(event.target.value)}
+                />
+              </div>
 
-            <div className="flex flex-col gap-1.5">
-              <Label htmlFor="run-max-attempts">Run max attempts</Label>
-              <Input
-                id="run-max-attempts"
-                type="number"
-                min={1}
-                value={runMaxAttempts}
-                placeholder={defaults ? String(defaults.runMaxAttempts) : "2"}
-                disabled={busy}
-                onChange={(event) => setRunMaxAttempts(event.target.value)}
-              />
+              <div className="flex flex-col gap-1.5">
+                <Label htmlFor="run-max-attempts">Run max attempts</Label>
+                <Input
+                  id="run-max-attempts"
+                  type="number"
+                  min={1}
+                  value={runMaxAttempts}
+                  placeholder={defaults ? String(defaults.runMaxAttempts) : "2"}
+                  disabled={busy}
+                  onChange={(event) => setRunMaxAttempts(event.target.value)}
+                />
+              </div>
             </div>
 
             {error ? (
-              <p className="m-0 text-destructive text-sm">{error}</p>
+              <p role="alert" className="m-0 text-destructive text-sm">
+                {error}
+              </p>
             ) : null}
-            {notice ? <p className="m-0 text-ok text-sm">{notice}</p> : null}
+            {notice ? (
+              <p role="status" className="m-0 text-ok text-sm">
+                {notice}
+              </p>
+            ) : null}
 
             <div className="flex flex-wrap gap-2">
               <Button type="submit" disabled={busy}>

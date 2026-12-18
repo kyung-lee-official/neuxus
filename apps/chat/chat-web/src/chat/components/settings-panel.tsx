@@ -1,5 +1,6 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { NotebookPen } from "lucide-react";
 import { useEffect, useState } from "react";
 import { useForm } from "react-hook-form";
 import { Link, useNavigate } from "react-router-dom";
@@ -33,8 +34,13 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
-import { Skeleton } from "@/components/ui/skeleton";
+import {
+  EmptyState,
+  ErrorState,
+  LoadingState,
+} from "@/components/ui/state-panel";
 import { Textarea } from "@/components/ui/textarea";
+import { CopyButton } from "@/shared/components/copy-button";
 import { formatDateTime } from "@/shared/lib/date-time";
 import { displayName } from "@/shared/lib/display-name";
 
@@ -166,25 +172,26 @@ export function SettingsPanel({ userId }: { userId: string }) {
   });
 
   if (!storeReady || !activeUserId || activeUserId !== userId) {
-    return (
-      <p className="m-0 text-muted-foreground text-sm">
-        {!storeReady ? "Loading…" : "Redirecting…"}
-      </p>
-    );
+    return <LoadingState label={!storeReady ? "Loading…" : "Redirecting…"} />;
   }
 
   if (usersQuery.isLoading) {
-    return <Skeleton className="h-24 w-full" />;
+    return <LoadingState label="Loading user…" />;
   }
 
   if (!user) {
     return (
-      <p className="m-0 text-destructive text-sm">
-        User not found.{" "}
-        <Link to="/auth" className="text-primary">
-          Sign in
-        </Link>
-      </p>
+      <Card className="w-full max-w-2xl">
+        <CardContent>
+          <ErrorState
+            title="User not found"
+            message="Sign in with an existing local user to view settings."
+          />
+          <Button asChild variant="outline" size="sm" className="mt-3">
+            <Link to="/auth">Go to sign in</Link>
+          </Button>
+        </CardContent>
+      </Card>
     );
   }
 
@@ -193,8 +200,7 @@ export function SettingsPanel({ userId }: { userId: string }) {
     (regenerateMutation.isError
       ? errorMessage(regenerateMutation.error)
       : null) ||
-    (deleteMutation.isError ? errorMessage(deleteMutation.error) : null) ||
-    (dataQuery.isError ? errorMessage(dataQuery.error) : null);
+    (deleteMutation.isError ? errorMessage(deleteMutation.error) : null);
 
   const busy =
     regenerateMutation.isPending ||
@@ -216,42 +222,71 @@ export function SettingsPanel({ userId }: { userId: string }) {
           </div>
         </CardHeader>
         <CardContent className="flex flex-col gap-4">
-          <div className="flex flex-col gap-2 rounded-md border border-border bg-background px-3 py-2.5">
+          <dl className="m-0 grid gap-3 rounded-lg border border-border bg-muted/20 p-4 text-sm sm:grid-cols-2">
             <div className="flex flex-col gap-1">
-              <span className="text-muted-foreground text-xs">User id</span>
-              <code className="font-mono text-foreground text-sm">
+              <dt className="text-muted-foreground text-xs">User ID</dt>
+              <dd className="m-0 break-all font-mono text-foreground text-sm">
                 {user.id}
-              </code>
-            </div>
-            <div className="flex flex-col gap-1">
-              <span className="text-muted-foreground text-xs">API key</span>
-              <code className="break-all font-mono text-foreground text-sm">
-                {user.apiKey}
-              </code>
+              </dd>
             </div>
             {user.createdAt ? (
               <div className="flex flex-col gap-1">
-                <span className="text-muted-foreground text-xs">Created</span>
-                <span className="font-mono text-foreground text-sm">
+                <dt className="text-muted-foreground text-xs">Created</dt>
+                <dd className="m-0 font-mono text-foreground text-sm">
                   {formatDateTime(user.createdAt)}
-                </span>
+                </dd>
               </div>
             ) : null}
-          </div>
+            <div className="flex flex-col gap-1 sm:col-span-2">
+              <dt className="text-muted-foreground text-xs">API key</dt>
+              <dd className="m-0 flex items-start gap-2">
+                <code className="min-w-0 flex-1 break-all rounded-md border border-border bg-background px-2.5 py-2 font-mono text-foreground text-xs">
+                  {user.apiKey}
+                </code>
+                <CopyButton text={user.apiKey} />
+              </dd>
+            </div>
+          </dl>
 
           {actionError ? (
-            <p className="m-0 text-destructive text-sm">{actionError}</p>
+            <p role="alert" className="m-0 text-destructive text-sm">
+              {actionError}
+            </p>
           ) : null}
 
-          <Button
-            type="button"
-            variant="outline"
-            className="self-start"
-            disabled={busy}
-            onClick={() => regenerateMutation.mutate()}
-          >
-            New key
-          </Button>
+          <AlertDialog>
+            <AlertDialogTrigger asChild>
+              <Button
+                type="button"
+                variant="outline"
+                className="self-start"
+                disabled={busy}
+              >
+                Regenerate key
+              </Button>
+            </AlertDialogTrigger>
+            <AlertDialogContent>
+              <AlertDialogHeader>
+                <AlertDialogTitle>Regenerate the API key?</AlertDialogTitle>
+                <AlertDialogDescription>
+                  The current key stops working immediately. Any client using it
+                  must be updated with the new key.
+                </AlertDialogDescription>
+              </AlertDialogHeader>
+              <AlertDialogFooter>
+                <AlertDialogCancel disabled={busy}>Cancel</AlertDialogCancel>
+                <Button
+                  type="button"
+                  disabled={busy}
+                  onClick={() => regenerateMutation.mutate()}
+                >
+                  {regenerateMutation.isPending
+                    ? "Regenerating…"
+                    : "Regenerate key"}
+                </Button>
+              </AlertDialogFooter>
+            </AlertDialogContent>
+          </AlertDialog>
         </CardContent>
       </Card>
 
@@ -287,17 +322,19 @@ export function SettingsPanel({ userId }: { userId: string }) {
           >
             <Textarea
               rows={3}
+              aria-label="New memory"
               placeholder="My favorite coffee is oat latte."
               disabled={busy}
               {...rememberForm.register("content")}
             />
             {rememberForm.formState.errors.content ? (
-              <p className="m-0 text-destructive text-sm">
+              <p role="alert" className="m-0 text-destructive text-sm">
                 {rememberForm.formState.errors.content.message}
               </p>
             ) : null}
             {rememberNotice ? (
               <p
+                role={rememberMutation.isError ? "alert" : "status"}
                 className={
                   rememberMutation.isError
                     ? "m-0 text-destructive text-sm"
@@ -308,22 +345,31 @@ export function SettingsPanel({ userId }: { userId: string }) {
               </p>
             ) : null}
             <Button type="submit" className="self-start" disabled={busy}>
-              Add a Memory
+              {rememberMutation.isPending ? "Saving…" : "Add memory"}
             </Button>
           </form>
 
           {dataQuery.isLoading ? (
-            <Skeleton className="h-16 w-full" />
+            <LoadingState label="Loading memories…" />
+          ) : dataQuery.isError ? (
+            <ErrorState
+              title="Unable to load memories"
+              message={errorMessage(dataQuery.error)}
+              onRetry={() => void dataQuery.refetch()}
+            />
           ) : memories.length === 0 ? (
-            <p className="m-0 text-muted-foreground text-sm">
-              No memories yet.
-            </p>
+            <EmptyState
+              icon={NotebookPen}
+              title="No memories yet"
+              description="Add a note above and the assistant can use it in later conversations."
+              className="py-8"
+            />
           ) : (
             <ul className="m-0 flex list-none flex-col gap-2 p-0">
               {memories.map((m) => (
                 <li
                   key={m.id}
-                  className="flex flex-col gap-1 rounded-md border border-border bg-background p-2.5"
+                  className="flex flex-col gap-2 rounded-lg border border-border bg-background p-4"
                 >
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1 font-mono text-muted-foreground text-xs">

@@ -1,5 +1,6 @@
 import type { AskMode } from "@/chat/lib/api";
 import { modeLabel } from "@/chat/lib/query-modes";
+import { LoadingState } from "@/components/ui/state-panel";
 import { MarkdownBubble } from "./markdown-bubble";
 
 export type ApiPayload = {
@@ -22,8 +23,8 @@ export function ResponseView({
   if (pending) {
     return (
       <section className="flex flex-col gap-2.5">
-        <h2 className="m-0 font-display text-foreground text-lg">Response</h2>
-        <p className="m-0 text-muted-foreground text-sm">Calling API…</p>
+        <h2 className="m-0 font-medium text-foreground text-lg">Response</h2>
+        <LoadingState label="Calling API…" />
       </section>
     );
   }
@@ -31,8 +32,10 @@ export function ResponseView({
   if (!payload) {
     return (
       <section className="flex flex-col gap-2.5">
-        <h2 className="m-0 font-display text-foreground text-lg">Response</h2>
-        <p className="m-0 text-muted-foreground text-sm">—</p>
+        <h2 className="m-0 font-medium text-foreground text-lg">Response</h2>
+        <p className="m-0 text-muted-foreground text-sm">
+          Send an ask to see the response.
+        </p>
       </section>
     );
   }
@@ -41,11 +44,16 @@ export function ResponseView({
 
   return (
     <section className="flex flex-col gap-3.5">
-      <h2 className="m-0 font-display text-foreground text-lg">Response</h2>
+      <h2 className="m-0 font-medium text-foreground text-lg">Response</h2>
 
       <div className="flex flex-col gap-3">
         {payload.error ? (
-          <p className="m-0 text-destructive">{payload.error}</p>
+          <p
+            role="alert"
+            className="m-0 rounded-lg border border-destructive/30 bg-destructive/5 px-3 py-2 text-destructive text-sm"
+          >
+            {payload.error}
+          </p>
         ) : payload.saved ? (
           <div className="font-display text-base text-foreground leading-snug">
             <p className="m-0">
@@ -76,14 +84,14 @@ export function ResponseView({
         </p>
       ) : null}
 
-      <div className="flex flex-col gap-1.5 border-border border-t pt-2.5">
-        <h3 className="m-0 font-mono font-normal text-muted-foreground text-sm">
+      <details className="rounded-lg border border-border bg-muted/20 p-3">
+        <summary className="cursor-pointer rounded-sm font-medium text-foreground text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
           Raw JSON
-        </h3>
-        <pre className="m-0 max-h-40 overflow-auto whitespace-pre-wrap break-words rounded border border-border bg-background p-2.5 font-mono text-xs leading-snug">
+        </summary>
+        <pre className="m-0 mt-2 max-h-60 overflow-auto whitespace-pre-wrap break-words font-mono text-xs leading-relaxed">
           {raw}
         </pre>
-      </div>
+      </details>
     </section>
   );
 }

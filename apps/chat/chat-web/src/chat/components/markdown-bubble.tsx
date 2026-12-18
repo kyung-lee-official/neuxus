@@ -10,7 +10,7 @@ type MarkdownBubbleProps = {
 const components: Components = {
   h1: ({ children, ...props }) => (
     <h1
-      className="m-0 mt-3 mb-1.5 font-bold font-display text-foreground text-lg"
+      className="m-0 mt-3 mb-1.5 font-semibold text-foreground text-lg"
       {...props}
     >
       {children}
@@ -18,7 +18,7 @@ const components: Components = {
   ),
   h2: ({ children, ...props }) => (
     <h2
-      className="m-0 mt-3 mb-1.5 font-bold font-display text-base text-foreground"
+      className="m-0 mt-3 mb-1.5 font-semibold text-base text-foreground"
       {...props}
     >
       {children}
@@ -26,7 +26,7 @@ const components: Components = {
   ),
   h3: ({ children, ...props }) => (
     <h3
-      className="m-0 mt-2.5 mb-1 font-bold font-display text-foreground text-sm"
+      className="m-0 mt-2.5 mb-1 font-semibold text-foreground text-sm"
       {...props}
     >
       {children}
@@ -34,23 +34,20 @@ const components: Components = {
   ),
   h4: ({ children, ...props }) => (
     <h4
-      className="m-0 mt-2 mb-1 font-bold font-display text-foreground text-sm"
+      className="m-0 mt-2 mb-1 font-semibold text-foreground text-sm"
       {...props}
     >
       {children}
     </h4>
   ),
   p: ({ children, ...props }) => (
-    <p
-      className="m-0 my-1.5 font-display text-base text-foreground leading-snug"
-      {...props}
-    >
+    <p className="m-0 my-2 text-foreground text-sm leading-relaxed" {...props}>
       {children}
     </p>
   ),
   a: ({ children, ...props }) => (
     <a
-      className="text-primary underline"
+      className="rounded-sm text-primary underline underline-offset-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
       rel="noopener noreferrer"
       target="_blank"
       {...props}
@@ -59,12 +56,12 @@ const components: Components = {
     </a>
   ),
   ul: ({ children, ...props }) => (
-    <ul className="m-0 my-1.5 ml-5 list-outside list-disc" {...props}>
+    <ul className="m-0 my-2 ml-5 list-outside list-disc" {...props}>
       {children}
     </ul>
   ),
   ol: ({ children, ...props }) => (
-    <ol className="m-0 my-1.5 ml-5 list-outside list-decimal" {...props}>
+    <ol className="m-0 my-2 ml-5 list-outside list-decimal" {...props}>
       {children}
     </ol>
   ),
@@ -76,7 +73,7 @@ const components: Components = {
   hr: (props) => <hr className="my-3 border-border" {...props} />,
   blockquote: ({ children, ...props }) => (
     <blockquote
-      className="m-0 my-1.5 border-border border-l-4 pl-3 text-muted-foreground italic"
+      className="m-0 my-2 border-border border-l-2 pl-3 text-muted-foreground italic"
       {...props}
     >
       {children}
@@ -84,7 +81,7 @@ const components: Components = {
   ),
   pre: ({ children, ...props }) => (
     <pre
-      className="m-0 my-1.5 overflow-auto rounded border border-border bg-background p-2.5 font-mono text-xs leading-snug"
+      className="m-0 my-2 overflow-auto rounded-lg border border-border bg-muted/40 p-3 font-mono text-xs leading-relaxed"
       {...props}
     >
       {children}
@@ -101,7 +98,7 @@ const components: Components = {
     }
     return (
       <code
-        className="rounded border border-border bg-background px-1 py-0.5 font-mono text-xs"
+        className="rounded bg-muted px-1 py-0.5 font-mono text-xs"
         {...props}
       >
         {children}
@@ -109,12 +106,14 @@ const components: Components = {
     );
   },
   table: ({ children, ...props }) => (
-    <table className="my-1.5 border-collapse text-sm" {...props}>
-      {children}
-    </table>
+    <div className="my-2 overflow-x-auto rounded-lg border border-border">
+      <table className="w-full border-collapse text-sm" {...props}>
+        {children}
+      </table>
+    </div>
   ),
   thead: ({ children, ...props }) => (
-    <thead className="bg-background" {...props}>
+    <thead className="bg-muted/30" {...props}>
       {children}
     </thead>
   ),
@@ -126,14 +125,17 @@ const components: Components = {
   ),
   th: ({ children, ...props }) => (
     <th
-      className="border border-border px-2 py-1 text-left font-bold font-display"
+      className="border-border border-r px-2.5 py-1.5 text-left font-medium last:border-r-0"
       {...props}
     >
       {children}
     </th>
   ),
   td: ({ children, ...props }) => (
-    <td className="border border-border px-2 py-1 align-top" {...props}>
+    <td
+      className="border-border border-r px-2.5 py-1.5 align-top last:border-r-0"
+      {...props}
+    >
       {children}
     </td>
   ),
@@ -143,7 +145,7 @@ export function MarkdownBubble({ source, className }: MarkdownBubbleProps) {
   return (
     <div
       className={[
-        "font-display text-base text-foreground leading-snug",
+        "break-words text-foreground text-sm leading-relaxed",
         className,
       ]
         .filter(Boolean)

@@ -1,5 +1,14 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { ChevronsUpDown } from "lucide-react";
+import {
+  Check,
+  ChevronsUpDown,
+  CircleAlert,
+  LoaderCircle,
+  Menu,
+  MessageSquare,
+  Send,
+  Square,
+} from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useActiveUserStore } from "@/chat/lib/active-user-store";
@@ -26,7 +35,13 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import {
+  EmptyState,
+  ErrorState,
+  LoadingState,
+} from "@/components/ui/state-panel";
 import { Textarea } from "@/components/ui/textarea";
+import { CopyButton } from "@/shared/components/copy-button";
 import { ActiveUserPanel } from "./active-user-panel";
 import { MarkdownBubble } from "./markdown-bubble";
 import { QuestionCard } from "./question-card";
@@ -41,7 +56,7 @@ function errorMessage(err: unknown): string {
 function CenteredHint({ text }: { text: string }) {
   return (
     <main className="flex min-h-dvh items-center justify-center px-5 py-10">
-      <p className="m-0 text-muted-foreground text-sm">{text}</p>
+      <LoadingState label={text} />
     </main>
   );
 }
@@ -79,6 +94,7 @@ export function ChatPanel() {
   const setActiveUserId = useActiveUserStore((s) => s.setActiveUserId);
   const setActiveSessionId = useActiveUserStore((s) => s.setActiveSessionId);
   const [storeReady, setStoreReady] = useState(false);
+  const [sidebarOpen, setSidebarOpen] = useState(false);
   const [knowledgeBaseIds, setKnowledgeBaseIds] = useState<string[]>([]);
   const [draft, setDraft] = useState("");
   const [streamedAnswer, setStreamedAnswer] = useState("");
@@ -333,23 +349,18 @@ export function ChatPanel() {
       <main className="flex min-h-dvh items-center justify-center px-5 py-10">
         <Card className="w-full max-w-md">
           <CardContent className="flex flex-col gap-3">
-            <h1 className="m-0 font-display text-foreground text-xl">
-              Cannot load chat users
-            </h1>
-            <p className="m-0 text-destructive text-sm">
-              {errorMessage(usersQuery.error)}
-            </p>
+            <ErrorState
+              title="Cannot load chat users"
+              message={errorMessage(usersQuery.error)}
+              onRetry={() => void usersQuery.refetch()}
+            />
             <p className="m-0 text-muted-foreground text-sm">
               Check that the chat API is running at{" "}
-              <code className="font-mono text-xs">{chatApiBaseUrl()}</code>.
+              <code className="break-all font-mono text-xs">
+                {chatApiBaseUrl()}
+              </code>
+              .
             </p>
-            <Button
-              type="button"
-              className="self-start"
-              onClick={() => void usersQuery.refetch()}
-            >
-              Retry
-            </Button>
           </CardContent>
         </Card>
       </main>
@@ -368,152 +379,185 @@ export function ChatPanel() {
     knowledgeBaseIds.length > 0 && draft.trim() !== "" && !sending;
 
   return (
-    <div className="flex h-dvh overflow-hidden">
-      <ActiveUserPanel active={active} />
-      <div className="relative flex min-h-0 min-w-0 flex-1 flex-col">
-        <div className="pointer-events-none absolute top-3 left-3 z-20">
-          <div className="pointer-events-auto">
-            <SessionStatusChip
-              apiUrl={chatApiBaseUrl()}
-              sessionId={activeSessionId}
-              healthLoading={healthQuery.isLoading}
-              healthOk={healthOk}
-              healthError={healthError}
-            />
-          </div>
-        </div>
-
-        <header className="shrink-0 border-border border-b bg-card px-5 py-3 pl-14">
-          <div className="mx-auto flex w-full max-w-3xl flex-wrap items-end justify-between gap-3">
-            <div>
-              <p className="m-0 font-display text-muted-foreground text-xs uppercase tracking-wide">
-                CHAT
-              </p>
-              <h1 className="mt-1 mb-0 font-display text-foreground text-xl">
-                Ask the knowledge base
-              </h1>
+    <div className="flex h-dvh overflow-hidden bg-background">
+      <ActiveUserPanel
+        active={active}
+        open={sidebarOpen}
+        onClose={() => setSidebarOpen(false)}
+      />
+      <div className="flex min-h-0 min-w-0 flex-1 flex-col">
+        <header className="shrink-0 border-border border-b bg-card px-4 py-3 sm:px-5">
+          <div className="mx-auto flex w-full max-w-3xl flex-wrap items-center justify-between gap-3">
+            <div className="flex min-w-0 items-center gap-2.5">
+              <Button
+                type="button"
+                variant="ghost"
+                size="icon"
+                className="lg:hidden"
+                aria-label="Open navigation"
+                aria-controls="chat-navigation"
+                aria-expanded={sidebarOpen}
+                onClick={() => setSidebarOpen(true)}
+              >
+                <Menu className="size-5" />
+              </Button>
+              <div className="min-w-0">
+                <p className="m-0 text-muted-foreground text-xs uppercase tracking-wide">
+                  Chat
+                </p>
+                <h1 className="mt-0.5 mb-0 font-display font-semibold text-foreground text-lg">
+                  Ask the knowledge base
+                </h1>
+              </div>
             </div>
-            <div className="flex min-w-64 flex-col gap-1 text-sm">
-              <span className="text-muted-foreground text-xs">
-                Knowledge bases ({knowledgeBaseIds.length})
-              </span>
-              <DropdownMenu>
-                <DropdownMenuTrigger asChild>
-                  <Button
-                    variant="outline"
-                    className="w-full justify-between font-normal"
-                    disabled={knowledgeBasesQuery.isLoading || sending}
-                  >
-                    <span className="truncate">
-                      {knowledgeBases.length === 0
-                        ? "No knowledge bases"
-                        : knowledgeBases
-                            .filter((base) =>
-                              knowledgeBaseIds.includes(base.id),
-                            )
-                            .map((base) => base.name)
-                            .join(", ") || "Select knowledge bases"}
-                    </span>
-                    <ChevronsUpDown data-icon="inline-end" />
-                  </Button>
-                </DropdownMenuTrigger>
-                <DropdownMenuContent align="end" className="w-72">
-                  <DropdownMenuLabel>Knowledge bases</DropdownMenuLabel>
-                  <DropdownMenuSeparator />
-                  {knowledgeBases.length === 0 ? (
-                    <p className="m-0 px-2 py-1.5 text-muted-foreground text-sm">
-                      No knowledge bases
-                    </p>
-                  ) : (
-                    knowledgeBases.map((base) => (
-                      <DropdownMenuCheckboxItem
-                        key={base.id}
-                        checked={knowledgeBaseIds.includes(base.id)}
-                        disabled={knowledgeBasesQuery.isLoading || sending}
-                        onCheckedChange={(checked) => {
-                          setKnowledgeBaseIds((current) =>
-                            checked
-                              ? [...current, base.id]
-                              : current.filter((id) => id !== base.id),
-                          );
-                        }}
-                      >
-                        {base.name}
-                      </DropdownMenuCheckboxItem>
-                    ))
-                  )}
-                </DropdownMenuContent>
-              </DropdownMenu>
+            <div className="flex min-w-0 flex-wrap items-center gap-2">
+              <SessionStatusChip
+                apiUrl={chatApiBaseUrl()}
+                sessionId={activeSessionId}
+                healthLoading={healthQuery.isLoading}
+                healthOk={healthOk}
+                healthError={healthError}
+              />
+              <div className="flex min-w-56 flex-1 flex-col gap-1 text-sm sm:min-w-64">
+                <span className="text-muted-foreground text-xs">
+                  Knowledge bases ({knowledgeBaseIds.length})
+                </span>
+                <DropdownMenu>
+                  <DropdownMenuTrigger asChild>
+                    <Button
+                      variant="outline"
+                      className="w-full justify-between font-normal"
+                      disabled={knowledgeBasesQuery.isLoading || sending}
+                    >
+                      <span className="truncate">
+                        {knowledgeBases.length === 0
+                          ? "No knowledge bases"
+                          : knowledgeBases
+                              .filter((base) =>
+                                knowledgeBaseIds.includes(base.id),
+                              )
+                              .map((base) => base.name)
+                              .join(", ") || "Select knowledge bases"}
+                      </span>
+                      <ChevronsUpDown
+                        data-icon="inline-end"
+                        aria-hidden="true"
+                      />
+                    </Button>
+                  </DropdownMenuTrigger>
+                  <DropdownMenuContent align="end" className="w-72">
+                    <DropdownMenuLabel>Knowledge bases</DropdownMenuLabel>
+                    <DropdownMenuSeparator />
+                    {knowledgeBases.length === 0 ? (
+                      <p className="m-0 px-2 py-1.5 text-muted-foreground text-sm">
+                        No knowledge bases
+                      </p>
+                    ) : (
+                      knowledgeBases.map((base) => (
+                        <DropdownMenuCheckboxItem
+                          key={base.id}
+                          checked={knowledgeBaseIds.includes(base.id)}
+                          disabled={knowledgeBasesQuery.isLoading || sending}
+                          onCheckedChange={(checked) => {
+                            setKnowledgeBaseIds((current) =>
+                              checked
+                                ? [...current, base.id]
+                                : current.filter((id) => id !== base.id),
+                            );
+                          }}
+                        >
+                          {base.name}
+                        </DropdownMenuCheckboxItem>
+                      ))
+                    )}
+                  </DropdownMenuContent>
+                </DropdownMenu>
+              </div>
             </div>
           </div>
           {knowledgeBasesQuery.isError ? (
-            <p className="mx-auto mt-2 mb-0 w-full max-w-3xl text-destructive text-sm">
-              {errorMessage(knowledgeBasesQuery.error)}
-            </p>
+            <div className="mx-auto mt-3 w-full max-w-3xl">
+              <ErrorState
+                className="py-3"
+                title="Unable to load knowledge bases"
+                message={errorMessage(knowledgeBasesQuery.error)}
+                onRetry={() => void knowledgeBasesQuery.refetch()}
+              />
+            </div>
           ) : null}
         </header>
 
-        <main className="relative min-h-0 flex-1 overflow-y-auto px-5 py-6">
-          <div className="mx-auto flex w-full max-w-3xl flex-col gap-4">
+        <main className="relative min-h-0 flex-1 overflow-y-auto px-4 py-6 sm:px-5">
+          <div className="mx-auto flex w-full max-w-3xl flex-col gap-5">
             {messagesQuery.isLoading ? (
-              <p className="m-0 text-muted-foreground text-sm">
-                Loading messages…
-              </p>
+              <LoadingState label="Loading messages…" />
             ) : messagesQuery.isError ? (
-              <p className="m-0 text-destructive text-sm">
-                {errorMessage(messagesQuery.error)}
-              </p>
+              <ErrorState
+                title="Unable to load messages"
+                message={errorMessage(messagesQuery.error)}
+                onRetry={() => void messagesQuery.refetch()}
+              />
             ) : messages.length === 0 && !sending ? (
-              <div className="rounded-md border border-border bg-card p-5">
-                <p className="m-0 text-muted-foreground text-sm">
-                  No messages yet. Ask a question and the answer will use the
-                  selected knowledge bases.
-                </p>
-              </div>
+              <EmptyState
+                icon={MessageSquare}
+                title="Start a conversation"
+                description="Ask a question and the answer will use the selected knowledge bases."
+                className="mt-4"
+              />
             ) : (
               messages.map((message) =>
                 message.role === "user" ? (
                   <div key={message.id} className="flex justify-end">
-                    <div className="max-w-[85%] whitespace-pre-wrap rounded-md border border-primary bg-primary px-3.5 py-2.5 text-primary-foreground text-sm">
+                    <div className="max-w-[85%] whitespace-pre-wrap break-words rounded-2xl rounded-br-md bg-primary px-4 py-2.5 text-primary-foreground text-sm leading-relaxed shadow-xs">
                       {message.content}
                     </div>
                   </div>
                 ) : (
                   <div
                     key={message.id}
-                    className="rounded-md border border-border bg-card px-3.5 py-2.5"
+                    className="flex max-w-[92%] flex-col gap-1 rounded-2xl rounded-bl-md border border-border bg-card px-4 py-3 shadow-xs"
                   >
                     <MarkdownBubble source={message.content} />
+                    <div className="flex justify-end">
+                      <CopyButton text={message.content} />
+                    </div>
                   </div>
                 ),
               )
             )}
 
             {sending ? (
-              <div className="flex flex-col gap-3 rounded-md border border-border bg-card px-3.5 py-2.5">
+              <div className="flex max-w-[92%] flex-col gap-3 rounded-2xl rounded-bl-md border border-border bg-card px-4 py-3 shadow-xs">
                 {streamTools.length > 0 ? (
                   <div className="flex flex-col gap-2">
                     {streamTools.map((tool) => (
                       <div
                         key={tool.id}
-                        className="rounded border border-border bg-background p-2.5"
+                        className="flex flex-col gap-2 rounded-lg border border-border bg-background p-3"
                       >
-                        <div className="flex items-center gap-2">
-                          <span
-                            className={
-                              tool.status === "calling"
-                                ? "h-2 w-2 animate-pulse rounded-full bg-primary"
-                                : tool.isError
-                                  ? "h-2 w-2 rounded-full bg-destructive"
-                                  : "h-2 w-2 rounded-full bg-ok"
-                            }
-                          />
-                          <span className="font-display text-foreground text-sm">
+                        <div className="flex items-start gap-2">
+                          {tool.status === "calling" ? (
+                            <LoaderCircle
+                              aria-hidden="true"
+                              className="mt-0.5 size-4 shrink-0 text-muted-foreground motion-safe:animate-spin"
+                            />
+                          ) : tool.isError ? (
+                            <CircleAlert
+                              aria-hidden="true"
+                              className="mt-0.5 size-4 shrink-0 text-destructive"
+                            />
+                          ) : (
+                            <Check
+                              aria-hidden="true"
+                              className="mt-0.5 size-4 shrink-0 text-ok"
+                            />
+                          )}
+                          <span className="font-medium text-foreground text-sm">
                             {toolTitle(tool)}
                           </span>
                         </div>
                         {tool.preview ? (
-                          <pre className="m-0 mt-2 max-h-32 overflow-auto whitespace-pre-wrap break-words font-mono text-muted-foreground text-xs leading-snug">
+                          <pre className="m-0 max-h-32 overflow-auto whitespace-pre-wrap break-words rounded-md bg-muted/40 p-2.5 font-mono text-muted-foreground text-xs leading-snug">
                             {tool.preview}
                           </pre>
                         ) : null}
@@ -536,7 +580,10 @@ export function ChatPanel() {
                   <MarkdownBubble source={streamedAnswer} />
                 ) : pendingQuestion ? null : (
                   <div className="flex items-center gap-2 text-muted-foreground text-sm">
-                    <span className="h-2 w-2 animate-pulse rounded-full bg-primary" />
+                    <LoaderCircle
+                      aria-hidden="true"
+                      className="size-4 motion-safe:animate-spin"
+                    />
                     {streamTools.length > 0
                       ? "Waiting for the model…"
                       : "Retrieving evidence and asking the model…"}
@@ -548,9 +595,17 @@ export function ChatPanel() {
           </div>
         </main>
 
-        <footer className="shrink-0 border-border border-t bg-card px-5 py-4">
+        <footer className="shrink-0 border-border border-t bg-card px-4 py-4 sm:px-5">
+          {sendError ? (
+            <div
+              role="alert"
+              className="mx-auto mb-3 w-full max-w-3xl rounded-lg border border-destructive/30 bg-destructive/5 px-3 py-2 text-destructive text-sm"
+            >
+              {errorMessage(sendError)}
+            </div>
+          ) : null}
           <form
-            className="mx-auto flex w-full max-w-3xl flex-col gap-2"
+            className="mx-auto flex w-full max-w-3xl flex-col gap-1.5"
             onSubmit={(event) => {
               event.preventDefault();
               const message = draft.trim();
@@ -558,15 +613,24 @@ export function ChatPanel() {
               sendMutation.mutate(message);
             }}
           >
-            <div className="flex items-end gap-2">
+            <div className="flex items-end gap-2 rounded-2xl border border-border bg-background p-2 shadow-xs focus-within:ring-2 focus-within:ring-ring">
               <Textarea
-                className="min-h-20 flex-1 resize-y"
-                placeholder="Ask a question…"
+                className="min-h-16 flex-1 resize-none border-0 bg-transparent p-2 shadow-none focus-visible:ring-0"
+                aria-label="Message"
+                placeholder={
+                  knowledgeBaseIds.length === 0
+                    ? "Select a knowledge base to start…"
+                    : "Ask a question…"
+                }
                 value={draft}
                 disabled={sending || knowledgeBaseIds.length === 0}
                 onChange={(event) => setDraft(event.target.value)}
                 onKeyDown={(event) => {
-                  if (event.key === "Enter" && !event.shiftKey) {
+                  if (
+                    event.key === "Enter" &&
+                    !event.shiftKey &&
+                    !event.nativeEvent.isComposing
+                  ) {
                     event.preventDefault();
                     event.currentTarget.form?.requestSubmit();
                   }
@@ -579,21 +643,18 @@ export function ChatPanel() {
                   className="border-destructive text-destructive hover:bg-destructive/10"
                   onClick={() => void stopRun()}
                 >
+                  <Square className="size-3.5" aria-hidden="true" />
                   Stop
                 </Button>
               ) : (
                 <Button type="submit" disabled={!canSend}>
+                  <Send aria-hidden="true" />
                   Send
                 </Button>
               )}
             </div>
-            {sendError ? (
-              <p className="m-0 text-destructive text-sm">
-                {errorMessage(sendError)}
-              </p>
-            ) : null}
             <p className="m-0 text-muted-foreground text-xs">
-              Enter sends · Shift+Enter adds a newline
+              Enter sends · Shift+Enter adds a new line
             </p>
           </form>
         </footer>

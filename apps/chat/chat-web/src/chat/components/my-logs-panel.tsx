@@ -1,4 +1,5 @@
 import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
+import { FileText } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import { useActiveUserStore } from "@/chat/lib/active-user-store";
@@ -25,7 +26,11 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { Skeleton } from "@/components/ui/skeleton";
+import {
+  EmptyState,
+  ErrorState,
+  LoadingState,
+} from "@/components/ui/state-panel";
 import {
   Table,
   TableBody,
@@ -48,7 +53,11 @@ function levelBadge(level: string) {
     return <Badge variant="destructive">{level}</Badge>;
   }
   if (level === "warn" || level === "warning") {
-    return <Badge variant="outline">{level}</Badge>;
+    return (
+      <Badge variant="outline" className="border-warning/40 text-warning">
+        {level}
+      </Badge>
+    );
   }
   return <Badge variant="secondary">{level}</Badge>;
 }
@@ -169,18 +178,27 @@ export function MyLogsPanel() {
   }, [usersQuery.data, activeUserId]);
 
   if (!storeReady) {
-    return <Skeleton className="h-24 w-full" />;
+    return (
+      <main className="flex min-h-dvh items-center justify-center px-5 py-10">
+        <LoadingState label="Loading session…" />
+      </main>
+    );
   }
 
   if (!activeUserId || !active) {
     return (
-      <main className="flex min-h-dvh flex-col items-center px-5 pt-16 pb-10">
-        <p className="m-0 text-muted-foreground text-sm">
-          Sign in to review your own retrieve and synthesis logs.
-        </p>
-        <Button asChild variant="link" className="mt-3">
-          <Link to="/auth">Go to sign in</Link>
-        </Button>
+      <main className="flex min-h-dvh items-center justify-center px-5 py-10">
+        <EmptyState
+          icon={FileText}
+          title="Sign in to view logs"
+          description="Your retrieve and synthesis activity appears here after you sign in."
+          action={
+            <Button asChild size="sm" variant="outline">
+              <Link to="/auth">Go to sign in</Link>
+            </Button>
+          }
+          className="w-full max-w-md"
+        />
       </main>
     );
   }
@@ -190,25 +208,27 @@ export function MyLogsPanel() {
       <div className="flex w-full max-w-4xl flex-col gap-4">
         <Card>
           <CardHeader>
-            <div className="flex items-center justify-between gap-2">
+            <div className="flex flex-wrap items-center justify-between gap-2">
               <CardTitle className="text-2xl">My logs</CardTitle>
-              <Button asChild variant="outline" size="xs">
+              <Button asChild variant="outline" size="sm">
                 <Link to="/">Back to chat</Link>
               </Button>
             </div>
             <CardDescription>
-              Retrieve and synthesis activity for {displayName(active.id)}.
-              Newest first.
+              Retrieve and synthesis activity for {displayName(active.id)},
+              newest first.
             </CardDescription>
           </CardHeader>
         </Card>
 
         {usersQuery.isError ? (
-          <Card className="border-destructive/40">
+          <Card>
             <CardContent>
-              <p className="m-0 text-destructive text-sm">
-                {errorMessage(usersQuery.error)}
-              </p>
+              <ErrorState
+                title="Unable to load user"
+                message={errorMessage(usersQuery.error)}
+                onRetry={() => void usersQuery.refetch()}
+              />
             </CardContent>
           </Card>
         ) : null}
@@ -289,16 +309,24 @@ function List({
   const items = query.data?.pages.flatMap((p) => p.items) ?? [];
 
   if (query.isLoading) {
-    return <Skeleton className="h-32 w-full" />;
+    return (
+      <Card>
+        <CardContent>
+          <LoadingState label="Loading logs…" />
+        </CardContent>
+      </Card>
+    );
   }
 
   if (query.isError) {
     return (
-      <Card className="border-destructive/40">
+      <Card>
         <CardContent>
-          <p className="m-0 text-destructive text-sm">
-            {errorMessage(query.error)}
-          </p>
+          <ErrorState
+            title="Unable to load logs"
+            message={errorMessage(query.error)}
+            onRetry={() => void query.refetch()}
+          />
         </CardContent>
       </Card>
     );
@@ -308,9 +336,11 @@ function List({
     return (
       <Card>
         <CardContent>
-          <p className="m-0 text-muted-foreground text-sm">
-            No logs yet. Send an ask on the chat page to generate one.
-          </p>
+          <EmptyState
+            icon={FileText}
+            title="No logs yet"
+            description="Send a question from the chat page to generate retrieve and synthesis activity."
+          />
         </CardContent>
       </Card>
     );
@@ -345,7 +375,7 @@ function List({
                   <TableCell>
                     <button
                       type="button"
-                      className="max-w-full truncate text-left text-foreground text-sm hover:underline"
+                      className="max-w-full truncate rounded-sm text-left text-foreground text-sm hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                       onClick={() => onSelect(it)}
                     >
                       {it.msg}
@@ -381,7 +411,7 @@ function List({
             disabled={query.isFetchingNextPage}
             onClick={() => query.fetchNextPage()}
           >
-            {query.isFetchingNextPage ? "Loading…" : "Load more"}
+            {query.isFetchingNextPage ? "Loading…" : "Load more logs"}
           </Button>
         </div>
       ) : null}
@@ -412,7 +442,7 @@ function LogDetail({ item }: { item: MyLogItem }) {
       </dl>
       <div>
         <h3 className="m-0 mb-1 font-display text-foreground text-sm">meta</h3>
-        <pre className="m-0 max-h-96 overflow-auto rounded-md border border-border bg-background p-2 font-mono text-foreground text-xs">
+        <pre className="m-0 max-h-96 overflow-auto whitespace-pre-wrap break-words rounded-lg border border-border bg-muted/30 p-3 font-mono text-foreground text-xs leading-relaxed">
           {formatMeta(item.meta)}
         </pre>
       </div>

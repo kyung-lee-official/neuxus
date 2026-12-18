@@ -1,3 +1,4 @@
+import { LoaderCircle } from "lucide-react";
 import { useState } from "react";
 import type { QueryStreamEvent } from "@/chat/lib/api";
 import { Button } from "@/components/ui/button";
@@ -45,7 +46,7 @@ export function QuestionCard({
   const canSubmit = answerValues.length > 0 && !submitting;
 
   return (
-    <Card className="gap-3 border-primary bg-primary/5 py-3">
+    <Card className="gap-3 border-primary/30 bg-primary/5 py-3">
       <CardContent className="flex flex-col gap-3 px-3">
         <form
           className="flex flex-col gap-3"
@@ -57,11 +58,11 @@ export function QuestionCard({
             );
           }}
         >
-          <div>
-            <p className="m-0 font-mono text-primary text-xs uppercase tracking-wide">
+          <div className="space-y-1">
+            <p className="m-0 font-medium text-primary text-xs uppercase tracking-wide">
               {question.header ?? "Question"}
             </p>
-            <p className="mt-1 mb-0 font-display text-base text-foreground">
+            <p className="m-0 font-medium text-base text-foreground">
               {question.question}
             </p>
           </div>
@@ -75,7 +76,7 @@ export function QuestionCard({
                     <Label
                       key={option.label}
                       htmlFor={`q-${question.questionId}-${option.label}`}
-                      className="flex cursor-pointer items-start gap-2.5 rounded-md border border-border bg-background px-2.5 py-2 font-normal"
+                      className="flex cursor-pointer items-start gap-2.5 rounded-lg border border-border bg-background px-3 py-2.5 font-normal transition-colors focus-within:ring-2 focus-within:ring-ring hover:bg-muted/30 has-data-[state=checked]:border-primary/50 has-data-[state=checked]:bg-primary/5 motion-reduce:transition-none"
                     >
                       <Checkbox
                         id={`q-${question.questionId}-${option.label}`}
@@ -108,7 +109,7 @@ export function QuestionCard({
                   <Label
                     key={option.label}
                     htmlFor={`q-${question.questionId}-${option.label}`}
-                    className="flex cursor-pointer items-start gap-2.5 rounded-md border border-border bg-background px-2.5 py-2 font-normal"
+                    className="flex cursor-pointer items-start gap-2.5 rounded-lg border border-border bg-background px-3 py-2.5 font-normal transition-colors focus-within:ring-2 focus-within:ring-ring hover:bg-muted/30 has-data-[state=checked]:border-primary/50 has-data-[state=checked]:bg-primary/5 motion-reduce:transition-none"
                   >
                     <RadioGroupItem
                       id={`q-${question.questionId}-${option.label}`}
@@ -145,10 +146,18 @@ export function QuestionCard({
           ) : null}
 
           {error ? (
-            <p className="m-0 text-destructive text-sm">{error}</p>
+            <p role="alert" className="m-0 text-destructive text-sm">
+              {error}
+            </p>
           ) : null}
 
           <Button type="submit" className="self-start" disabled={!canSubmit}>
+            {submitting ? (
+              <LoaderCircle
+                aria-hidden="true"
+                className="size-4 motion-safe:animate-spin"
+              />
+            ) : null}
             {submitting ? "Sending answer…" : "Send answer"}
           </Button>
         </form>

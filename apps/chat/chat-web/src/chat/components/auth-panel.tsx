@@ -1,5 +1,6 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { Users } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { useForm } from "react-hook-form";
 import { useNavigate } from "react-router-dom";
@@ -34,6 +35,11 @@ import {
 } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import {
+  EmptyState,
+  ErrorState,
+  LoadingState,
+} from "@/components/ui/state-panel";
 import { displayName } from "@/shared/lib/display-name";
 
 const createUserSchema = z.object({
@@ -143,8 +149,7 @@ export function AuthPanel() {
     (regenerateMutation.isError
       ? errorMessage(regenerateMutation.error)
       : null) ||
-    (deleteMutation.isError ? errorMessage(deleteMutation.error) : null) ||
-    (usersQuery.isError ? errorMessage(usersQuery.error) : null);
+    (deleteMutation.isError ? errorMessage(deleteMutation.error) : null);
 
   function signIn() {
     if (!selectedId) return;
@@ -153,8 +158,11 @@ export function AuthPanel() {
   }
 
   return (
-    <Card className="w-full max-w-md gap-0 overflow-hidden py-0">
+    <Card className="w-full max-w-lg gap-0 overflow-hidden py-0">
       <CardHeader className="px-6 pt-6">
+        <div className="mb-2 grid size-10 place-items-center rounded-xl bg-primary/10 text-primary">
+          <Users className="size-5" aria-hidden="true" />
+        </div>
         <div className="flex items-center justify-between gap-2">
           <CardTitle className="text-2xl">Sign in</CardTitle>
           <Button
@@ -168,8 +176,8 @@ export function AuthPanel() {
           </Button>
         </div>
         <CardDescription>
-          Select a user, then Sign in. Switching users here does not change the
-          conversation session until you sign in.
+          Select a local user, then sign in. Switching users here does not
+          change the conversation session until you sign in.
         </CardDescription>
         {signedInUserId ? (
           <p className="m-0 text-muted-foreground text-sm">
@@ -186,17 +194,29 @@ export function AuthPanel() {
           </p>
         ) : null}
         {actionError ? (
-          <p className="m-0 text-destructive text-sm">{actionError}</p>
+          <p role="alert" className="m-0 text-destructive text-sm">
+            {actionError}
+          </p>
         ) : null}
       </CardHeader>
 
-      <div className="max-h-66 min-h-0 overflow-y-auto px-6 py-4">
+      <div className="max-h-80 min-h-0 overflow-y-auto px-6 py-4">
         {usersQuery.isLoading ? (
-          <p className="m-0 text-muted-foreground text-sm">Loading users…</p>
+          <LoadingState label="Loading users…" />
+        ) : usersQuery.isError ? (
+          <ErrorState
+            title="Unable to load users"
+            message={errorMessage(usersQuery.error)}
+            onRetry={() => void usersQuery.refetch()}
+            className="py-3"
+          />
         ) : users.length === 0 ? (
-          <p className="m-0 text-muted-foreground text-sm">
-            No users yet. Create one below to get started.
-          </p>
+          <EmptyState
+            icon={Users}
+            title="No users yet"
+            description="Create a user below to get started."
+            className="py-8"
+          />
         ) : (
           <ul className="m-0 flex list-none flex-col gap-2.5 p-0">
             {users.map((user) => {
@@ -207,28 +227,27 @@ export function AuthPanel() {
                   key={user.id}
                   className={
                     selected
-                      ? "flex w-full items-stretch gap-2 rounded-md border border-primary bg-primary/10 px-2.5 py-2"
-                      : "flex w-full items-stretch gap-2 rounded-md border border-border bg-background px-2.5 py-2"
+                      ? "flex w-full flex-wrap items-stretch gap-2 rounded-lg border border-primary/50 bg-primary/5 p-3"
+                      : "flex w-full flex-wrap items-stretch gap-2 rounded-lg border border-border bg-background p-3"
                   }
                 >
                   <button
                     type="button"
-                    className="flex min-w-0 flex-1 cursor-pointer flex-col gap-1 border-0 bg-transparent p-0 text-left text-foreground disabled:cursor-not-allowed disabled:opacity-60"
+                    aria-pressed={selected}
+                    className="flex min-w-40 flex-1 cursor-pointer flex-col gap-1 rounded-md border-0 bg-transparent p-0 text-left text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-60"
                     onClick={() => setSelectedId(user.id)}
                     disabled={busy}
                   >
-                    <span className="flex items-center gap-2 font-display text-base">
+                    <span className="flex flex-wrap items-center gap-2 font-medium text-base">
                       {displayName(user.id)}
                       {user.role === "admin" ? (
                         <Badge variant="outline">admin</Badge>
                       ) : null}
                       {signedIn ? (
-                        <span className="font-mono text-muted-foreground text-xs">
-                          (signed in)
-                        </span>
+                        <Badge variant="secondary">signed in</Badge>
                       ) : null}
                     </span>
-                    <code className="break-all font-mono text-muted-foreground text-xs">
+                    <code className="break-all rounded-md bg-muted/40 px-2 py-1 font-mono text-muted-foreground text-xs">
                       {user.apiKey}
                     </code>
                   </button>
@@ -310,7 +329,7 @@ export function AuthPanel() {
             />
           </div>
           {createForm.formState.errors.id ? (
-            <p className="m-0 text-destructive text-sm">
+            <p role="alert" className="m-0 text-destructive text-sm">
               {createForm.formState.errors.id.message}
             </p>
           ) : null}

@@ -15,7 +15,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { Skeleton } from "@/components/ui/skeleton";
+import { ErrorState, LoadingState } from "@/components/ui/state-panel";
 import {
   Tooltip,
   TooltipContent,
@@ -121,12 +121,20 @@ export function UserDataPanel({
           Sign in to view messages.
         </p>
       ) : dataQuery.isLoading ? (
-        <Skeleton className="h-20 w-full" />
+        <LoadingState label="Loading messages…" />
       ) : err && !dump ? (
-        <p className="m-0 text-destructive text-sm">{err}</p>
+        <ErrorState
+          title="Unable to load messages"
+          message={err}
+          onRetry={() => void dataQuery.refetch()}
+        />
       ) : dump ? (
         <div className="flex flex-col gap-3">
-          {err ? <p className="m-0 text-destructive text-sm">{err}</p> : null}
+          {err ? (
+            <p role="alert" className="m-0 text-destructive text-sm">
+              {err}
+            </p>
+          ) : null}
 
           {messages && messages.total > messages.pageSize ? (
             <div className="flex flex-wrap items-center justify-between gap-2">

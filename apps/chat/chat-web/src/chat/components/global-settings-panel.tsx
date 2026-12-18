@@ -11,7 +11,7 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
-import { Skeleton } from "@/components/ui/skeleton";
+import { ErrorState, LoadingState } from "@/components/ui/state-panel";
 import { AgentSettingsBlock } from "./agent-settings-block";
 
 export function GlobalSettingsPanel() {
@@ -54,25 +54,41 @@ export function GlobalSettingsPanel() {
   }, [storeReady, activeUserId, usersQuery.data, navigate, setActiveUserId]);
 
   if (!storeReady || !activeUserId) {
-    return (
-      <p className="m-0 text-muted-foreground text-sm">
-        {!storeReady ? "Loading…" : "Redirecting…"}
-      </p>
-    );
+    return <LoadingState label={!storeReady ? "Loading…" : "Redirecting…"} />;
   }
 
   if (usersQuery.isLoading) {
-    return <Skeleton className="h-24 w-full" />;
+    return <LoadingState label="Loading user…" />;
+  }
+
+  if (usersQuery.isError) {
+    return (
+      <ErrorState
+        className="w-full max-w-2xl"
+        title="Unable to load settings"
+        message={
+          usersQuery.error instanceof Error
+            ? usersQuery.error.message
+            : String(usersQuery.error)
+        }
+        onRetry={() => void usersQuery.refetch()}
+      />
+    );
   }
 
   if (!active) {
     return (
-      <p className="m-0 text-destructive text-sm">
-        User not found.{" "}
-        <Link to="/auth" className="text-primary">
-          Sign in
-        </Link>
-      </p>
+      <Card className="w-full max-w-2xl">
+        <CardContent>
+          <ErrorState
+            title="User not found"
+            message="Sign in with an existing local user to view global settings."
+          />
+          <Button asChild variant="outline" size="sm" className="mt-3">
+            <Link to="/auth">Go to sign in</Link>
+          </Button>
+        </CardContent>
+      </Card>
     );
   }
 
@@ -105,7 +121,7 @@ export function GlobalSettingsPanel() {
             Applies to every chat user and agent run.
           </p>
         </div>
-        <Button asChild variant="outline" size="xs">
+        <Button asChild variant="outline" size="sm">
           <Link to="/">Back to chat</Link>
         </Button>
       </div>
