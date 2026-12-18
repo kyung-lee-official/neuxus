@@ -57,11 +57,13 @@ model Session {
 /// Stored as TEXT with CHECK (role IN ('user', 'assistant')) - matches the
 /// current app schema.
 model Message {
-    id        BigInt   @id @default(autoincrement())
-    sessionId String   @map("session_id") @db.Uuid
-    role      String
-    content   String
-    createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+    id          BigInt   @id @default(autoincrement())
+    sessionId   String   @map("session_id") @db.Uuid
+    role        String
+    content     String
+    /// Image attachments as `[{ "mediaType": "image/png", "data": "<base64>" }]`.
+    attachments Json?
+    createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
 
     session Session @relation(fields: [sessionId], references: [id], onDelete: Cascade)
 
@@ -136,6 +138,8 @@ model AgentRun {
     status            String    @default("queued")
     /// Current user message, written to `app_messages` on completion.
     message           String
+    /// Image attachments copied to `app_messages.attachments` on completion.
+    attachments       Json?
     /// Prepared request body, without the mutable `messages` value.
     request           Json
     /// Current transcript checkpoint.
