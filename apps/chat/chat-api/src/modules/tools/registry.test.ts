@@ -12,7 +12,9 @@ afterEach(() => {
 describe("toolDefinitions", () => {
   test("omits fetch_url when no DeepSeek key is configured", () => {
     setAgentSettingsForTests({ deepseekApiKey: "" });
-    expect(toolDefinitions()).toEqual([]);
+    const names = toolDefinitions().map((tool) => tool.name);
+    expect(names).toContain("memory_write");
+    expect(names).not.toContain("fetch_url");
   });
 
   test("includes fetch_url when a DeepSeek key is configured", () => {

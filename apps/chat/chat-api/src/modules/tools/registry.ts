@@ -1,6 +1,7 @@
 /** Registry for chat-owned tools. Add new tools to `TOOLS`. */
 
 import { fetchUrlTool } from "./fetch-url.ts";
+import { memoryWriteTool } from "./memory-write.ts";
 import { questionTool } from "./question.ts";
 import type {
   Tool,
@@ -10,7 +11,7 @@ import type {
   ToolUseBlock,
 } from "./types.ts";
 
-const TOOLS: readonly Tool[] = [fetchUrlTool, questionTool];
+const TOOLS: readonly Tool[] = [fetchUrlTool, memoryWriteTool, questionTool];
 const TOOL_BY_NAME = new Map(TOOLS.map((tool) => [tool.definition.name, tool]));
 
 export function toolDefinitions(options?: {

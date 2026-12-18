@@ -82,6 +82,10 @@ type StreamTool = {
 type PendingQuestion = Extract<QueryStreamEvent, { type: "question" }>;
 
 function toolTitle(tool: StreamTool): string {
+  if (tool.name === "memory_write") {
+    if (tool.status === "calling") return "Saving to memory";
+    return tool.isError ? "Could not save to memory" : "Saved to memory";
+  }
   if (tool.status === "calling") {
     const url = tool.input.url;
     return typeof url === "string" ? `Fetching ${url}` : `Calling ${tool.name}`;
@@ -336,6 +340,11 @@ export function ChatPanel() {
                   : tool,
               ),
             );
+            if (event.name === "memory_write" && !event.isError && active) {
+              void queryClient.invalidateQueries({
+                queryKey: UserQueryKey.DataRoot(active.id),
+              });
+            }
           } else if (event.type === "question") {
             setQuestionError(null);
             setPendingQuestion(event);

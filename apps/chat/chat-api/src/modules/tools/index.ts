@@ -1,3 +1,4 @@
+export { memoryContentFromInput } from "./memory-write.ts";
 export {
   type QuestionInput,
   type QuestionOption,
