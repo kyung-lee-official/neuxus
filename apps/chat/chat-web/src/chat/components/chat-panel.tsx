@@ -397,8 +397,7 @@ export function ChatPanel() {
     }
   }
 
-  async function handleFiles(fileList: FileList | null) {
-    const files = fileList ? Array.from(fileList) : [];
+  async function handleFiles(files: File[]) {
     if (files.length === 0) return;
     setAttachmentError(null);
     const remaining = MAX_ATTACHMENTS - attachments.length;
@@ -812,7 +811,7 @@ export function ChatPanel() {
                   multiple
                   className="hidden"
                   onChange={(event) => {
-                    const files = event.target.files;
+                    const files = Array.from(event.target.files ?? []);
                     event.target.value = "";
                     void handleFiles(files);
                   }}
