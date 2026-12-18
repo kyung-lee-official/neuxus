@@ -27,7 +27,12 @@ export abstract class Query {
         throw new NeuxusClientError(502, "neuxus returned an empty answer");
       }
 
-      await ChatMessage.insert(prepared.sessionId, "user", prepared.message);
+      await ChatMessage.insert(
+        prepared.sessionId,
+        "user",
+        prepared.message,
+        prepared.attachments,
+      );
       await ChatMessage.insert(prepared.sessionId, "assistant", result.answer);
       return {
         userId: user.id,
@@ -128,6 +133,7 @@ export abstract class Query {
             prepared.sessionId,
             "user",
             prepared.message,
+            prepared.attachments,
           );
           await ChatMessage.insert(prepared.sessionId, "assistant", answer);
           send("done", {

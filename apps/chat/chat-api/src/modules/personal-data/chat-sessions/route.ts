@@ -35,6 +35,7 @@ export const chatSessions = new Elysia({ prefix: "/sessions" })
           id: message.id,
           role: message.role,
           content: message.content,
+          attachments: message.attachments,
           createdAt: isoFromDate(message.created_at),
         })),
       };

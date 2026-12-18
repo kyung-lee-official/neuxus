@@ -5,13 +5,19 @@
  * Internal: only `service.ts` imports this file. Other modules use `service.ts`.
  */
 
+import { Prisma } from "../../../generated/prisma/client.ts";
 import { getPrisma } from "../../../shared/db.ts";
+import {
+  type ImageAttachment,
+  storedImageAttachments,
+} from "../../../shared/image-attachments.ts";
 
 export type AppMessage = {
   id: number;
   session_id: string;
   role: "user" | "assistant";
   content: string;
+  attachments: ImageAttachment[];
   created_at: Date;
 };
 
@@ -20,6 +26,7 @@ function mapMessage(row: {
   sessionId: string;
   role: string;
   content: string;
+  attachments?: unknown;
   createdAt: Date;
 }): AppMessage {
   return {
@@ -27,6 +34,7 @@ function mapMessage(row: {
     session_id: row.sessionId,
     role: row.role === "assistant" ? "assistant" : "user",
     content: row.content,
+    attachments: storedImageAttachments(row.attachments),
     created_at: row.createdAt,
   };
 }
@@ -36,9 +44,17 @@ export async function insertMessage(
   sessionId: string,
   role: "user" | "assistant",
   content: string,
+  attachments: ImageAttachment[] = [],
 ): Promise<void> {
   await getPrisma().message.create({
-    data: { sessionId, role, content },
+    data: {
+      sessionId,
+      role,
+      content,
+      ...(attachments.length > 0
+        ? { attachments: attachments as Prisma.InputJsonValue }
+        : {}),
+    },
   });
 }
 

@@ -3,12 +3,17 @@
  * Knowledge-base evidence is added by neuxus to the current human turn only.
  */
 
+import {
+  type AnthropicContentBlock,
+  anthropicContent,
+  type ImageAttachment,
+} from "../../shared/image-attachments.ts";
 import type { AppMessage } from "../personal-data/chat-messages/service.ts";
 import type { AppMemory } from "../personal-data/personal-memory/service.ts";
 
 export type ChatMessageInput = {
   role: "user" | "assistant";
-  content: string;
+  content: string | AnthropicContentBlock[];
 };
 
 export function chatSystem(memories: AppMemory[]): string {
@@ -34,12 +39,16 @@ export function chatSystem(memories: AppMemory[]): string {
 export function chatMessages(
   recent: AppMessage[],
   current: string,
+  attachments: ImageAttachment[],
 ): ChatMessageInput[] {
   return [
     ...recent.map((message) => ({
       role: message.role,
-      content: message.content,
+      content: anthropicContent(message.content, message.attachments),
     })),
-    { role: "user" as const, content: current },
+    {
+      role: "user" as const,
+      content: anthropicContent(current, attachments),
+    },
   ];
 }

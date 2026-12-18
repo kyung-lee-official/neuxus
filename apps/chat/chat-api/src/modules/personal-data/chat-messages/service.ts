@@ -3,6 +3,7 @@
  * import `ChatMessage` from here, never from `dal.ts`.
  */
 
+import type { ImageAttachment } from "../../../shared/image-attachments.ts";
 import { ChatSession } from "../chat-sessions/service.ts";
 import {
   type AppMessage,
@@ -42,8 +43,9 @@ export abstract class ChatMessage {
     sessionId: string,
     role: "user" | "assistant",
     content: string,
+    attachments: ImageAttachment[] = [],
   ): Promise<void> {
-    await insertMessage(sessionId, role, content);
+    await insertMessage(sessionId, role, content, attachments);
     await ChatSession.touch(sessionId);
   }
 

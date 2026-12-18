@@ -175,6 +175,7 @@ export abstract class Users {
           sessionId: m.session_id,
           role: m.role,
           content: m.content,
+          attachments: m.attachments,
           createdAt: isoFromDate(m.created_at),
         })),
         total: messagePageResult.total,

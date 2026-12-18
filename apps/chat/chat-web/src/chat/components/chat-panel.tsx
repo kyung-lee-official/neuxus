@@ -6,8 +6,10 @@ import {
   LoaderCircle,
   Menu,
   MessageSquare,
+  Paperclip,
   Send,
   Square,
+  X,
 } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
@@ -15,6 +17,7 @@ import { useActiveUserStore } from "@/chat/lib/active-user-store";
 import {
   ApiError,
   answerChatRunQuestion,
+  type ChatImageAttachment,
   cancelChatRun,
   chatApiBaseUrl,
   getHealth,
@@ -86,6 +89,87 @@ function toolTitle(tool: StreamTool): string {
   return `${tool.name} ${tool.isError ? "failed" : "completed"}`;
 }
 
+type PendingAttachment = ChatImageAttachment & { id: string; name: string };
+
+const MAX_ATTACHMENTS = 4;
+const MAX_IMAGE_BYTES = 5 * 1024 * 1024;
+const ACCEPTED_IMAGE_TYPES = [
+  "image/png",
+  "image/jpeg",
+  "image/webp",
+  "image/gif",
+] as const;
+
+function isImageMediaType(
+  value: string,
+): value is ChatImageAttachment["mediaType"] {
+  return (ACCEPTED_IMAGE_TYPES as readonly string[]).includes(value);
+}
+
+function attachmentDataUrl(attachment: ChatImageAttachment): string {
+  return `data:${attachment.mediaType};base64,${attachment.data}`;
+}
+
+function readImageFile(file: File): Promise<PendingAttachment> {
+  return new Promise((resolve, reject) => {
+    const mediaType = file.type;
+    if (!isImageMediaType(mediaType)) {
+      reject(
+        new Error(
+          `${file.name || "Image"}: only PNG, JPEG, WebP, and GIF images are supported.`,
+        ),
+      );
+      return;
+    }
+    if (file.size > MAX_IMAGE_BYTES) {
+      reject(
+        new Error(`${file.name || "Image"}: image must be 5 MB or smaller.`),
+      );
+      return;
+    }
+    const reader = new FileReader();
+    reader.onerror = () =>
+      reject(new Error(`Could not read ${file.name || "image"}.`));
+    reader.onload = () => {
+      const result = String(reader.result ?? "");
+      const comma = result.indexOf(",");
+      if (comma < 0) {
+        reject(new Error(`Could not read ${file.name || "image"}.`));
+        return;
+      }
+      resolve({
+        id: crypto.randomUUID(),
+        name: file.name || "attachment",
+        mediaType,
+        data: result.slice(comma + 1),
+      });
+    };
+    reader.readAsDataURL(file);
+  });
+}
+
+function MessageImages({
+  attachments,
+}: {
+  attachments: ChatImageAttachment[];
+}) {
+  if (attachments.length === 0) return null;
+  return (
+    <div className="flex flex-wrap justify-end gap-2">
+      {attachments.map((attachment, index) => (
+        // biome-ignore lint/performance/noImgElement: local data URL preview
+        <img
+          key={`${attachment.mediaType}:${attachment.data.length}:${attachment.data.slice(0, 24)}:${attachment.data.slice(-24)}`}
+          src={attachmentDataUrl(attachment)}
+          alt={`Attachment ${index + 1}`}
+          className="h-28 w-28 rounded-lg border border-primary/30 object-cover"
+          loading="lazy"
+        />
+      ))}
+    </div>
+  );
+}
+
 export function ChatPanel() {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
@@ -97,6 +181,12 @@ export function ChatPanel() {
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [knowledgeBaseIds, setKnowledgeBaseIds] = useState<string[]>([]);
   const [draft, setDraft] = useState("");
+  const [attachments, setAttachments] = useState<PendingAttachment[]>([]);
+  const [attachmentError, setAttachmentError] = useState<string | null>(null);
+  const [activeTurn, setActiveTurn] = useState<{
+    message: string;
+    attachments: PendingAttachment[];
+  } | null>(null);
   const [streamedAnswer, setStreamedAnswer] = useState("");
   const [streamTools, setStreamTools] = useState<StreamTool[]>([]);
   const [pendingQuestion, setPendingQuestion] =
@@ -104,6 +194,7 @@ export function ChatPanel() {
   const [questionSubmitting, setQuestionSubmitting] = useState(false);
   const [questionError, setQuestionError] = useState<string | null>(null);
   const bottomRef = useRef<HTMLDivElement>(null);
+  const fileInputRef = useRef<HTMLInputElement>(null);
   const abortRef = useRef<AbortController | null>(null);
   const runIdRef = useRef<string | null>(null);
 
@@ -188,7 +279,10 @@ export function ChatPanel() {
   });
 
   const sendMutation = useMutation({
-    mutationFn: async (message: string) => {
+    mutationFn: async (input: {
+      message: string;
+      attachments: PendingAttachment[];
+    }) => {
       if (!active) throw new Error("Not signed in.");
       if (knowledgeBaseIds.length === 0)
         throw new Error("Choose a knowledge base.");
@@ -196,6 +290,7 @@ export function ChatPanel() {
       const controller = new AbortController();
       abortRef.current = controller;
       runIdRef.current = null;
+      setActiveTurn(input);
       setStreamedAnswer("");
       setStreamTools([]);
       setPendingQuestion(null);
@@ -203,7 +298,11 @@ export function ChatPanel() {
 
       return streamDurableQuery({
         apiKey: active.apiKey,
-        message,
+        message: input.message,
+        attachments: input.attachments.map(({ mediaType, data }) => ({
+          mediaType,
+          data,
+        })),
         knowledgeBaseIds,
         sessionId: activeSessionId,
         idempotencyKey: crypto.randomUUID(),
@@ -246,6 +345,8 @@ export function ChatPanel() {
     },
     onSuccess: async (result) => {
       setDraft("");
+      setAttachments([]);
+      setAttachmentError(null);
       setStreamedAnswer("");
       setStreamTools([]);
       setPendingQuestion(null);
@@ -262,8 +363,10 @@ export function ChatPanel() {
           queryKey: UserQueryKey.Sessions(active.id),
         });
       }
+      setActiveTurn(null);
     },
     onError: () => {
+      setActiveTurn(null);
       setStreamedAnswer("");
       setStreamTools([]);
       setPendingQuestion(null);
@@ -291,6 +394,33 @@ export function ChatPanel() {
       setQuestionError(errorMessage(error));
     } finally {
       setQuestionSubmitting(false);
+    }
+  }
+
+  async function handleFiles(fileList: FileList | null) {
+    const files = fileList ? Array.from(fileList) : [];
+    if (files.length === 0) return;
+    setAttachmentError(null);
+    const remaining = MAX_ATTACHMENTS - attachments.length;
+    if (remaining <= 0) {
+      setAttachmentError(`You can attach up to ${MAX_ATTACHMENTS} images.`);
+      return;
+    }
+    const accepted = files.slice(0, remaining);
+    if (files.length > remaining) {
+      setAttachmentError(
+        `Only ${remaining} more image${remaining === 1 ? "" : "s"} can be attached.`,
+      );
+    }
+    try {
+      const next = await Promise.all(accepted.map(readImageFile));
+      setAttachments((current) =>
+        [...current, ...next].slice(0, MAX_ATTACHMENTS),
+      );
+    } catch (error) {
+      setAttachmentError(
+        error instanceof Error ? error.message : "Could not read the image.",
+      );
     }
   }
 
@@ -376,7 +506,9 @@ export function ChatPanel() {
     ? errorMessage(healthQuery.error)
     : null;
   const canSend =
-    knowledgeBaseIds.length > 0 && draft.trim() !== "" && !sending;
+    knowledgeBaseIds.length > 0 &&
+    (draft.trim() !== "" || attachments.length > 0) &&
+    !sending;
 
   return (
     <div className="flex h-dvh overflow-hidden bg-background">
@@ -508,8 +640,15 @@ export function ChatPanel() {
               messages.map((message) =>
                 message.role === "user" ? (
                   <div key={message.id} className="flex justify-end">
-                    <div className="max-w-[85%] whitespace-pre-wrap break-words rounded-2xl rounded-br-md bg-primary px-4 py-2.5 text-primary-foreground text-sm leading-relaxed shadow-xs">
-                      {message.content}
+                    <div className="flex max-w-[85%] flex-col items-end gap-2 rounded-2xl rounded-br-md bg-primary px-4 py-2.5 text-primary-foreground text-sm leading-relaxed shadow-xs">
+                      {message.attachments && message.attachments.length > 0 ? (
+                        <MessageImages attachments={message.attachments} />
+                      ) : null}
+                      {message.content ? (
+                        <span className="whitespace-pre-wrap break-words">
+                          {message.content}
+                        </span>
+                      ) : null}
                     </div>
                   </div>
                 ) : (
@@ -525,6 +664,19 @@ export function ChatPanel() {
                 ),
               )
             )}
+
+            {sending && activeTurn ? (
+              <div className="flex justify-end">
+                <div className="flex max-w-[85%] flex-col items-end gap-2 rounded-2xl rounded-br-md bg-primary px-4 py-2.5 text-primary-foreground text-sm leading-relaxed shadow-xs">
+                  <MessageImages attachments={activeTurn.attachments} />
+                  {activeTurn.message ? (
+                    <span className="whitespace-pre-wrap break-words">
+                      {activeTurn.message}
+                    </span>
+                  ) : null}
+                </div>
+              </div>
+            ) : null}
 
             {sending ? (
               <div className="flex max-w-[92%] flex-col gap-3 rounded-2xl rounded-bl-md border border-border bg-card px-4 py-3 shadow-xs">
@@ -608,50 +760,117 @@ export function ChatPanel() {
             className="mx-auto flex w-full max-w-3xl flex-col gap-1.5"
             onSubmit={(event) => {
               event.preventDefault();
+              if (sending || knowledgeBaseIds.length === 0) return;
               const message = draft.trim();
-              if (!message) return;
-              sendMutation.mutate(message);
+              if (!message && attachments.length === 0) return;
+              sendMutation.mutate({ message, attachments });
             }}
           >
-            <div className="flex items-end gap-2 rounded-2xl border border-border bg-background p-2 shadow-xs focus-within:ring-2 focus-within:ring-ring">
-              <Textarea
-                className="min-h-16 flex-1 resize-none border-0 bg-transparent p-2 shadow-none focus-visible:ring-0"
-                aria-label="Message"
-                placeholder={
-                  knowledgeBaseIds.length === 0
-                    ? "Select a knowledge base to start…"
-                    : "Ask a question…"
-                }
-                value={draft}
-                disabled={sending || knowledgeBaseIds.length === 0}
-                onChange={(event) => setDraft(event.target.value)}
-                onKeyDown={(event) => {
-                  if (
-                    event.key === "Enter" &&
-                    !event.shiftKey &&
-                    !event.nativeEvent.isComposing
-                  ) {
-                    event.preventDefault();
-                    event.currentTarget.form?.requestSubmit();
-                  }
-                }}
-              />
-              {sending ? (
+            <div className="flex flex-col rounded-2xl border border-border bg-background shadow-xs focus-within:ring-2 focus-within:ring-ring">
+              {attachments.length > 0 ? (
+                <div className="flex flex-wrap gap-2 px-3 pt-3">
+                  {attachments.map((attachment) => (
+                    <div key={attachment.id} className="relative">
+                      {/* biome-ignore lint/performance/noImgElement: local data URL preview */}
+                      <img
+                        src={attachmentDataUrl(attachment)}
+                        alt={attachment.name}
+                        title={attachment.name}
+                        className="size-16 rounded-lg border border-border object-cover"
+                      />
+                      <button
+                        type="button"
+                        aria-label={`Remove ${attachment.name}`}
+                        disabled={sending}
+                        onClick={() => {
+                          setAttachments((current) =>
+                            current.filter((item) => item.id !== attachment.id),
+                          );
+                          setAttachmentError(null);
+                        }}
+                        className="absolute -top-1.5 -right-1.5 grid size-5 place-items-center rounded-full border border-border bg-background text-muted-foreground shadow-xs hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-50"
+                      >
+                        <X className="size-3" aria-hidden="true" />
+                      </button>
+                    </div>
+                  ))}
+                </div>
+              ) : null}
+              {attachmentError ? (
+                <p
+                  role="alert"
+                  className="m-0 px-3 pt-2 text-destructive text-xs"
+                >
+                  {attachmentError}
+                </p>
+              ) : null}
+              <div className="flex items-end gap-2 p-2">
+                <input
+                  ref={fileInputRef}
+                  type="file"
+                  accept="image/png,image/jpeg,image/webp,image/gif"
+                  multiple
+                  className="hidden"
+                  onChange={(event) => {
+                    const files = event.target.files;
+                    event.target.value = "";
+                    void handleFiles(files);
+                  }}
+                />
                 <Button
                   type="button"
-                  variant="outline"
-                  className="border-destructive text-destructive hover:bg-destructive/10"
-                  onClick={() => void stopRun()}
+                  variant="ghost"
+                  size="icon"
+                  aria-label="Attach images"
+                  title="Attach images (max 4, 5 MB each)"
+                  disabled={
+                    sending ||
+                    knowledgeBaseIds.length === 0 ||
+                    attachments.length >= MAX_ATTACHMENTS
+                  }
+                  onClick={() => fileInputRef.current?.click()}
                 >
-                  <Square className="size-3.5" aria-hidden="true" />
-                  Stop
+                  <Paperclip aria-hidden="true" />
                 </Button>
-              ) : (
-                <Button type="submit" disabled={!canSend}>
-                  <Send aria-hidden="true" />
-                  Send
-                </Button>
-              )}
+                <Textarea
+                  className="min-h-16 flex-1 resize-none border-0 bg-transparent p-2 shadow-none focus-visible:ring-0"
+                  aria-label="Message"
+                  placeholder={
+                    knowledgeBaseIds.length === 0
+                      ? "Select a knowledge base to start…"
+                      : "Ask a question or attach an image…"
+                  }
+                  value={draft}
+                  disabled={sending || knowledgeBaseIds.length === 0}
+                  onChange={(event) => setDraft(event.target.value)}
+                  onKeyDown={(event) => {
+                    if (
+                      event.key === "Enter" &&
+                      !event.shiftKey &&
+                      !event.nativeEvent.isComposing
+                    ) {
+                      event.preventDefault();
+                      event.currentTarget.form?.requestSubmit();
+                    }
+                  }}
+                />
+                {sending ? (
+                  <Button
+                    type="button"
+                    variant="outline"
+                    className="border-destructive text-destructive hover:bg-destructive/10"
+                    onClick={() => void stopRun()}
+                  >
+                    <Square className="size-3.5" aria-hidden="true" />
+                    Stop
+                  </Button>
+                ) : (
+                  <Button type="submit" disabled={!canSend}>
+                    <Send aria-hidden="true" />
+                    Send
+                  </Button>
+                )}
+              </div>
             </div>
             <p className="m-0 text-muted-foreground text-xs">
               Enter sends · Shift+Enter adds a new line

@@ -5,6 +5,10 @@
 
 import { Prisma } from "../../generated/prisma/client.ts";
 import { getPrisma } from "../../shared/db.ts";
+import {
+  type ImageAttachment,
+  storedImageAttachments,
+} from "../../shared/image-attachments.ts";
 import type { QuestionInput } from "../tools/index.ts";
 
 export type AgentRunStatus =
@@ -32,6 +36,7 @@ export async function createAgentRun(input: {
   knowledgeBaseIds: string[];
   idempotencyKey?: string | null;
   message: string;
+  attachments?: ImageAttachment[];
   request: Record<string, unknown>;
   messages: unknown[];
 }): Promise<AgentRun> {
@@ -53,6 +58,9 @@ export async function createAgentRun(input: {
         knowledgeBaseIds: input.knowledgeBaseIds,
         idempotencyKey,
         message: input.message,
+        ...(input.attachments && input.attachments.length > 0
+          ? { attachments: input.attachments as Prisma.InputJsonValue }
+          : {}),
         request: input.request as Prisma.InputJsonValue,
         messages: input.messages as Prisma.InputJsonValue,
       },
@@ -175,12 +183,16 @@ export async function completeRun(input: {
   answer: string;
 }): Promise<void> {
   const { run, seq, answer } = input;
+  const attachments = storedImageAttachments(run.attachments);
   await getPrisma().$transaction(async (tx) => {
     await tx.message.create({
       data: {
         sessionId: run.sessionId,
         role: "user",
         content: run.message,
+        ...(attachments.length > 0
+          ? { attachments: attachments as Prisma.InputJsonValue }
+          : {}),
       },
     });
     await tx.message.create({

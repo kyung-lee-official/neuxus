@@ -31,10 +31,22 @@ export type ChatKnowledgeBase = {
   createdAt: string | null;
 };
 
+export type ChatImageMediaType =
+  | "image/png"
+  | "image/jpeg"
+  | "image/webp"
+  | "image/gif";
+
+export type ChatImageAttachment = {
+  mediaType: ChatImageMediaType;
+  data: string;
+};
+
 export type ChatMessageRow = {
   id: number;
   role: "user" | "assistant";
   content: string;
+  attachments?: ChatImageAttachment[];
   createdAt: string | null;
 };
 
@@ -57,6 +69,7 @@ export type UserMessageRow = {
   sessionId: string;
   role: "user" | "assistant";
   content: string;
+  attachments?: ChatImageAttachment[];
   createdAt: string | null;
 };
 
@@ -461,6 +474,7 @@ function responseError(raw: string, status: number): string {
 export async function streamQuery(input: {
   apiKey: string;
   message: string;
+  attachments?: ChatImageAttachment[];
   knowledgeBaseIds: string[];
   sessionId?: string | null;
   signal?: AbortSignal;
@@ -474,6 +488,9 @@ export async function streamQuery(input: {
     },
     body: JSON.stringify({
       message: input.message,
+      ...(input.attachments && input.attachments.length > 0
+        ? { attachments: input.attachments }
+        : {}),
       mode: "ask",
       knowledgeBaseIds: input.knowledgeBaseIds,
       ...(input.sessionId ? { sessionId: input.sessionId } : {}),
@@ -557,6 +574,7 @@ export type ChatRunView = {
 export async function createChatRun(input: {
   apiKey: string;
   message: string;
+  attachments?: ChatImageAttachment[];
   knowledgeBaseIds: string[];
   sessionId?: string | null;
   idempotencyKey?: string;
@@ -566,6 +584,9 @@ export async function createChatRun(input: {
     apiKey: input.apiKey,
     body: JSON.stringify({
       message: input.message,
+      ...(input.attachments && input.attachments.length > 0
+        ? { attachments: input.attachments }
+        : {}),
       mode: "ask",
       knowledgeBaseIds: input.knowledgeBaseIds,
       ...(input.sessionId ? { sessionId: input.sessionId } : {}),
@@ -643,6 +664,7 @@ export async function followChatRunEvents(input: {
 export async function streamDurableQuery(input: {
   apiKey: string;
   message: string;
+  attachments?: ChatImageAttachment[];
   knowledgeBaseIds: string[];
   sessionId?: string | null;
   idempotencyKey?: string;
@@ -653,6 +675,7 @@ export async function streamDurableQuery(input: {
   const run = await createChatRun({
     apiKey: input.apiKey,
     message: input.message,
+    attachments: input.attachments,
     knowledgeBaseIds: input.knowledgeBaseIds,
     sessionId: input.sessionId,
     idempotencyKey: input.idempotencyKey,

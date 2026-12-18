@@ -2,10 +2,25 @@ import { type Static, t } from "elysia";
 
 export const QueryModel = {
   queryBody: t.Object({
-    message: t.String({
-      minLength: 1,
-      examples: ["What is neuxus?"],
-    }),
+    message: t.Optional(
+      t.String({
+        examples: ["What is neuxus?"],
+      }),
+    ),
+    attachments: t.Optional(
+      t.Array(
+        t.Object({
+          mediaType: t.Union([
+            t.Literal("image/png"),
+            t.Literal("image/jpeg"),
+            t.Literal("image/webp"),
+            t.Literal("image/gif"),
+          ]),
+          data: t.String({ minLength: 1 }),
+        }),
+        { maxItems: 4 },
+      ),
+    ),
     knowledgeBaseIds: t.Array(t.String({ minLength: 1 }), {
       minItems: 1,
       examples: [["docs"]],

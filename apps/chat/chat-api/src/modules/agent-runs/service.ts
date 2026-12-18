@@ -150,13 +150,15 @@ export abstract class AgentRuns {
     const messages = Array.isArray(prepared.requestBody.messages)
       ? prepared.requestBody.messages
       : [];
+    const { messages: _messages, ...request } = prepared.requestBody;
     const run = await createAgentRun({
       userId: user.id,
       sessionId: prepared.sessionId,
       knowledgeBaseIds: prepared.knowledgeBaseIds,
       idempotencyKey,
       message: prepared.message,
-      request: prepared.requestBody,
+      attachments: prepared.attachments,
+      request,
       messages,
     });
     return viewForRun(run);
