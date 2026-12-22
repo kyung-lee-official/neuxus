@@ -7,8 +7,8 @@ two Vite + React SPAs (core UI and chat).
 neuxus/
 ├── apps/
 │   ├── core/
-│   │   ├── core-api/        # stateless neuxus API (@neuxus/core-api) :3008
-│   │   └── core-web/        # Vite core SPA (@neuxus/core-web) :3009
+│   │   ├── core-api/        # stateless neuxus API (@neuxus/core-api) :3103
+│   │   └── core-web/        # Vite core SPA (@neuxus/core-web) :3104
 │   └── chat/
 │       ├── chat-api/        # stateful chat adapter (@neuxus/chat-api) :3010
 │       └── chat-web/        # Vite chat SPA (@neuxus/chat-web) :3011
@@ -98,13 +98,13 @@ bun run test-db -- bun test          # neuxus
 bun run test-db:chat -- bun test     # neuxus-chat
 ```
 
-- neuxus API: http://localhost:3008/api
+- neuxus API: http://localhost:3103/api
 - Chat API: http://localhost:3010/api
-- Core UI: `http://localhost:<PORT>` from `apps/core/core-web/.env` (default `3009`)
+- Core UI: `http://localhost:<PORT>` from `apps/core/core-web/.env` (default `3104`)
 - Chat SPA: `http://localhost:3011` (`vite.config.ts`)
-- OpenAPI (neuxus): http://localhost:3008/api/openapi
+- OpenAPI (neuxus): http://localhost:3103/api/openapi
 - OpenAPI (chat): http://localhost:3010/api/openapi
-- OpenAPI spec (neuxus): http://localhost:3008/api/openapi/json
+- OpenAPI spec (neuxus): http://localhost:3103/api/openapi/json
 
 Both SPAs run Vite under Bun (`bun --bun vite`), so no Node.js install is
 required. Run a single app with `bun run dev:core-api`, `bun run dev:chat-api`,
@@ -115,5 +115,5 @@ required. Run a single app with `bun run dev:core-api`, `bun run dev:chat-api`,
 - [docs/modern-knowledge-base-design/appendix-b-protocol.md](docs/modern-knowledge-base-design/appendix-b-protocol.md) — stateless neuxus / client app protocol
 - [apps/chat/chat-api/README.md](apps/chat/chat-api/README.md) — chat adapter setup, seed users, API
 - [apps/chat/chat-web/README.md](apps/chat/chat-web/README.md) — chat SPA setup, routes, env vars
-- [OpenAPI (Scalar)](http://localhost:3008/api/openapi) — interactive HTTP API reference, generated from each route's TypeBox schema
+- [OpenAPI (Scalar)](http://localhost:3103/api/openapi) — interactive HTTP API reference, generated from each route's TypeBox schema
 - [`docs/modern-knowledge-base-design/`](docs/modern-knowledge-base-design/) — KB pipeline (corpus → ingest → chunkify → embed; query → synthesis)

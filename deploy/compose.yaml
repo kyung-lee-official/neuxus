@@ -16,7 +16,7 @@ services:
       - /etc/neuxus/env
     environment:
       HOST: "0.0.0.0"
-      PORT: "3008"
+      PORT: "3103"
       CORPUS_DATA_DIR: "/data/corpus"
       CORPUS_GIT_TIMEOUT_MS: "300000"
       GIT_SSH_COMMAND: "ssh -i /run/secrets/corpus_deploy_key -o IdentitiesOnly=yes -o UserKnownHostsFile=/run/secrets/corpus_known_hosts -o StrictHostKeyChecking=yes"
@@ -25,13 +25,13 @@ services:
       - /etc/neuxus/corpus_deploy_key:/run/secrets/corpus_deploy_key:ro
       - /etc/neuxus/corpus_known_hosts:/run/secrets/corpus_known_hosts:ro
     ports:
-      - "127.0.0.1:${CORE_API_HOST_PORT:-3008}:3008"
+      - "127.0.0.1:${CORE_API_HOST_PORT:-3103}:3103"
     healthcheck:
       test:
         - CMD
         - bun
         - -e
-        - "fetch('http://127.0.0.1:3008/api/health').then((r) => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))"
+        - "fetch('http://127.0.0.1:3103/api/health').then((r) => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))"
       interval: 15s
       timeout: 5s
       start_period: 20s
@@ -45,15 +45,15 @@ services:
     command: ["bun", "run", "start"]
     environment:
       HOST: "0.0.0.0"
-      PORT: "3009"
+      PORT: "3104"
     ports:
-      - "127.0.0.1:${CORE_WEB_HOST_PORT:-3009}:3009"
+      - "127.0.0.1:${CORE_WEB_HOST_PORT:-3104}:3104"
     healthcheck:
       test:
         - CMD
         - bun
         - -e
-        - "fetch('http://127.0.0.1:3009/').then((r) => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))"
+        - "fetch('http://127.0.0.1:3104/').then((r) => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))"
       interval: 15s
       timeout: 5s
       start_period: 10s

@@ -105,7 +105,7 @@ Set:
 ```dotenv
 DATABASE_URL=postgresql://postgres:YOUR_PASSWORD@localhost:5432/neuxus-chat
 PORT=3010
-NEUXUS_API_URL=http://localhost:3008/api
+NEUXUS_API_URL=http://localhost:3103/api
 NEUXUS_SERVICE_TOKEN=<token created in the core admin UI → Service tokens>
 ```
 

@@ -48,7 +48,7 @@ COPY --from=deps /app/bun.lock ./bun.lock
 COPY --from=deps /app/bunfig.toml ./bunfig.toml
 COPY --from=build-core-api /app/apps/core/core-api ./apps/core/core-api
 WORKDIR /app/apps/core/core-api
-EXPOSE 3008
+EXPOSE 3103
 CMD ["bun", "run", "start"]
 
 FROM oven/bun:1.4.5 AS core-web
@@ -57,5 +57,5 @@ ENV NODE_ENV=production
 COPY --from=build-core-web /app/apps/core/core-web/package.json ./package.json
 COPY --from=build-core-web /app/apps/core/core-web/server.ts ./server.ts
 COPY --from=build-core-web /app/apps/core/core-web/dist ./dist
-EXPOSE 3009
+EXPOSE 3104
 CMD ["bun", "run", "start"]

@@ -25,7 +25,7 @@ export function requireDatabaseUrl(): string {
 /** Base URL of the stateless neuxus API. */
 export function neuxusApiUrl(): string {
   return (
-    process.env.NEUXUS_API_URL?.trim() || "http://localhost:3008/api"
+    process.env.NEUXUS_API_URL?.trim() || "http://localhost:3103/api"
   ).replace(/\/$/, "");
 }
 

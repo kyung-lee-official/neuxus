@@ -175,8 +175,8 @@ jobs:
           set -eu
           [ -n "$NEUXUS_DOMAIN" ] || { echo "NEUXUS_DOMAIN is not set" >&2; exit 1; }
           sed -e "s|__NEUXUS_DOMAIN__|$NEUXUS_DOMAIN|g" \
-              -e "s|__NEUXUS_CORE_API_PORT__|3008|g" \
-              -e "s|__NEUXUS_CORE_WEB_PORT__|3009|g" \
+              -e "s|__NEUXUS_CORE_API_PORT__|3103|g" \
+              -e "s|__NEUXUS_CORE_WEB_PORT__|3104|g" \
               deploy/caddy/Caddyfile.tmpl > /tmp/Caddyfile.rendered
           echo "compose=$(base64 -w0 deploy/compose.yaml)" >> "$GITHUB_OUTPUT"
           echo "caddy=$(base64 -w0 /tmp/Caddyfile.rendered)" >> "$GITHUB_OUTPUT"
@@ -369,8 +369,8 @@ jobs:
               return 1
             }
 
-            wait_for_url http://127.0.0.1:3008/api/health
-            wait_for_url http://127.0.0.1:3009/
+            wait_for_url http://127.0.0.1:3103/api/health
+            wait_for_url http://127.0.0.1:3104/
 
             target=/etc/caddy/conf.d/neuxus.caddy
             tmp="$(sudo -n mktemp "${target}.XXXXXX")"

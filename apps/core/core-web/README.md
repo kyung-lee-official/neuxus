@@ -10,7 +10,7 @@ signs in through `/api/admin/login` and every management call uses the
 
 | Piece             | Role                                                 |
 | ----------------- | ---------------------------------------------------- |
-| Vite + React 19   | Dev server on `PORT` (default `3009`), `dist/` build |
+| Vite + React 19   | Dev server on `PORT` (default `3104`), `dist/` build |
 | react-router-dom  | `BrowserRouter` routes in `src/router.tsx`           |
 | shadcn/ui + Radix | `src/components/ui/*`, icons from `lucide-react`     |
 | Tailwind CSS v4   | `src/index.css`, PostCSS via `@tailwindcss/postcss`  |
@@ -48,8 +48,8 @@ Vite dev and preview already do.
 Copy `.env.example` to `.env`:
 
 ```dotenv
-PORT=3009
-VITE_API_URL=http://localhost:3008/api
+PORT=3104
+VITE_API_URL=http://localhost:3103/api
 VITE_CHAT_WEB_URL=http://localhost:3011
 ```
 

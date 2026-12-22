@@ -1,6 +1,6 @@
 # @neuxus/core-api
 
-Bun + Elysia HTTP API for neuxus. Owns the `/api` prefix (port `3008`) and
+Bun + Elysia HTTP API for neuxus. Owns the `/api` prefix (port `3103`) and
 serves two planes: the business API (service tokens) and the admin UI API
 (OIDC session cookie). OpenAPI lives at `/api/openapi`.
 
@@ -23,7 +23,7 @@ Copy `.env.example` to `.env`.
 | Variable                                           | Purpose                                                                                    |
 | -------------------------------------------------- | ------------------------------------------------------------------------------------------ |
 | `DATABASE_URL`                                     | Postgres (`neuxus`), pgvector required                                                     |
-| `PORT`                                             | Listen port, default `3008`                                                                |
+| `PORT`                                             | Listen port, default `3103`                                                                |
 | `ACCOUNT_ISSUER`                                   | account-api OIDC issuer, e.g. `https://iam.example.com/api/auth`                           |
 | `NEUXUS_URL`                                       | Public origin of this app (OIDC redirect base)                                             |
 | `NEUXUS_CLIENT_ID` / `NEUXUS_CLIENT_SECRET`        | OIDC client registered in omni-cbd `deploy/apps.yaml`                                      |

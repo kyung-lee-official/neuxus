@@ -8,7 +8,7 @@ import { extname, join, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const root = resolve(fileURLToPath(new URL("./dist/", import.meta.url)));
-const port = Number(process.env.PORT ?? 3009);
+const port = Number(process.env.PORT ?? 3104);
 const hostname = process.env.HOST ?? "0.0.0.0";
 
 const contentTypes: Record<string, string> = {
