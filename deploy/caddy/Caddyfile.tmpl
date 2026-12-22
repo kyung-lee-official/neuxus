@@ -6,10 +6,10 @@
 # Placeholders:
 #   __NEUXUS_DOMAIN__          e.g. neuxus.chuangbide.com
 #   __NEUXUS_CORE_API_PORT__   host port of core-api, e.g. 3103
-#   __NEUXUS_CORE_WEB_PORT__   host port of the core-web static server, e.g. 3104
+#   __NEUXUS_CORE_WEB_PORT__   host port of the core-web Bun server, e.g. 3104
 #
 # Layout:
-#   /                    core-web static server
+#   /                    core-web Bun server
 #   /api/directory/*     read-only proxy to account-api `/api/internal/users*`
 #                        (GET/HEAD, still requires ACCOUNT_INTERNAL_SECRET);
 #                        core-api uses it for the member picker
@@ -22,7 +22,7 @@
 # Requirements:
 #   - core-api must own IAM/session auth. It is a public API now, and the browser
 #     must never hold a client-app service token.
-#   - The core-web production build must use `VITE_API_URL=/api` (same origin).
+#   - The core-web Bun server runs with `PUBLIC_API_URL=/api` (same origin).
 #   - EdgeOne must have a host rule for __NEUXUS_DOMAIN__ that uses
 #     seoul-origin.chuangbide.com as its origin (HTTPS/443, Host header = the
 #     accelerated hostname). The `*.chuangbide.com` origin certificate covers a

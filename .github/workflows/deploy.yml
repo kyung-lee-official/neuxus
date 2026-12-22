@@ -164,8 +164,6 @@ jobs:
           platforms: linux/amd64
           push: true
           tags: ${{ steps.images.outputs.core_web }}
-          build-args: |
-            VITE_API_URL=/api
           cache-from: type=gha,scope=core-web
           cache-to: type=gha,mode=max,scope=core-web
 

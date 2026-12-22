@@ -4,7 +4,6 @@ import { createRoot } from "react-dom/client";
 import { BrowserRouter } from "react-router-dom";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { AppRoutes } from "./router";
-import "./index.css";
 
 const queryClient = new QueryClient({
   defaultOptions: {

@@ -4,9 +4,7 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "dev": "bun --bun vite",
-    "build": "bun --bun tsc --noEmit && bun --bun vite build",
-    "preview": "bun --bun vite preview",
+    "dev": "bun --hot server.ts",
     "start": "bun run server.ts",
     "check-types": "bun --bun tsc --noEmit"
   },
@@ -30,14 +28,11 @@
   },
   "devDependencies": {
     "@neuxus/typescript-config": "workspace:*",
-    "@tailwindcss/postcss": "^4.3.3",
     "@types/node": "^20",
     "@types/react": "^19",
     "@types/react-dom": "^19",
-    "@vitejs/plugin-react": "^6.3.0",
-    "postcss": "^8.5.20",
+    "bun-plugin-tailwind": "^0.1.2",
     "tailwindcss": "^4.3.3",
-    "typescript": "^5",
-    "vite": "^8.3.8"
+    "typescript": "^5"
   }
 }

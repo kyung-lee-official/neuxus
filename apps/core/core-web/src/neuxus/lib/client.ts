@@ -6,7 +6,7 @@ export { ApiError } from "@/shared/lib/http";
 const DEFAULT_API_URL = "http://localhost:3103/api";
 
 export function apiBaseUrl(): string {
-  const configured = import.meta.env.VITE_API_URL?.trim();
+  const configured = process.env.PUBLIC_API_URL?.trim();
   return (configured || DEFAULT_API_URL).replace(/\/$/, "");
 }
 

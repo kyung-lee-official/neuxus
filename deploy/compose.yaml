@@ -46,6 +46,7 @@ services:
     environment:
       HOST: "0.0.0.0"
       PORT: "3104"
+      PUBLIC_API_URL: "/api"
     ports:
       - "127.0.0.1:${CORE_WEB_HOST_PORT:-3104}:3104"
     healthcheck:

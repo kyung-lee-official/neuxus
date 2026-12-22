@@ -1,14 +1,14 @@
 # neuxus
 
-Turborepo monorepo for the stateless neuxus API, the stateful chat adapter, and
-two Vite + React SPAs (core UI and chat).
+Turborepo monorepo for the stateless neuxus API, the stateful chat adapter, a
+Bun-served React core UI, and a Vite + React chat SPA.
 
 ```text
 neuxus/
 ├── apps/
 │   ├── core/
 │   │   ├── core-api/        # stateless neuxus API (@neuxus/core-api) :3103
-│   │   └── core-web/        # Vite core SPA (@neuxus/core-web) :3104
+│   │   └── core-web/        # Bun + React core UI (@neuxus/core-web) :3104
 │   └── chat/
 │       ├── chat-api/        # stateful chat adapter (@neuxus/chat-api) :3010
 │       └── chat-web/        # Vite chat SPA (@neuxus/chat-web) :3011
@@ -25,7 +25,7 @@ neuxus/
 | Postgres (`neuxus-chat`) | Users, memories, sessions, messages                  |
 | `apps/core/core-api`     | Business service-token API + admin UI API            |
 | `apps/chat/chat-api`     | User API keys, sessions, memory, logs, chat adapter  |
-| `apps/core/core-web`     | Vite `/neuxus` core settings SPA                     |
+| `apps/core/core-web`     | Bun + React `/neuxus` core settings UI               |
 | `apps/chat/chat-web`     | Vite + React chat SPA (users, sessions, chat)        |
 | Model providers          | Embedding and synthesis models, configured in the UI |
 
@@ -100,15 +100,16 @@ bun run test-db:chat -- bun test     # neuxus-chat
 
 - neuxus API: http://localhost:3103/api
 - Chat API: http://localhost:3010/api
-- Core UI: `http://localhost:<PORT>` from `apps/core/core-web/.env` (default `3104`)
+- Core UI: `http://localhost:<PORT>` from `apps/core/core-web/.env` (default `3104`, Bun server)
 - Chat SPA: `http://localhost:3011` (`vite.config.ts`)
 - OpenAPI (neuxus): http://localhost:3103/api/openapi
 - OpenAPI (chat): http://localhost:3010/api/openapi
 - OpenAPI spec (neuxus): http://localhost:3103/api/openapi/json
 
-Both SPAs run Vite under Bun (`bun --bun vite`), so no Node.js install is
-required. Run a single app with `bun run dev:core-api`, `bun run dev:chat-api`,
-`bun run dev:core-web`, or `bun run dev:chat-web`.
+The core UI runs as a Bun server using Bun's HTML imports and Tailwind plugin;
+the chat SPA runs Vite under Bun. No Node.js install is required. Run a single
+app with `bun run dev:core-api`, `bun run dev:chat-api`, `bun run dev:core-web`,
+or `bun run dev:chat-web`.
 
 ## Docs
 
