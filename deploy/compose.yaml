@@ -41,7 +41,7 @@ services:
   core-web:
     <<: *app
     image: ${CORE_WEB_IMAGE}
-    working_dir: /app
+    working_dir: /app/apps/core/core-web
     command: ["bun", "run", "start"]
     environment:
       HOST: "0.0.0.0"

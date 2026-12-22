@@ -50,6 +50,8 @@ WORKDIR /app
 ENV NODE_ENV=production
 ENV PUBLIC_API_URL=/api
 COPY --from=deps /app/node_modules ./node_modules
-COPY apps/core/core-web/ ./
+COPY --from=deps /app/apps/core/core-web/node_modules ./apps/core/core-web/node_modules
+COPY apps/core/core-web ./apps/core/core-web
+WORKDIR /app/apps/core/core-web
 EXPOSE 3104
 CMD ["bun", "run", "start"]
