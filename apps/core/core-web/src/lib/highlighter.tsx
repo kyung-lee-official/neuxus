@@ -25,6 +25,7 @@ const languages = {
 
 const aliases: Record<string, keyof typeof languages> = {
   js: "javascript",
+  jsonl: "json",
   md: "markdown",
   py: "python",
   sh: "bash",

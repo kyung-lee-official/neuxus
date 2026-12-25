@@ -1,4 +1,4 @@
 [serve.static]
-plugins = ["bun-plugin-tailwind"]
+plugins = ["bun-plugin-tailwind", "./mdx-plugin.ts"]
 env = "PUBLIC_*"
 allowedHosts = [".local.chuangbide.com"]

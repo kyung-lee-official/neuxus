@@ -17,6 +17,6 @@
       "@/*": ["./src/*"]
     }
   },
-  "include": ["src", "server.ts"],
+  "include": ["src", "server.ts", "mdx-plugin.ts"],
   "exclude": ["node_modules", "dist"]
 }

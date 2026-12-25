@@ -11,10 +11,9 @@ import {
 } from "@/components/ui/card";
 import { ErrorState } from "@/components/ui/state-panel";
 import { JsonRecordsPanel } from "@/neuxus/components/json-records-panel";
-import jsonParsingRules from "@/neuxus/learn/content/json-parsing-rules.md" with {
-  type: "text",
-};
+import JsonParsingRules from "@/neuxus/learn/content/json-parsing-rules.mdx";
 import { findLearnGuide } from "@/neuxus/learn/guides";
+import { mdxComponents } from "@/neuxus/learn/mdx-components";
 import { MarkdownPreview } from "@/shared/components/markdown-preview";
 
 type GuideView = "docs" | "demo";
@@ -73,7 +72,7 @@ export function LearnGuidePage() {
                 <CardDescription>{guide.summary}</CardDescription>
               </CardHeader>
               <CardContent>
-                <MarkdownPreview markdown={jsonParsingRules} />
+                <JsonParsingRules components={mdxComponents} />
               </CardContent>
             </Card>
           ) : (
