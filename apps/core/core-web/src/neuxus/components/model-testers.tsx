@@ -16,7 +16,7 @@ function errorMessage(err: unknown): string {
 
 /** Wraps to its own full-width line inside the model row's tester area. */
 const RESULT_CLASS =
-  "m-0 basis-full rounded-md border px-2.5 py-2 text-xs leading-relaxed";
+  "m-0 basis-full rounded-lg border px-3 py-2 text-xs leading-relaxed";
 
 type TesterProps = {
   apiKey: string;
@@ -41,11 +41,12 @@ export function EmbeddingTester({
     <>
       <Button
         type="button"
-        size="xs"
+        size="sm"
+        variant="outline"
         disabled={disabled || mutation.isPending}
         onClick={() => mutation.mutate()}
       >
-        {mutation.isPending ? "Embedding…" : "Test embed"}
+        {mutation.isPending ? "Testing…" : "Test embed"}
       </Button>
       {mutation.isError ? (
         <p
@@ -57,6 +58,7 @@ export function EmbeddingTester({
       ) : null}
       {result && !mutation.isPending ? (
         <p
+          role="status"
           className={`${RESULT_CLASS} border-border bg-muted/30 text-muted-foreground`}
         >
           dim {result.dim} ·{" "}
@@ -84,11 +86,12 @@ export function TextChatTester({
     <>
       <Button
         type="button"
-        size="xs"
+        size="sm"
+        variant="outline"
         disabled={disabled || mutation.isPending}
         onClick={() => mutation.mutate()}
       >
-        {mutation.isPending ? "Sending…" : "Test chat"}
+        {mutation.isPending ? "Testing…" : "Test chat"}
       </Button>
       {mutation.isError ? (
         <p
@@ -100,6 +103,7 @@ export function TextChatTester({
       ) : null}
       {mutation.data && !mutation.isPending ? (
         <p
+          role="status"
           className={`${RESULT_CLASS} whitespace-pre-wrap border-border bg-muted/30 text-foreground`}
         >
           {mutation.data.response}
@@ -123,11 +127,12 @@ export function ImageChatTester({
     <>
       <Button
         type="button"
-        size="xs"
+        size="sm"
+        variant="outline"
         disabled={disabled || mutation.isPending}
         onClick={() => mutation.mutate()}
       >
-        {mutation.isPending ? "Sending…" : "Test image"}
+        {mutation.isPending ? "Testing…" : "Test image"}
       </Button>
       {mutation.isError ? (
         <p
@@ -139,6 +144,7 @@ export function ImageChatTester({
       ) : null}
       {mutation.data && !mutation.isPending ? (
         <p
+          role="status"
           className={`${RESULT_CLASS} whitespace-pre-wrap border-border bg-muted/30 text-foreground`}
         >
           {mutation.data.response}

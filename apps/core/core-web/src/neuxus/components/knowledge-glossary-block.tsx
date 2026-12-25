@@ -14,6 +14,14 @@ import {
   ErrorState,
   LoadingState,
 } from "@/components/ui/state-panel";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
 import { getKnowledgeGlossary, knowledgeGlossaryQueryKey } from "../lib/api";
 
 export function KnowledgeGlossaryBlock({
@@ -62,47 +70,65 @@ export function KnowledgeGlossaryBlock({
             className="py-8"
           />
         ) : (
-          <div className="overflow-x-auto rounded-lg border border-border">
-            <table
-              aria-label="Glossary entries"
-              className="w-full text-left text-sm"
-            >
-              <thead className="bg-muted/30 text-muted-foreground text-xs">
-                <tr className="border-border border-b">
-                  <th scope="col" className="px-4 py-2.5 font-medium">
-                    English term
-                  </th>
-                  <th scope="col" className="px-4 py-2.5 font-medium">
-                    When to use it
-                  </th>
-                  <th scope="col" className="px-4 py-2.5 font-medium">
-                    Locale
-                  </th>
-                  <th scope="col" className="px-4 py-2.5 font-medium">
-                    Preferred term
-                  </th>
-                </tr>
-              </thead>
-              <tbody>
-                {glossary.data.entries.map((entry) => (
-                  <tr
-                    key={entry.id}
-                    className="border-border border-b align-top last:border-0"
+          <div className="overflow-hidden rounded-xl border border-border">
+            <Table aria-label="Glossary entries" className="text-left">
+              <TableHeader className="bg-muted/30 text-muted-foreground text-xs">
+                <TableRow className="hover:bg-transparent">
+                  <TableHead
+                    scope="col"
+                    className="px-4 py-2.5 font-medium text-muted-foreground"
                   >
-                    <th scope="row" lang="en" className="px-4 py-3 font-medium">
+                    English term
+                  </TableHead>
+                  <TableHead
+                    scope="col"
+                    className="px-4 py-2.5 font-medium text-muted-foreground"
+                  >
+                    When to use it
+                  </TableHead>
+                  <TableHead
+                    scope="col"
+                    className="px-4 py-2.5 font-medium text-muted-foreground"
+                  >
+                    Locale
+                  </TableHead>
+                  <TableHead
+                    scope="col"
+                    className="px-4 py-2.5 font-medium text-muted-foreground"
+                  >
+                    Preferred term
+                  </TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {glossary.data.entries.map((entry) => (
+                  <TableRow key={entry.id} className="align-top">
+                    <TableHead
+                      scope="row"
+                      lang="en"
+                      className="whitespace-normal px-4 py-3 align-top font-medium text-foreground"
+                    >
                       {entry.sourceTerm}
-                    </th>
-                    <td lang="en" className="px-4 py-3">
+                    </TableHead>
+                    <TableCell
+                      lang="en"
+                      className="whitespace-normal px-4 py-3 leading-relaxed"
+                    >
                       {entry.sourceExplanation}
-                    </td>
-                    <td className="px-4 py-3">{entry.targetLocale}</td>
-                    <td lang={entry.targetLocale} className="px-4 py-3">
+                    </TableCell>
+                    <TableCell className="px-4 py-3">
+                      {entry.targetLocale}
+                    </TableCell>
+                    <TableCell
+                      lang={entry.targetLocale}
+                      className="whitespace-normal px-4 py-3 leading-relaxed"
+                    >
                       {entry.targetTerm}
-                    </td>
-                  </tr>
+                    </TableCell>
+                  </TableRow>
                 ))}
-              </tbody>
-            </table>
+              </TableBody>
+            </Table>
           </div>
         )}
       </CardContent>

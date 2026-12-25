@@ -6,6 +6,7 @@ import { useForm } from "react-hook-form";
 import { z } from "zod";
 import {
   AlertDialog,
+  AlertDialogAction,
   AlertDialogCancel,
   AlertDialogContent,
   AlertDialogDescription,
@@ -199,7 +200,7 @@ export function ServiceTokensPanel() {
               {tokens.map((token) => (
                 <li
                   key={token.id}
-                  className="flex flex-col gap-3 rounded-lg border border-border bg-background p-4"
+                  className="flex flex-col gap-3 rounded-xl border border-border bg-background p-4"
                 >
                   <div className="flex flex-wrap items-start justify-between gap-3">
                     <div className="flex min-w-0 flex-col gap-0.5">
@@ -211,11 +212,11 @@ export function ServiceTokensPanel() {
                         {formatDateTime(token.updatedAt)}
                       </span>
                     </div>
-                    <div className="flex shrink-0 flex-wrap items-center gap-1.5">
+                    <div className="flex shrink-0 flex-wrap items-center gap-2">
                       <Button
                         type="button"
                         variant="outline"
-                        size="xs"
+                        size="sm"
                         disabled={busy}
                         onClick={() => void copyToken(token)}
                       >
@@ -229,7 +230,7 @@ export function ServiceTokensPanel() {
                       <Button
                         type="button"
                         variant="outline"
-                        size="xs"
+                        size="sm"
                         disabled={busy}
                         onClick={() => rotateMutation.mutate(token.id)}
                       >
@@ -239,8 +240,8 @@ export function ServiceTokensPanel() {
                         <AlertDialogTrigger asChild>
                           <Button
                             type="button"
-                            variant="outline"
-                            size="xs"
+                            variant="outline-destructive"
+                            size="sm"
                             disabled={busy}
                           >
                             Delete
@@ -258,19 +259,18 @@ export function ServiceTokensPanel() {
                           </AlertDialogHeader>
                           <AlertDialogFooter>
                             <AlertDialogCancel>Cancel</AlertDialogCancel>
-                            <Button
-                              type="button"
+                            <AlertDialogAction
                               variant="destructive"
                               onClick={() => deleteMutation.mutate(token.id)}
                             >
                               Delete token
-                            </Button>
+                            </AlertDialogAction>
                           </AlertDialogFooter>
                         </AlertDialogContent>
                       </AlertDialog>
                     </div>
                   </div>
-                  <code className="break-all rounded-md border border-border bg-muted/40 px-2.5 py-2 font-mono text-foreground text-xs">
+                  <code className="break-all rounded-lg border border-border bg-muted/40 px-3 py-2.5 font-mono text-foreground text-xs leading-relaxed">
                     {token.token}
                   </code>
                 </li>

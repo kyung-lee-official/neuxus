@@ -3,6 +3,7 @@ import { UsersRound } from "lucide-react";
 import { useState } from "react";
 import {
   AlertDialog,
+  AlertDialogAction,
   AlertDialogCancel,
   AlertDialogContent,
   AlertDialogDescription,
@@ -123,7 +124,9 @@ export function MembersPanel() {
           </CardDescription>
         </CardHeader>
         <CardContent className="flex flex-col gap-3">
-          <h3 className="m-0 font-medium text-sm">Add a moderator</h3>
+          <h3 className="m-0 font-semibold text-base tracking-tight">
+            Add a moderator
+          </h3>
           <p className="m-0 text-muted-foreground text-sm">
             Search the account directory by email or name, then select the
             person to add.
@@ -134,20 +137,19 @@ export function MembersPanel() {
             </p>
           ) : null}
           {selected ? (
-            <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-border bg-muted/20 px-3 py-3">
+            <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border bg-muted/20 px-3.5 py-3">
               <div className="flex min-w-0 flex-col">
-                <span className="break-all font-display text-base">
+                <span className="break-all font-medium text-base">
                   {selected.name.trim() || selected.email}
                 </span>
                 <span className="break-all text-muted-foreground text-xs">
                   {selected.email}
                 </span>
               </div>
-              <div className="flex shrink-0 items-center gap-1.5">
+              <div className="flex shrink-0 flex-wrap items-center gap-2">
                 <Button
                   type="button"
                   variant="outline"
-                  size="xs"
                   disabled={busy}
                   onClick={() => {
                     setSelected(null);
@@ -158,11 +160,10 @@ export function MembersPanel() {
                 </Button>
                 <Button
                   type="button"
-                  size="xs"
                   disabled={busy}
                   onClick={() => addMutation.mutate(selected)}
                 >
-                  Add moderator
+                  {addMutation.isPending ? "Adding…" : "Add moderator"}
                 </Button>
               </div>
             </div>
@@ -193,15 +194,15 @@ export function MembersPanel() {
                   app first.
                 </p>
               ) : (
-                <ul className="m-0 flex max-h-72 list-none flex-col divide-y divide-border overflow-y-auto rounded-lg border border-border p-0">
+                <ul className="m-0 flex max-h-72 list-none flex-col divide-y divide-border overflow-y-auto rounded-xl border border-border p-0">
                   {candidates.map((user) => (
                     <li key={user.id}>
                       <button
                         type="button"
-                        className="flex w-full min-w-0 flex-col items-start gap-0.5 px-3 py-2.5 text-left hover:bg-muted/50 focus-visible:bg-muted/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset"
+                        className="flex w-full min-w-0 flex-col items-start gap-0.5 px-3.5 py-3 text-left transition-colors hover:bg-muted/50 focus-visible:bg-muted/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset motion-reduce:transition-none"
                         onClick={() => setSelected(user)}
                       >
-                        <span className="break-all font-display text-sm">
+                        <span className="break-all font-medium text-sm">
                           {user.name.trim() || user.email}
                         </span>
                         <span className="break-all text-muted-foreground text-xs">
@@ -248,7 +249,7 @@ export function MembersPanel() {
                 return (
                   <li
                     key={member.accountUserId}
-                    className="flex flex-col gap-3 rounded-lg border border-border bg-background p-4"
+                    className="flex flex-col gap-3 rounded-xl border border-border bg-background p-4"
                   >
                     <div className="flex flex-wrap items-start justify-between gap-3">
                       <div className="flex min-w-0 flex-col gap-0.5">
@@ -264,9 +265,12 @@ export function MembersPanel() {
                             {member.role}
                           </Badge>
                           {isSelf ? (
-                            <span className="text-muted-foreground text-xs">
+                            <Badge
+                              variant="outline"
+                              className="font-normal text-muted-foreground"
+                            >
                               you
-                            </span>
+                            </Badge>
                           ) : null}
                         </span>
                         <span className="text-muted-foreground text-xs">
@@ -279,13 +283,13 @@ export function MembersPanel() {
                       </div>
 
                       {isAdmin && member.role === "moderator" ? (
-                        <div className="flex shrink-0 flex-wrap items-center gap-1.5">
+                        <div className="flex shrink-0 flex-wrap items-center gap-2">
                           <AlertDialog>
                             <AlertDialogTrigger asChild>
                               <Button
                                 type="button"
                                 variant="outline"
-                                size="xs"
+                                size="sm"
                                 disabled={busy}
                               >
                                 Make admin
@@ -305,8 +309,7 @@ export function MembersPanel() {
                               </AlertDialogHeader>
                               <AlertDialogFooter>
                                 <AlertDialogCancel>Cancel</AlertDialogCancel>
-                                <Button
-                                  type="button"
+                                <AlertDialogAction
                                   onClick={() =>
                                     transferMutation.mutate(
                                       member.accountUserId,
@@ -314,7 +317,7 @@ export function MembersPanel() {
                                   }
                                 >
                                   Transfer admin
-                                </Button>
+                                </AlertDialogAction>
                               </AlertDialogFooter>
                             </AlertDialogContent>
                           </AlertDialog>
@@ -323,8 +326,8 @@ export function MembersPanel() {
                             <AlertDialogTrigger asChild>
                               <Button
                                 type="button"
-                                variant="outline"
-                                size="xs"
+                                variant="outline-destructive"
+                                size="sm"
                                 disabled={busy}
                               >
                                 Remove
@@ -342,15 +345,14 @@ export function MembersPanel() {
                               </AlertDialogHeader>
                               <AlertDialogFooter>
                                 <AlertDialogCancel>Cancel</AlertDialogCancel>
-                                <Button
-                                  type="button"
+                                <AlertDialogAction
                                   variant="destructive"
                                   onClick={() =>
                                     removeMutation.mutate(member.accountUserId)
                                   }
                                 >
                                   Remove member
-                                </Button>
+                                </AlertDialogAction>
                               </AlertDialogFooter>
                             </AlertDialogContent>
                           </AlertDialog>

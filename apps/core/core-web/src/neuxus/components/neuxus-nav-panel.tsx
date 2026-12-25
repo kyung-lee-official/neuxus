@@ -1,5 +1,5 @@
 import { cn } from "cn";
-import { ExternalLink, X } from "lucide-react";
+import { ExternalLink, LogOut, X } from "lucide-react";
 import { useEffect, useState } from "react";
 import { Link, useLocation } from "react-router-dom";
 import { Button } from "@/components/ui/button";
@@ -63,7 +63,7 @@ export function NeuxusNavPanel({
       {open ? (
         <button
           aria-label="Close navigation"
-          className="fixed inset-0 z-30 bg-black/20 backdrop-blur-xs lg:hidden"
+          className="fixed inset-0 z-30 bg-black/50 backdrop-blur-sm lg:hidden"
           onClick={onClose}
           tabIndex={-1}
           type="button"
@@ -82,29 +82,35 @@ export function NeuxusNavPanel({
         <div className="flex shrink-0 items-center justify-between gap-2">
           <Link
             to="/neuxus/server-settings"
-            className="m-0 font-display text-xl uppercase no-underline hover:text-primary"
+            className="m-0 rounded-md px-1 py-1 font-display font-semibold text-xl uppercase tracking-wide no-underline transition-colors hover:text-link focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
             onClick={onClose}
           >
             NEUXUS
           </Link>
           <Button
             aria-label="Close navigation"
-            className="lg:hidden"
+            className="size-9 lg:hidden"
             onClick={onClose}
-            size="icon"
+            size="icon-lg"
             type="button"
             variant="ghost"
           >
-            <X className="size-4" />
+            <X className="size-4.5" />
           </Button>
         </div>
         <Separator />
 
-        <nav className="flex min-h-0 flex-1 flex-col gap-1 overflow-y-auto pt-1">
+        <nav
+          aria-label="Main navigation"
+          className="flex min-h-0 flex-1 flex-col gap-1 overflow-y-auto pt-1"
+        >
           {NAV_ITEMS.map((item) => {
             const selected = !item.external && item.href === activeHref;
             const variant = selected ? "secondary" : "ghost";
-            const className = "h-10 w-full justify-start font-display text-sm";
+            const className = cn(
+              "h-10 w-full justify-start px-3 font-display text-sm",
+              selected && "font-medium",
+            );
 
             return item.external ? (
               <Button
@@ -148,7 +154,7 @@ export function NeuxusNavPanel({
           <Button
             asChild
             variant="ghost"
-            className="h-10 w-full justify-start font-display text-sm"
+            className="h-10 w-full justify-start px-3 font-display text-sm"
           >
             <a
               href={accountUrl}
@@ -165,10 +171,10 @@ export function NeuxusNavPanel({
         <Button
           type="button"
           variant="outline"
-          size="sm"
-          className="w-full"
+          className="h-10 w-full justify-start px-3"
           onClick={onSignOut}
         >
+          <LogOut aria-hidden="true" />
           Sign out
         </Button>
       </aside>

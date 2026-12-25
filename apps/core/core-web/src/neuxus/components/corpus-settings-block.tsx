@@ -67,7 +67,7 @@ type ActionKey =
   | "caption";
 
 function hintClass(tone: SyncHint["tone"]): string {
-  const base = "m-0 rounded-lg border px-3 py-2 text-sm";
+  const base = "m-0 rounded-lg border px-3 py-2.5 text-sm leading-relaxed";
   if (tone === "ok") return `${base} border-ok/30 bg-ok/5 text-ok`;
   if (tone === "danger") {
     return `${base} border-destructive/30 bg-destructive/5 text-destructive`;
@@ -470,16 +470,16 @@ export function CorpusSettingsBlock({
           aria-busy={pagesQuery.isLoading || imagesQuery.isLoading}
           className="m-0 grid grid-cols-1 gap-3 sm:grid-cols-3"
         >
-          <div className="rounded-lg border border-border bg-muted/20 px-3 py-2.5">
+          <div className="rounded-xl border border-border bg-muted/25 px-3.5 py-3">
             <dt className="text-muted-foreground text-xs">Pages</dt>
-            <dd className="m-0 font-medium text-lg tabular-nums">
+            <dd className="m-0 font-semibold text-xl tabular-nums tracking-tight">
               {countText(pageCount)}
             </dd>
           </div>
-          <div className="rounded-lg border border-border bg-muted/20 px-3 py-2.5">
+          <div className="rounded-xl border border-border bg-muted/25 px-3.5 py-3">
             <dt className="text-muted-foreground text-xs">Chunks</dt>
             <dd className="m-0 flex flex-wrap items-baseline gap-x-2">
-              <span className="font-medium text-lg tabular-nums">
+              <span className="font-semibold text-xl tabular-nums tracking-tight">
                 {countText(chunkCount)}
               </span>
               {parentCount !== null && childCount !== null ? (
@@ -490,14 +490,14 @@ export function CorpusSettingsBlock({
               ) : null}
             </dd>
           </div>
-          <div className="rounded-lg border border-border bg-muted/20 px-3 py-2.5">
+          <div className="rounded-xl border border-border bg-muted/25 px-3.5 py-3">
             <dt className="text-muted-foreground text-xs">Images</dt>
-            <dd className="m-0 font-medium text-lg tabular-nums">
+            <dd className="m-0 font-semibold text-xl tabular-nums tracking-tight">
               {countText(imageCount)}
             </dd>
           </div>
         </dl>
-        <div className="flex items-start gap-2.5 rounded-lg border border-warning/30 bg-warning/10 px-3 py-2.5 text-amber-800 text-sm dark:bg-warning/10 dark:text-warning">
+        <div className="flex items-start gap-2.5 rounded-xl border border-warning/30 bg-warning/10 px-3 py-2.5 text-sm text-warning">
           <TriangleAlert
             aria-hidden="true"
             className="mt-0.5 size-4 shrink-0"
@@ -538,7 +538,7 @@ export function CorpusSettingsBlock({
                 />
               </div>
             </div>
-            <p className="m-0 font-mono text-muted-foreground text-xs">
+            <p className="m-0 w-fit rounded-md bg-muted/30 px-2 py-1 font-mono text-muted-foreground text-xs">
               Last synced SHA: {lastSyncedSha ?? "none"}
             </p>
             {hint ? (
@@ -551,7 +551,7 @@ export function CorpusSettingsBlock({
             ) : null}
             {saveMutation.isSuccess ? (
               <p role="status" className="m-0 text-ok text-sm">
-                Saved.
+                Corpus settings saved.
               </p>
             ) : null}
             <div className="flex flex-wrap gap-2">
@@ -615,7 +615,7 @@ export function CorpusSettingsBlock({
               </Button>
             </div>
             {!running ? (
-              <div className="rounded-lg border border-border bg-muted/20 p-3">
+              <div className="rounded-xl border border-border bg-muted/20 p-3.5">
                 <p className="m-0 text-muted-foreground text-xs leading-relaxed">
                   Clone and Pull only update the git checkout. Ingest walks the
                   checkout into pages. Chunkify rebuilds pages whose inputs

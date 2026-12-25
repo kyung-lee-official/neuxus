@@ -20,7 +20,7 @@ function renderInline(text: string): ReactNode[] {
       return (
         <code
           key={key}
-          className="rounded bg-muted px-1 py-0.5 font-mono text-xs"
+          className="rounded-md bg-muted px-1.5 py-0.5 font-mono text-xs"
         >
           {part.slice(1, -1)}
         </code>
@@ -205,7 +205,7 @@ export function MarkdownPreview({ markdown }: { markdown: string }) {
       nodes.push(
         <div
           key={`md-${key++}`}
-          className="my-3 overflow-x-auto rounded-lg border border-border"
+          className="my-4 overflow-x-auto rounded-xl border border-border"
         >
           <table className="w-full text-left text-sm">
             <thead className="bg-muted/30 text-muted-foreground text-xs">
@@ -247,9 +247,9 @@ export function MarkdownPreview({ markdown }: { markdown: string }) {
       const text = headingMatch[2] ?? "";
       const className =
         level === 1
-          ? "mt-0 mb-3 font-heading font-semibold text-2xl text-foreground"
+          ? "mt-0 mb-3 font-heading font-semibold text-2xl text-foreground tracking-tight"
           : level === 2
-            ? "mt-5 mb-2 font-heading font-medium text-lg text-foreground first:mt-0"
+            ? "mt-5 mb-2 font-heading font-semibold text-lg text-foreground tracking-tight first:mt-0"
             : level === 3
               ? "mt-4 mb-1.5 font-medium text-base text-foreground"
               : "mt-3 mb-1 font-medium text-sm text-foreground";

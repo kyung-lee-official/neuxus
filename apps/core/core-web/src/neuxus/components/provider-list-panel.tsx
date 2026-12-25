@@ -1,5 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
-import { Server } from "lucide-react";
+import { ChevronRight, Server } from "lucide-react";
 import { useMemo } from "react";
 import { Link } from "react-router-dom";
 import { Badge } from "@/components/ui/badge";
@@ -102,8 +102,8 @@ export function ProviderListPanel() {
           <CardTitle className="text-2xl">Providers</CardTitle>
           <CardDescription>
             Each provider hosts one or more catalog models. Pick a provider to
-            configure its connection — fully-configured providers make every
-            model under them selectable on the Server settings page.
+            configure its connection — fully configured providers make their
+            models selectable on the Server settings page.
           </CardDescription>
         </CardHeader>
       </Card>
@@ -189,9 +189,9 @@ function ProviderRow({ row }: { row: ProviderRow }) {
   return (
     <Link
       to={`/neuxus/server-settings/providers/${encodeURIComponent(provider.id)}`}
-      className="group rounded-xl no-underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+      className="group block rounded-xl no-underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
     >
-      <Card className="gap-2 transition-colors group-hover:border-primary motion-reduce:transition-none">
+      <Card className="h-full gap-2 transition-shadow group-hover:ring-link/50 motion-reduce:transition-none">
         <CardHeader>
           <CardTitle className="flex flex-wrap items-baseline justify-between gap-2 text-lg">
             <span>{provider.displayName}</span>
@@ -217,11 +217,15 @@ function ProviderRow({ row }: { row: ProviderRow }) {
             {provider.baseUrl ? ` · ${provider.baseUrl}` : ""}
           </CardDescription>
         </CardHeader>
-        <CardContent>
+        <CardContent className="flex items-center justify-between gap-3">
           <p className="m-0 text-muted-foreground text-xs">
             Capabilities:{" "}
             {capabilities.length > 0 ? capabilities.join(", ") : "—"}
           </p>
+          <ChevronRight
+            aria-hidden="true"
+            className="size-4 shrink-0 text-muted-foreground transition-transform group-hover:translate-x-0.5 group-hover:text-foreground motion-reduce:transition-none"
+          />
         </CardContent>
       </Card>
     </Link>

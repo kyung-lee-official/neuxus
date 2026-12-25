@@ -1,4 +1,4 @@
-import { Eye, FileText, X } from "lucide-react";
+import { CircleAlert, Eye, FileText, Plus, X } from "lucide-react";
 import { type ReactNode, useMemo, useState } from "react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -573,19 +573,21 @@ export function JsonRecordsPanel() {
           <CardContent className="flex flex-col gap-3">
             <div className="flex flex-wrap items-center gap-2">
               <span className="text-muted-foreground text-sm">Format</span>
-              <div className="inline-flex rounded-lg border border-border bg-muted/30 p-1">
+              <fieldset className="m-0 inline-flex items-center gap-1 rounded-lg border border-border bg-muted/30 p-1">
+                <legend className="sr-only">Source format</legend>
                 {(["json", "jsonl"] as const).map((option) => (
                   <Button
                     key={option}
                     type="button"
-                    size="xs"
+                    size="sm"
+                    aria-pressed={format === option}
                     variant={format === option ? "secondary" : "ghost"}
                     onClick={() => setFormat(option)}
                   >
                     {option === "json" ? "JSON" : "JSONL"}
                   </Button>
                 ))}
-              </div>
+              </fieldset>
               <span className="ml-auto text-muted-foreground text-xs">
                 JSONL: one JSON value per line
               </span>
@@ -705,12 +707,13 @@ export function JsonRecordsPanel() {
                   variant="outline"
                   onClick={addSection}
                 >
-                  + Add section
+                  <Plus aria-hidden="true" />
+                  Add section
                 </Button>
               </div>
 
               {sections.length === 0 ? (
-                <div className="rounded-lg border border-border border-dashed bg-muted/20 px-3 py-3 text-muted-foreground text-xs">
+                <div className="rounded-xl border border-border border-dashed bg-muted/10 px-3 py-3 text-muted-foreground text-xs leading-relaxed">
                   No sections mapped. The whole record will be recursively
                   flattened into readable key/value Markdown sections.
                 </div>
@@ -719,7 +722,7 @@ export function JsonRecordsPanel() {
                   {sections.map((section) => (
                     <div
                       key={section.id}
-                      className="grid gap-2 rounded-lg border border-border bg-muted/20 p-2 sm:grid-cols-[1fr_1fr_auto]"
+                      className="grid gap-2 rounded-xl border border-border bg-muted/20 p-2 sm:grid-cols-[1fr_1fr_auto]"
                     >
                       <Input
                         aria-label="Section heading"
@@ -788,14 +791,17 @@ export function JsonRecordsPanel() {
           {preview.error ? (
             <div
               role="alert"
-              className="flex items-start gap-2.5 rounded-lg border border-destructive/30 bg-destructive/5 p-3 text-sm"
+              className="flex items-start gap-2.5 rounded-xl border border-destructive/30 bg-destructive/5 p-3.5 text-sm"
             >
-              <span className="mt-0.5 inline-block size-2 shrink-0 rounded-full bg-destructive" />
+              <CircleAlert
+                aria-hidden="true"
+                className="mt-0.5 size-4 shrink-0 text-destructive"
+              />
               <div>
                 <p className="m-0 font-medium text-foreground">
                   Could not generate preview
                 </p>
-                <p className="m-0 break-words text-muted-foreground">
+                <p className="m-0 break-words text-muted-foreground leading-relaxed">
                   {preview.error}
                 </p>
               </div>
@@ -813,7 +819,8 @@ export function JsonRecordsPanel() {
                     <Button
                       key={`${page.id}-${page.title}`}
                       type="button"
-                      size="xs"
+                      size="sm"
+                      aria-pressed={index === safeIndex}
                       variant={index === safeIndex ? "secondary" : "outline"}
                       onClick={() => setSelectedIndex(index)}
                     >
@@ -857,7 +864,7 @@ export function JsonRecordsPanel() {
           ) : null}
 
           {!preview.error && preview.pages.length === 0 ? (
-            <div className="rounded-lg border border-border border-dashed bg-muted/20 px-4 py-8 text-center">
+            <div className="rounded-xl border border-border border-dashed bg-muted/10 px-4 py-8 text-center">
               <p className="m-0 font-medium text-foreground text-sm">
                 No records to preview yet
               </p>

@@ -44,18 +44,19 @@ export function ErrorState({
     <div
       role="alert"
       className={cn(
-        "flex flex-col gap-3 rounded-lg border border-destructive/30 bg-destructive/5 p-4",
+        "flex flex-col gap-3 rounded-xl border border-destructive/30 bg-destructive/5 p-4",
         className,
       )}
     >
-      <div className="flex items-start gap-2.5">
-        <CircleAlert
-          aria-hidden="true"
-          className="mt-0.5 size-4 shrink-0 text-destructive"
-        />
-        <div className="space-y-1">
-          <p className="m-0 font-medium text-sm">{title}</p>
-          <p className="m-0 text-muted-foreground text-sm">{message}</p>
+      <div className="flex items-start gap-3">
+        <span className="grid size-8 shrink-0 place-items-center rounded-lg bg-destructive/10 text-destructive">
+          <CircleAlert aria-hidden="true" className="size-4" />
+        </span>
+        <div className="space-y-1 pt-0.5">
+          <p className="m-0 font-medium text-sm leading-snug">{title}</p>
+          <p className="m-0 text-muted-foreground text-sm leading-relaxed">
+            {message}
+          </p>
         </div>
       </div>
       {onRetry ? (
@@ -89,7 +90,7 @@ export function EmptyState({
   return (
     <div
       className={cn(
-        "flex flex-col items-center justify-center gap-3 rounded-lg border border-border border-dashed px-4 py-10 text-center",
+        "flex flex-col items-center justify-center gap-3 rounded-xl border border-border border-dashed bg-muted/10 px-4 py-10 text-center",
         className,
       )}
     >
@@ -97,8 +98,8 @@ export function EmptyState({
         <Icon className="size-5" aria-hidden="true" />
       </div>
       <div className="space-y-1">
-        <h3 className="m-0 font-medium text-sm">{title}</h3>
-        <p className="m-0 max-w-sm text-muted-foreground text-sm">
+        <h3 className="m-0 font-medium text-sm leading-snug">{title}</h3>
+        <p className="m-0 max-w-sm text-muted-foreground text-sm leading-relaxed">
           {description}
         </p>
       </div>

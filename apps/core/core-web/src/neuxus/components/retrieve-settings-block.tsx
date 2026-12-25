@@ -198,13 +198,16 @@ export function RetrieveSettingsBlock({
             </div>
 
             {actionError ? (
-              <p role="alert" className="m-0 text-destructive text-sm">
+              <p
+                role="alert"
+                className="m-0 rounded-lg border border-destructive/30 bg-destructive/5 px-3 py-2.5 text-destructive text-sm"
+              >
                 {actionError}
               </p>
             ) : null}
             {saveMutation.isSuccess || resetMutation.isSuccess ? (
               <p role="status" className="m-0 text-ok text-sm">
-                Saved.
+                Retrieve settings saved.
               </p>
             ) : null}
 

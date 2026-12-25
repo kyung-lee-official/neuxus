@@ -44,6 +44,33 @@ export function useNeuxusToken(): string {
   return useNeuxusAuth().token;
 }
 
+function ShellLoading() {
+  return (
+    <div
+      aria-busy="true"
+      aria-label="Loading neuxus"
+      className="flex h-dvh overflow-hidden"
+      role="status"
+    >
+      <div className="hidden w-64 shrink-0 flex-col gap-3 border-border border-r bg-card p-4 lg:flex">
+        <Skeleton className="h-7 w-28" />
+        <div className="my-1 h-px w-full bg-border" />
+        {Array.from({ length: 7 }).map((_, index) => (
+          // biome-ignore lint/suspicious/noArrayIndexKey: fixed loading placeholders
+          <Skeleton key={index} className="h-10 w-full rounded-lg" />
+        ))}
+        <Skeleton className="mt-auto h-10 w-full rounded-lg" />
+      </div>
+      <div className="min-w-0 flex-1 px-4 pt-6 sm:px-5 sm:pt-8 lg:px-6">
+        <div className="mx-auto flex w-full max-w-5xl flex-col gap-4">
+          <Skeleton className="h-32 w-full rounded-xl" />
+          <Skeleton className="h-64 w-full rounded-xl" />
+        </div>
+      </div>
+    </div>
+  );
+}
+
 export function NeuxusShell({ children }: { children: ReactNode }) {
   const queryClient = useQueryClient();
   const setSession = useAdminSessionStore((s) => s.setSession);
@@ -91,7 +118,7 @@ export function NeuxusShell({ children }: { children: ReactNode }) {
   }
 
   if (session.isLoading) {
-    return <Skeleton className="m-4 h-24 lg:m-5" />;
+    return <ShellLoading />;
   }
 
   if (session.isError) {
@@ -122,7 +149,7 @@ export function NeuxusShell({ children }: { children: ReactNode }) {
   }
 
   if (!session.data) {
-    return <Skeleton className="m-4 h-24 lg:m-5" />;
+    return <ShellLoading />;
   }
 
   return (
@@ -150,11 +177,12 @@ export function NeuxusShell({ children }: { children: ReactNode }) {
         />
 
         <div className="flex min-h-0 min-w-0 flex-1 flex-col">
-          <header className="flex h-14 shrink-0 items-center gap-2 border-border border-b bg-card px-3 lg:hidden">
+          <header className="flex h-14 shrink-0 items-center gap-1 border-border border-b bg-card px-2.5 lg:hidden">
             <Button
               aria-controls="neuxus-navigation"
               aria-expanded={navOpen}
               aria-label="Open navigation"
+              className="size-11"
               onClick={() => setNavOpen(true)}
               size="icon-lg"
               type="button"
@@ -163,7 +191,7 @@ export function NeuxusShell({ children }: { children: ReactNode }) {
               <Menu className="size-5" />
             </Button>
             <Link
-              className="font-display text-lg uppercase no-underline hover:text-primary"
+              className="rounded-md px-2 py-1 font-display font-semibold text-lg uppercase tracking-wide no-underline transition-colors hover:text-link focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
               to="/neuxus/server-settings"
             >
               NEUXUS
@@ -173,7 +201,7 @@ export function NeuxusShell({ children }: { children: ReactNode }) {
           <div
             id="main-content"
             tabIndex={-1}
-            className="relative min-h-0 flex-1 overflow-y-auto px-4 pt-6 pb-16 focus:outline-none sm:px-5 sm:pt-8"
+            className="relative min-h-0 flex-1 overflow-y-auto px-4 pt-5 pb-16 focus:outline-none sm:px-5 sm:pt-7"
           >
             <div className="mx-auto w-full max-w-5xl">{children}</div>
           </div>

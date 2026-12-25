@@ -134,7 +134,7 @@ export function ModelConfigPanel() {
             Pick a configured model for each business task. Configure
             connections (API keys, base URLs) on the{" "}
             <Link
-              className="text-primary underline-offset-4 hover:underline"
+              className="font-medium text-link underline decoration-link/40 underline-offset-4 hover:decoration-link"
               to="/neuxus/server-settings/providers"
             >
               Providers
@@ -264,13 +264,13 @@ function ScenarioPanel({
         ) : null}
         {updateMutation.isSuccess ? (
           <p role="status" className="m-0 text-ok text-sm">
-            Saved.
+            Model selection saved.
           </p>
         ) : null}
 
         {chosenModel ? (
           <Link
-            className="self-start rounded-sm text-primary text-sm underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            className="self-start rounded-sm font-medium text-link text-sm underline decoration-link/40 underline-offset-4 hover:decoration-link focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
             to={`/neuxus/server-settings/providers/${chosenModel.provider.id}`}
           >
             Test this model on the provider page

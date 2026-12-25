@@ -53,7 +53,7 @@ export function JsonCodeEditor({
   return (
     <div
       className={cn(
-        "overflow-hidden rounded-lg border border-input bg-transparent dark:bg-input/30",
+        "overflow-hidden rounded-lg border border-input bg-transparent transition-colors focus-within:border-ring focus-within:ring-3 focus-within:ring-ring/50 dark:bg-input/30",
         invalid && "border-destructive ring-3 ring-destructive/20",
         className,
       )}

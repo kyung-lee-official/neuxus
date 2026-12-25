@@ -15,7 +15,11 @@ import {
 } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { ErrorState, LoadingState } from "@/components/ui/state-panel";
+import {
+  EmptyState,
+  ErrorState,
+  LoadingState,
+} from "@/components/ui/state-panel";
 import {
   ApiError,
   deleteKnowledgeBase,
@@ -79,10 +83,10 @@ function RenameBaseForm({
 
   return (
     <form
-      className="flex flex-col gap-4 rounded-lg border border-border bg-muted/20 p-4"
+      className="flex flex-col gap-4 rounded-xl border border-border bg-muted/20 p-4"
       onSubmit={form.handleSubmit((values) => renameMutation.mutate(values))}
     >
-      <h3 className="m-0 font-medium text-base text-foreground">
+      <h3 className="m-0 font-semibold text-base text-foreground tracking-tight">
         Rename {base.id}
       </h3>
       <div className="flex flex-col gap-1.5">
@@ -145,8 +149,8 @@ function DeleteBaseConfirm({
   });
 
   return (
-    <div className="flex flex-col gap-3 rounded-lg border border-destructive/30 bg-destructive/5 p-4">
-      <p className="m-0 text-foreground text-sm">
+    <div className="flex flex-col gap-3 rounded-xl border border-destructive/30 bg-destructive/5 p-4">
+      <p className="m-0 text-foreground text-sm leading-relaxed">
         Delete <span className="font-mono">{base.id}</span>? This removes its
         pages, chunks, and vectors.
       </p>
@@ -267,7 +271,7 @@ export function KnowledgeBasePanel({
                   </Button>
                   <Button
                     type="button"
-                    variant="outline"
+                    variant="outline-destructive"
                     onClick={() => switchPanel("delete")}
                   >
                     Delete
@@ -326,21 +330,33 @@ export function KnowledgeBasePanel({
             </>
           ) : (
             <Card>
-              <CardContent className="flex flex-col items-start gap-3">
-                <p className="m-0 text-muted-foreground text-sm">
-                  {selected.kind === "manual" || selected.writable
-                    ? "This is a direct-write knowledge base with no corpus. Page editing is not available yet."
-                    : `This knowledge base uses the "${
-                        getKnowledgeBaseKindMeta(selected.kind).label
-                      }" pipeline. Its setup panel is not available yet.`}
-                </p>
-                {selected.kind === "records" ? (
-                  <Button asChild size="sm" variant="outline">
-                    <Link to="/neuxus/learn/json-to-markdown">
-                      Open JSON conversion guide
-                    </Link>
-                  </Button>
-                ) : null}
+              <CardContent>
+                <EmptyState
+                  icon={getKnowledgeBaseKindMeta(selected.kind).icon}
+                  title={
+                    selected.kind === "records"
+                      ? "Prepare JSON records"
+                      : "No setup panel yet"
+                  }
+                  description={
+                    selected.kind === "manual" || selected.writable
+                      ? "This is a direct-write knowledge base with no corpus. Page editing is not available yet."
+                      : selected.kind === "records"
+                        ? "Records knowledge bases accept JSON or JSONL uploads rendered to Markdown for retrieval. Follow the conversion guide to prepare your files."
+                        : `This knowledge base uses the "${
+                            getKnowledgeBaseKindMeta(selected.kind).label
+                          }" pipeline. Its setup panel is not available yet.`
+                  }
+                  action={
+                    selected.kind === "records" ? (
+                      <Button asChild size="sm">
+                        <Link to="/neuxus/learn/json-to-markdown">
+                          Open JSON conversion guide
+                        </Link>
+                      </Button>
+                    ) : undefined
+                  }
+                />
               </CardContent>
             </Card>
           )}

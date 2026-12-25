@@ -1,4 +1,5 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { Trash2 } from "lucide-react";
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import {
@@ -76,17 +77,20 @@ function NukeDbBlock({
   });
 
   return (
-    <Card className="border-destructive/40">
+    <Card className="ring-destructive/40">
       <CardHeader>
         <CardTitle className="text-destructive text-lg">Danger zone</CardTitle>
         <CardDescription>
-          Hard-wipe the neuxus database. Re-run Prisma migrate and seed
-          afterward.
+          Permanently delete all neuxus data in the database. Re-run Prisma
+          migrate and seed afterward to restore a blank instance.
         </CardDescription>
       </CardHeader>
       <CardContent className="flex flex-col gap-3">
         {nukeMutation.isError ? (
-          <p role="alert" className="m-0 text-destructive text-sm">
+          <p
+            role="alert"
+            className="m-0 rounded-lg border border-destructive/30 bg-destructive/5 px-3 py-2.5 text-destructive text-sm"
+          >
             {errorMessage(nukeMutation.error)}
           </p>
         ) : null}
@@ -94,22 +98,24 @@ function NukeDbBlock({
           <AlertDialogTrigger asChild>
             <Button
               type="button"
-              variant="outline"
-              className="self-start border-destructive text-destructive hover:bg-destructive/10"
+              variant="outline-destructive"
+              className="self-start"
               disabled={nukeMutation.isPending}
             >
-              Nuke DB
+              <Trash2 aria-hidden="true" />
+              Delete all data
             </Button>
           </AlertDialogTrigger>
           <AlertDialogContent>
             <AlertDialogHeader>
-              <AlertDialogTitle>Nuke DB?</AlertDialogTitle>
+              <AlertDialogTitle>Delete all data?</AlertDialogTitle>
               <AlertDialogDescription>
                 Drops the entire{" "}
                 <code className="font-mono text-xs">public</code> schema on{" "}
                 <code className="font-mono text-xs">DATABASE_URL</code> (tables
-                and extensions). Cannot be undone. Afterward run Prisma migrate
-                and <code className="font-mono text-xs">bun run seed</code>.
+                and extensions). This cannot be undone. Afterward run Prisma
+                migrate and{" "}
+                <code className="font-mono text-xs">bun run seed</code>.
               </AlertDialogDescription>
             </AlertDialogHeader>
             <AlertDialogFooter>
@@ -122,7 +128,7 @@ function NukeDbBlock({
                 disabled={nukeMutation.isPending}
                 onClick={() => nukeMutation.mutate()}
               >
-                {nukeMutation.isPending ? "Nuking…" : "Nuke DB"}
+                {nukeMutation.isPending ? "Deleting…" : "Delete all data"}
               </Button>
             </AlertDialogFooter>
           </AlertDialogContent>

@@ -1,4 +1,4 @@
-import { ShieldCheck, UserX } from "lucide-react";
+import { CircleAlert, ShieldCheck, UserX } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
   Card,
@@ -38,45 +38,57 @@ export function NeuxusAuthPanel({
 
   return (
     <Card className="w-full max-w-md">
-      <CardHeader>
-        <div className="mb-2 grid size-10 place-items-center rounded-xl bg-primary/10 text-primary">
+      <CardHeader className="gap-2 pb-2">
+        <div className="mb-2 grid size-11 place-items-center rounded-xl bg-link/15 text-link ring-1 ring-link/20">
           {notMember ? (
             <UserX className="size-5" aria-hidden="true" />
           ) : (
             <ShieldCheck className="size-5" aria-hidden="true" />
           )}
         </div>
+        <p className="m-0 font-display font-semibold text-link text-xs uppercase tracking-widest">
+          NEUXUS
+        </p>
         <CardTitle className="text-2xl">
-          {notMember ? "Not authorized" : "NEUXUS sign in"}
+          {notMember ? "Not authorized" : "Sign in"}
         </CardTitle>
         <CardDescription>
           {notMember
             ? "Your account is signed in, but it is not a neuxus member. Ask the admin or a moderator to add your account, or sign out and use another account."
-            : "Sign in with your account. Only neuxus members (the admin and moderators) can access this UI."}
+            : "Use your account to continue. Only neuxus members (the admin and moderators) can access this UI."}
         </CardDescription>
       </CardHeader>
-      <CardContent>
+      <CardContent className="flex flex-col gap-3">
         {message ? (
-          <p className="mb-3 text-destructive text-sm">{message}</p>
+          <p
+            role="alert"
+            className="m-0 flex items-start gap-2 rounded-lg border border-destructive/30 bg-destructive/5 px-3 py-2.5 text-destructive text-sm leading-relaxed"
+          >
+            <CircleAlert
+              aria-hidden="true"
+              className="mt-0.5 size-4 shrink-0"
+            />
+            <span>{message}</span>
+          </p>
         ) : null}
         {notMember ? (
-          <div className="flex flex-col gap-2">
+          <>
             {onSignOut ? (
               <Button
                 type="button"
                 variant="outline"
-                className="w-full"
+                className="h-10 w-full"
                 onClick={onSignOut}
               >
                 Sign out
               </Button>
             ) : null}
-            <Button asChild className="w-full">
+            <Button asChild className="h-10 w-full">
               <a href={loginUrl}>Sign in with another account</a>
             </Button>
-          </div>
+          </>
         ) : (
-          <Button asChild className="w-full">
+          <Button asChild className="h-10 w-full">
             <a href={loginUrl}>Sign in with account</a>
           </Button>
         )}

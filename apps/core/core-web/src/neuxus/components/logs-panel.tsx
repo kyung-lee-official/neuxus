@@ -3,7 +3,6 @@ import { useInfiniteQuery, useQueryClient } from "@tanstack/react-query";
 import {
   Check,
   ChevronRight,
-  CircleAlert,
   Copy,
   FileText,
   RefreshCw,
@@ -41,6 +40,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Skeleton } from "@/components/ui/skeleton";
+import { EmptyState, ErrorState } from "@/components/ui/state-panel";
 import {
   type AdminLogItem,
   ApiError,
@@ -110,7 +110,7 @@ function levelClass(level: string): string {
     case "fatal":
       return "border-destructive/40 bg-destructive/10 text-destructive";
     case "warn":
-      return "border-warning/40 bg-amber-50 text-amber-800 dark:bg-warning/10 dark:text-warning";
+      return "border-warning/40 bg-warning/10 text-warning";
     case "debug":
     case "trace":
       return "border-border bg-muted/50 text-muted-foreground";
@@ -238,7 +238,7 @@ export function LogsPanel() {
         <CardContent className="flex flex-col gap-5">
           <form
             aria-label="Filter logs"
-            className="grid gap-4 rounded-lg border border-border bg-muted/20 p-4 sm:grid-cols-2 xl:grid-cols-4"
+            className="grid gap-4 rounded-xl border border-border bg-muted/20 p-4 sm:grid-cols-2 xl:grid-cols-4"
             onSubmit={form.handleSubmit((values) => setFilters(values))}
           >
             <div className="flex flex-col gap-1.5 xl:col-span-2">
@@ -319,7 +319,12 @@ export function LogsPanel() {
               />
             </div>
             <div className="flex items-end justify-end gap-2 xl:col-span-2">
-              <Button type="button" variant="ghost" onClick={clearFilters}>
+              <Button
+                type="button"
+                variant="ghost"
+                disabled={!hasActiveFilters}
+                onClick={clearFilters}
+              >
                 Clear filters
               </Button>
               <Button type="submit" disabled={logs.isFetching}>
@@ -347,72 +352,48 @@ export function LogsPanel() {
               ))}
             </div>
           ) : logs.isError ? (
-            <div
-              role="alert"
-              className="flex flex-col gap-3 rounded-lg border border-destructive/30 bg-destructive/5 p-4"
-            >
-              <div className="flex items-start gap-2.5">
-                <CircleAlert
-                  aria-hidden="true"
-                  className="mt-0.5 size-4 shrink-0 text-destructive"
-                />
-                <div className="space-y-1">
-                  <p className="m-0 font-medium text-sm">Unable to load logs</p>
-                  <p className="m-0 text-muted-foreground text-sm">
-                    {logs.error instanceof ApiError ||
-                    logs.error instanceof Error
-                      ? logs.error.message
-                      : "The server did not return a readable response."}
-                  </p>
-                </div>
-              </div>
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                className="self-start"
-                onClick={refreshLogs}
-                disabled={logs.isFetching}
-              >
-                Try again
-              </Button>
-            </div>
+            <ErrorState
+              title="Unable to load logs"
+              message={
+                logs.error instanceof ApiError || logs.error instanceof Error
+                  ? logs.error.message
+                  : "The server did not return a readable response."
+              }
+              onRetry={refreshLogs}
+              retryLabel="Try again"
+            />
           ) : rows.length === 0 ? (
-            <div className="flex flex-col items-center justify-center gap-3 rounded-lg border border-border border-dashed px-4 py-12 text-center">
-              <div className="grid size-10 place-items-center rounded-full bg-muted text-muted-foreground">
-                <FileText className="size-5" aria-hidden="true" />
-              </div>
-              <div className="space-y-1">
-                <h3 className="m-0 font-medium text-sm">
-                  {hasActiveFilters
-                    ? "No logs match these filters"
-                    : "No logs yet"}
-                </h3>
-                <p className="m-0 max-w-sm text-muted-foreground text-sm">
-                  {hasActiveFilters
-                    ? "Try a wider date range, a different level, or clear the filters to see all entries."
-                    : "New application logs will appear here as the server writes them."}
-                </p>
-              </div>
-              {hasActiveFilters ? (
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="sm"
-                  onClick={clearFilters}
-                >
-                  Clear filters
-                </Button>
-              ) : null}
-            </div>
+            <EmptyState
+              icon={FileText}
+              title={
+                hasActiveFilters ? "No logs match these filters" : "No logs yet"
+              }
+              description={
+                hasActiveFilters
+                  ? "Try a wider date range, a different level, or clear the filters to see all entries."
+                  : "New application logs will appear here as the server writes them."
+              }
+              action={
+                hasActiveFilters ? (
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    onClick={clearFilters}
+                  >
+                    Clear filters
+                  </Button>
+                ) : undefined
+              }
+            />
           ) : (
-            <div className="overflow-hidden rounded-lg border border-border bg-background">
-              <div className="hidden border-border border-b bg-muted/30 px-4 py-2 text-muted-foreground text-xs md:grid md:grid-cols-12 md:gap-3">
+            <div className="overflow-hidden rounded-xl border border-border bg-background">
+              <div className="hidden border-border border-b bg-muted/30 px-4 py-2.5 text-muted-foreground text-xs md:grid md:grid-cols-12 md:gap-3">
                 <span className="md:col-span-2">Time</span>
                 <span className="md:col-span-2">Level</span>
                 <span className="md:col-span-2">Logger</span>
-                <span className="md:col-span-4">Message</span>
                 <span className="text-right md:col-span-1">ID</span>
+                <span className="md:col-span-4">Message</span>
                 <span className="sr-only md:col-span-1">Open</span>
               </div>
               {rows.map((row) => (
@@ -475,7 +456,6 @@ export function LogsPanel() {
                     <Button
                       type="button"
                       variant="outline"
-                      size="sm"
                       onClick={async () => {
                         try {
                           await navigator.clipboard.writeText(

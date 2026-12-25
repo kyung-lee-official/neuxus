@@ -179,7 +179,7 @@ export function LogSettingsBlock({ actorApiKey }: { actorApiKey: string }) {
               saveMutation.mutate(values),
             )}
           >
-            <fieldset className="flex flex-col gap-3 rounded-lg border border-border bg-muted/20 p-4">
+            <fieldset className="flex flex-col gap-3 rounded-xl border border-border bg-muted/20 p-4">
               <legend className="px-1 font-medium text-sm">Sinks</legend>
               <p className="m-0 text-muted-foreground text-xs">
                 Defaults:{" "}
@@ -269,13 +269,16 @@ export function LogSettingsBlock({ actorApiKey }: { actorApiKey: string }) {
             </div>
 
             {actionError ? (
-              <p role="alert" className="m-0 text-destructive text-sm">
+              <p
+                role="alert"
+                className="m-0 rounded-lg border border-destructive/30 bg-destructive/5 px-3 py-2.5 text-destructive text-sm"
+              >
                 {actionError}
               </p>
             ) : null}
             {saveMutation.isSuccess || resetMutation.isSuccess ? (
               <p role="status" className="m-0 text-ok text-sm">
-                Saved.
+                Logger settings saved.
               </p>
             ) : null}
 
@@ -297,12 +300,12 @@ export function LogSettingsBlock({ actorApiKey }: { actorApiKey: string }) {
 
         <Separator />
 
-        <div className="flex flex-col gap-3 rounded-lg border border-destructive/30 bg-destructive/5 p-4">
+        <div className="flex flex-col gap-3 rounded-xl border border-destructive/30 bg-destructive/5 p-4">
           <div className="space-y-1">
-            <h3 className="m-0 font-display text-base text-destructive">
+            <h3 className="m-0 font-semibold text-base text-destructive tracking-tight">
               Clear stored logs
             </h3>
-            <p className="m-0 text-muted-foreground text-sm">
+            <p className="m-0 text-muted-foreground text-sm leading-relaxed">
               Drop every row currently in{" "}
               <code className="font-mono text-xs">app_log</code>. Logger
               configuration is untouched.
@@ -330,8 +333,8 @@ export function LogSettingsBlock({ actorApiKey }: { actorApiKey: string }) {
             <AlertDialogTrigger asChild>
               <Button
                 type="button"
-                variant="outline"
-                className="self-start border-destructive text-destructive hover:bg-destructive/10"
+                variant="outline-destructive"
+                className="self-start"
                 disabled={busy}
                 onClick={() => setPurgeDeletedCount(null)}
               >

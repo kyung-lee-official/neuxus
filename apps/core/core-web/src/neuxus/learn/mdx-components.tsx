@@ -79,7 +79,7 @@ export const mdxComponents: MDXComponents = {
   h1: ({ className, ...props }: ComponentPropsWithoutRef<"h1">) => (
     <h1
       className={cn(
-        "mt-0 mb-3 font-heading font-semibold text-2xl text-foreground",
+        "mt-0 mb-3 font-heading font-semibold text-2xl text-foreground tracking-tight",
         className,
       )}
       {...props}
@@ -88,7 +88,7 @@ export const mdxComponents: MDXComponents = {
   h2: ({ className, ...props }: ComponentPropsWithoutRef<"h2">) => (
     <h2
       className={cn(
-        "mt-6 mb-2 font-heading font-medium text-foreground text-lg first:mt-0",
+        "mt-6 mb-2 font-heading font-semibold text-foreground text-lg tracking-tight first:mt-0",
         className,
       )}
       {...props}
@@ -118,7 +118,7 @@ export const mdxComponents: MDXComponents = {
   ul: ({ className, ...props }: ComponentPropsWithoutRef<"ul">) => (
     <ul
       className={cn(
-        "my-2 flex list-disc flex-col gap-1 pl-5 text-sm leading-relaxed",
+        "my-2.5 flex list-disc flex-col gap-1.5 pl-5 text-sm leading-relaxed",
         className,
       )}
       {...props}
@@ -127,7 +127,7 @@ export const mdxComponents: MDXComponents = {
   ol: ({ className, ...props }: ComponentPropsWithoutRef<"ol">) => (
     <ol
       className={cn(
-        "my-2 flex list-decimal flex-col gap-1 pl-5 text-sm leading-relaxed",
+        "my-2.5 flex list-decimal flex-col gap-1.5 pl-5 text-sm leading-relaxed",
         className,
       )}
       {...props}
@@ -147,7 +147,10 @@ export const mdxComponents: MDXComponents = {
   ),
   a: ({ className, ...props }: ComponentPropsWithoutRef<"a">) => (
     <a
-      className={cn("text-primary underline underline-offset-4", className)}
+      className={cn(
+        "font-medium text-link underline decoration-link/40 underline-offset-4 hover:decoration-link",
+        className,
+      )}
       {...props}
     />
   ),
@@ -172,7 +175,8 @@ export const mdxComponents: MDXComponents = {
     return (
       <code
         className={cn(
-          !isBlock && "rounded bg-muted px-1 py-0.5 font-mono text-xs",
+          !isBlock &&
+            "rounded-md bg-muted px-1.5 py-0.5 font-mono text-foreground text-xs",
           className,
         )}
         {...props}
@@ -180,7 +184,7 @@ export const mdxComponents: MDXComponents = {
     );
   },
   table: ({ className, ...props }: ComponentPropsWithoutRef<"table">) => (
-    <div className="my-3 overflow-x-auto rounded-lg border border-border">
+    <div className="my-4 overflow-x-auto rounded-xl border border-border">
       <table className={cn("w-full text-left text-sm", className)} {...props} />
     </div>
   ),

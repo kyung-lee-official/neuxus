@@ -27,7 +27,7 @@ function errorMessage(err: unknown): string {
 
 function InspectPre({ text }: { text: string }) {
   return (
-    <pre className="wrap-break-word m-0 max-h-64 overflow-auto whitespace-pre-wrap rounded-md border border-border bg-background p-2.5 font-mono text-foreground text-xs leading-snug">
+    <pre className="wrap-break-word m-0 max-h-64 overflow-auto whitespace-pre-wrap rounded-lg border border-border bg-background p-3 font-mono text-foreground text-xs leading-relaxed">
       {text === "" ? "(empty)" : text}
     </pre>
   );
@@ -108,7 +108,7 @@ export function KnowledgePagesBlock({
           {page ? (
             <>
               <CardTitle className="text-xl">{heading}</CardTitle>
-              <dl className="m-0 grid gap-2 rounded-lg border border-border bg-muted/20 p-4 text-sm sm:grid-cols-2">
+              <dl className="m-0 grid gap-3 rounded-xl border border-border bg-muted/20 p-4 text-sm sm:grid-cols-2">
                 <div>
                   <dt className="m-0 text-muted-foreground">Id</dt>
                   <dd className="m-0 break-all font-mono text-foreground text-xs">
@@ -135,14 +135,14 @@ export function KnowledgePagesBlock({
                 </div>
               </dl>
               <div className="flex flex-col gap-2">
-                <h3 className="m-0 font-medium text-base text-foreground">
+                <h3 className="m-0 font-semibold text-base text-foreground tracking-tight">
                   Body
                 </h3>
                 <InspectPre text={page.body} />
               </div>
               <Separator />
               <div className="flex flex-col gap-3">
-                <h3 className="m-0 font-medium text-base text-foreground">
+                <h3 className="m-0 font-semibold text-base text-foreground tracking-tight">
                   Parents ({page.parents.length})
                 </h3>
                 {page.parents.length === 0 ? (
@@ -154,7 +154,7 @@ export function KnowledgePagesBlock({
                     return (
                       <div
                         key={parent.id}
-                        className="flex flex-col gap-3 rounded-lg border border-border bg-background p-4"
+                        className="flex flex-col gap-3 rounded-xl border border-border bg-background p-4"
                       >
                         <p className="m-0 font-mono text-muted-foreground text-xs">
                           Parent {parent.parentIndex}
@@ -198,7 +198,7 @@ export function KnowledgePagesBlock({
               </div>
               <Separator />
               <div className="flex flex-col gap-3">
-                <h3 className="m-0 font-medium text-base text-foreground">
+                <h3 className="m-0 font-semibold text-base text-foreground tracking-tight">
                   Images ({imagesQuery.data?.images.length ?? 0})
                 </h3>
                 {imagesQuery.isLoading ? (
@@ -223,7 +223,7 @@ export function KnowledgePagesBlock({
                   return (
                     <div
                       key={image.imagePath}
-                      className="flex flex-col gap-2 rounded-lg border border-border bg-background p-4"
+                      className="flex flex-col gap-2 rounded-xl border border-border bg-background p-4"
                     >
                       <div className="flex flex-wrap items-center gap-2">
                         <span className="break-all font-mono text-foreground text-xs">
@@ -292,7 +292,7 @@ export function KnowledgePagesBlock({
                   <Button
                     type="button"
                     variant="outline"
-                    className="h-auto w-full flex-col items-start gap-1 whitespace-normal px-4 py-3 text-left"
+                    className="h-auto w-full flex-col items-start gap-1 whitespace-normal rounded-xl px-4 py-3 text-left transition-colors hover:bg-muted/40 motion-reduce:transition-none"
                     onClick={() => openPage(page.id)}
                   >
                     <span className="break-words font-medium text-foreground text-sm">

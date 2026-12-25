@@ -248,6 +248,10 @@ function ProviderConnectionCard({
             </Badge>
           )}
         </CardTitle>
+        <CardDescription>
+          Credentials are stored server-side. Clear a field to remove its saved
+          value.
+        </CardDescription>
       </CardHeader>
       <CardContent className="flex flex-col gap-3">
         <div className="flex flex-col gap-3">
@@ -316,6 +320,11 @@ function ModelsUnderProvider({
     <Card>
       <CardHeader>
         <CardTitle className="text-lg">Models</CardTitle>
+        <CardDescription>
+          {canTest
+            ? "Run a quick request against any model to confirm the connection works."
+            : "Save a connection above to enable model tests."}
+        </CardDescription>
       </CardHeader>
       <CardContent>
         <ul className="m-0 flex list-none flex-col gap-2 p-0">
@@ -354,7 +363,7 @@ function ModelRow({
   const token = useNeuxusToken();
 
   return (
-    <li className="flex flex-col gap-3 rounded-lg border border-border bg-background p-4">
+    <li className="flex flex-col gap-3 rounded-xl border border-border bg-background p-4">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="flex min-w-0 flex-col gap-0.5">
           <p className="m-0 font-display text-foreground text-sm">
@@ -413,7 +422,7 @@ function Breadcrumb({ providerLabel }: { providerLabel: string }) {
     >
       <Link
         to="/neuxus/server-settings/providers"
-        className="rounded-sm text-primary no-underline hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+        className="rounded-sm font-medium text-link underline decoration-link/40 underline-offset-4 hover:decoration-link focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
       >
         Providers
       </Link>

@@ -43,7 +43,7 @@ export function LearnGuidePage() {
         </Card>
       ) : guide.slug === "json-to-markdown" ? (
         <>
-          <fieldset className="m-0 flex w-fit min-w-0 items-center gap-1 rounded-lg border border-border bg-muted/30 p-1">
+          <fieldset className="m-0 flex w-fit min-w-0 items-center gap-1 rounded-xl border border-border bg-muted/30 p-1">
             <legend className="sr-only">Guide view</legend>
             <Button
               type="button"
@@ -72,7 +72,9 @@ export function LearnGuidePage() {
                 <CardDescription>{guide.summary}</CardDescription>
               </CardHeader>
               <CardContent>
-                <JsonParsingRules components={mdxComponents} />
+                <div className="max-w-3xl">
+                  <JsonParsingRules components={mdxComponents} />
+                </div>
               </CardContent>
             </Card>
           ) : (
@@ -81,7 +83,7 @@ export function LearnGuidePage() {
         </>
       ) : guide.markdown ? (
         <Card>
-          <CardContent className="py-2">
+          <CardContent className="max-w-3xl py-2">
             <MarkdownPreview markdown={guide.markdown} />
           </CardContent>
         </Card>

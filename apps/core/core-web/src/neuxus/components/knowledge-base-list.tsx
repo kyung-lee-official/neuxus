@@ -103,10 +103,11 @@ function CreateBaseForm({
 
   return (
     <form
-      className="flex flex-col gap-4 rounded-lg border border-border bg-muted/20 p-4"
+      id="create-kb-form"
+      className="flex flex-col gap-4 rounded-xl border border-border bg-muted/20 p-4"
       onSubmit={form.handleSubmit((values) => createMutation.mutate(values))}
     >
-      <h3 className="m-0 font-medium text-base text-foreground">
+      <h3 className="m-0 font-semibold text-base text-foreground tracking-tight">
         New knowledge base
       </h3>
       <div className="flex flex-col gap-2">
@@ -129,7 +130,7 @@ function CreateBaseForm({
                     key={option.value}
                     htmlFor={`kb-create-kind-${option.value}`}
                     className={cn(
-                      "flex cursor-pointer items-start gap-3 rounded-lg border p-3 transition-colors",
+                      "flex cursor-pointer items-start gap-3 rounded-xl border p-3 transition-colors focus-within:ring-2 focus-within:ring-ring motion-reduce:transition-none",
                       selected
                         ? "border-primary bg-primary/5"
                         : "border-border bg-background hover:bg-muted/40",
@@ -167,11 +168,18 @@ function CreateBaseForm({
           id="kb-create-id"
           placeholder={createsRecords ? "products" : "docs"}
           disabled={createMutation.isPending}
+          aria-describedby={
+            form.formState.errors.id ? "kb-create-id-error" : undefined
+          }
           aria-invalid={!!form.formState.errors.id}
           {...form.register("id")}
         />
         {form.formState.errors.id ? (
-          <span className="text-destructive text-xs">
+          <span
+            id="kb-create-id-error"
+            className="text-destructive text-xs"
+            role="alert"
+          >
             {form.formState.errors.id.message}
           </span>
         ) : null}
@@ -182,11 +190,18 @@ function CreateBaseForm({
           id="kb-create-name"
           placeholder={createsRecords ? "Product catalog" : "Product docs"}
           disabled={createMutation.isPending}
+          aria-describedby={
+            form.formState.errors.name ? "kb-create-name-error" : undefined
+          }
           aria-invalid={!!form.formState.errors.name}
           {...form.register("name")}
         />
         {form.formState.errors.name ? (
-          <span className="text-destructive text-xs">
+          <span
+            id="kb-create-name-error"
+            className="text-destructive text-xs"
+            role="alert"
+          >
             {form.formState.errors.name.message}
           </span>
         ) : null}
@@ -238,7 +253,9 @@ export function KnowledgeBaseListPanel() {
             </div>
             <Button
               type="button"
-              variant="outline"
+              variant={creating ? "secondary" : "default"}
+              aria-controls="create-kb-form"
+              aria-expanded={creating}
               onClick={() => setCreating((current) => !current)}
             >
               <Plus aria-hidden="true" />
@@ -272,10 +289,10 @@ export function KnowledgeBaseListPanel() {
             <EmptyState
               icon={Database}
               title="No knowledge bases yet"
-              description="Use New knowledge base above to create the first one."
+              description="Create one to manage its settings, content, and imports."
             />
           ) : (
-            <ul className="m-0 flex list-none flex-col overflow-hidden rounded-lg border border-border p-0">
+            <ul className="m-0 flex list-none flex-col overflow-hidden rounded-xl border border-border p-0">
               {bases.map((base) => {
                 const meta = getKnowledgeBaseKindMeta(base.kind);
                 const Icon = meta.icon;
@@ -286,14 +303,14 @@ export function KnowledgeBaseListPanel() {
                   >
                     <Link
                       to={`/neuxus/knowledge-base/${encodeURIComponent(base.id)}`}
-                      className="group flex flex-col gap-3 px-4 py-3.5 no-underline transition-colors hover:bg-muted/40 focus-visible:bg-muted/40 focus-visible:outline-none sm:grid sm:grid-cols-[minmax(0,1fr)_minmax(0,14rem)_auto_auto] sm:items-center sm:gap-4"
+                      className="group flex flex-col gap-3 px-4 py-3.5 no-underline transition-colors hover:bg-muted/40 focus-visible:bg-muted/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset motion-reduce:transition-none sm:grid sm:grid-cols-[minmax(0,1fr)_minmax(0,14rem)_auto_auto] sm:items-center sm:gap-4"
                     >
                       <div className="flex min-w-0 items-start gap-3">
                         <span className="grid size-9 shrink-0 place-items-center rounded-lg bg-muted text-muted-foreground transition-colors group-hover:text-foreground">
                           <Icon className="size-4" aria-hidden="true" />
                         </span>
                         <div className="min-w-0">
-                          <div className="truncate font-medium text-foreground group-hover:text-primary">
+                          <div className="truncate font-medium text-foreground group-hover:text-link">
                             {base.name}
                           </div>
                           <div className="break-all font-mono text-muted-foreground text-xs">
@@ -317,7 +334,7 @@ export function KnowledgeBaseListPanel() {
                       </div>
 
                       <ArrowRight
-                        className="hidden size-4 text-muted-foreground transition-transform group-hover:translate-x-0.5 group-hover:text-foreground sm:block"
+                        className="hidden size-4 text-muted-foreground transition-transform group-hover:translate-x-0.5 group-hover:text-foreground motion-reduce:transition-none sm:block"
                         aria-hidden="true"
                       />
                     </Link>

@@ -37,7 +37,7 @@ function scoreText(score: number): string {
 
 function ParentCard({ parent }: { parent: RetrieveParentResult }) {
   return (
-    <article className="flex flex-col gap-2 rounded-lg border border-border bg-background p-4">
+    <article className="flex flex-col gap-2 rounded-xl border border-border bg-background p-4">
       <div className="flex flex-wrap items-start justify-between gap-2">
         <h4 className="m-0 font-medium text-foreground text-sm">
           {parent.title || parent.pageId}
@@ -58,7 +58,7 @@ function ParentCard({ parent }: { parent: RetrieveParentResult }) {
 
 function ImageCard({ image }: { image: RetrieveImageResult }) {
   return (
-    <article className="flex flex-col gap-2 rounded-lg border border-border bg-background p-4">
+    <article className="flex flex-col gap-2 rounded-xl border border-border bg-background p-4">
       <div className="flex flex-wrap items-start justify-between gap-2">
         <h4 className="m-0 font-medium text-foreground text-sm">
           {image.title || image.pageId}
@@ -222,7 +222,7 @@ export function RetrievalTesterBlock({
                 {result.warnings.map((warning) => (
                   <li
                     key={`${warning.code}:${warning.knowledgeBaseId}`}
-                    className="rounded-lg border border-destructive/30 bg-destructive/5 px-3 py-2 text-destructive text-xs"
+                    className="rounded-lg border border-destructive/30 bg-destructive/5 px-3 py-2 text-destructive text-xs leading-relaxed"
                   >
                     <span className="font-mono">{warning.knowledgeBaseId}</span>{" "}
                     · {warning.message}
@@ -240,7 +240,7 @@ export function RetrievalTesterBlock({
               />
             ) : (
               <>
-                <p className="m-0 rounded-lg border border-border bg-muted/30 px-3 py-2.5 font-mono text-muted-foreground text-xs leading-relaxed">
+                <p className="m-0 rounded-xl border border-border bg-muted/30 px-3.5 py-3 font-mono text-muted-foreground text-xs leading-relaxed">
                   {hits?.signals.hits ?? 0} child hits ·{" "}
                   {hits?.signals.usedParents ?? 0} parents ·{" "}
                   {hits?.images.length ?? 0} images · top{" "}
@@ -255,7 +255,7 @@ export function RetrievalTesterBlock({
                 </p>
 
                 <div className="flex flex-col gap-2.5">
-                  <h3 className="m-0 font-medium text-base text-foreground">
+                  <h3 className="m-0 font-semibold text-base text-foreground tracking-tight">
                     Parents ({hits?.parents.length ?? 0})
                   </h3>
                   {hits && hits.parents.length > 0 ? (
@@ -273,7 +273,7 @@ export function RetrievalTesterBlock({
                 </div>
 
                 <div className="flex flex-col gap-2.5">
-                  <h3 className="m-0 font-medium text-base text-foreground">
+                  <h3 className="m-0 font-semibold text-base text-foreground tracking-tight">
                     Images ({hits?.images.length ?? 0})
                   </h3>
                   {hits && hits.images.length > 0 ? (
@@ -291,7 +291,7 @@ export function RetrievalTesterBlock({
                 </div>
 
                 {hits?.children && hits.children.length > 0 ? (
-                  <details className="rounded-lg border border-border bg-background p-3">
+                  <details className="rounded-xl border border-border bg-background p-3.5">
                     <summary className="cursor-pointer rounded-sm font-medium text-foreground text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
                       Raw child hits ({hits.children.length})
                     </summary>
@@ -316,7 +316,7 @@ export function RetrievalTesterBlock({
               </>
             )}
 
-            <details className="rounded-lg border border-border bg-background p-3">
+            <details className="rounded-xl border border-border bg-background p-3.5">
               <summary className="cursor-pointer rounded-sm font-medium text-foreground text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
                 Raw JSON
               </summary>
