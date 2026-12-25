@@ -19,6 +19,7 @@ const server = serve({
     ? {
         hmr: true,
         console: true,
+        allowedHosts: [".local.chuangbide.com"],
       }
     : false,
 });

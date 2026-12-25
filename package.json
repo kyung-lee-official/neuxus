@@ -2,7 +2,7 @@
   "name": "neuxus",
   "devDependencies": {
     "@biomejs/biome": "^2.5.5",
-    "@types/bun": "latest",
+    "@types/bun": "^1.5.0",
     "lefthook": "^2.1.10",
     "turbo": "^2.5.4"
   },
