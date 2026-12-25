@@ -1,4 +1,4 @@
-import { Braces, Eye, FileText, X } from "lucide-react";
+import { Eye, FileText, X } from "lucide-react";
 import { type ReactNode, useMemo, useState } from "react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -528,25 +528,21 @@ export function JsonRecordsPanel() {
     <div className="flex w-full flex-col gap-4">
       <Card>
         <CardHeader>
-          <div className="flex flex-wrap items-start justify-between gap-3">
-            <div className="flex flex-col gap-1">
-              <CardTitle className="text-2xl">
-                Convert JSON to Markdown
-              </CardTitle>
-              <CardDescription>
-                Configure how JSON and JSONL records map to light Markdown for
-                this knowledge base. The mapping preview runs in your browser;
-                nothing is uploaded yet.
-              </CardDescription>
-            </div>
-            <Badge variant="secondary" className="gap-1.5">
-              <Braces className="size-3" aria-hidden="true" />
-              Preview
-            </Badge>
+          <div className="flex flex-col gap-1">
+            <CardTitle className="text-2xl">Convert JSON to Markdown</CardTitle>
+            <CardDescription>
+              Learn how arbitrary JSON and JSONL data becomes readable Markdown
+              for retrieval. Start with a sample or your own data, choose how
+              records and fields map in step 2, then inspect the generated
+              Markdown and rendered preview in step 3. Everything runs in your
+              browser; nothing is uploaded.
+            </CardDescription>
           </div>
         </CardHeader>
         <CardContent className="flex flex-wrap items-center gap-2">
-          <span className="text-muted-foreground text-sm">Try a sample:</span>
+          <span className="text-muted-foreground text-sm">
+            Start with a sample:
+          </span>
           {PRESETS.map((preset) => (
             <Button
               key={preset.id}
