@@ -13,11 +13,18 @@ datasource db {
 }
 
 /// Knowledge base (`kb_knowledge_bases`). Content belongs to one knowledge
-/// base, and a query is scoped to one. `writable` false = read-only
-/// (corpus-backed, ingest-written); true = updated directly.
+/// base, and a query is scoped to one. `kind` selects the per-type pipeline
+/// and is fixed at creation:
+/// - `corpus-markdown`: read-only Markdown corpus ingested from git
+/// - `records`: JSON/JSONL records
+/// - `manual`: direct-write pages
+/// - `pdf-pages`: PDF page images with late-interaction retrieval
+/// `writable` false = read-only; true = updated directly. Kept for
+/// compatibility while callers migrate to `kind`-based dispatch.
 model KnowledgeBase {
     id                     String   @id
     name                   String
+    kind                   String   @default("corpus-markdown")
     writable               Boolean  @default(false)
     defaultRetrievalLocale String   @default("en-US") @map("default_retrieval_locale")
     createdAt              DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
