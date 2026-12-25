@@ -1,8 +1,9 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { cn } from "cn";
 import { ArrowRight, Database, Plus } from "lucide-react";
 import { useState } from "react";
-import { useForm } from "react-hook-form";
+import { Controller, useForm } from "react-hook-form";
 import { Link, useNavigate } from "react-router-dom";
 import { z } from "zod";
 import { Button } from "@/components/ui/button";
@@ -15,6 +16,7 @@ import {
 } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import {
   EmptyState,
   ErrorState,
@@ -41,6 +43,7 @@ function errorMessage(err: unknown): string {
 }
 
 const createSchema = z.object({
+  kind: z.enum(["corpus-markdown", "records"]),
   id: z
     .string()
     .trim()
@@ -51,6 +54,19 @@ const createSchema = z.object({
   name: z.string().trim().min(1, "name is required"),
 });
 type CreateValues = z.infer<typeof createSchema>;
+
+const CREATE_KIND_OPTIONS = [
+  {
+    value: "corpus-markdown",
+    ...getKnowledgeBaseKindMeta("corpus-markdown"),
+    description: "Ingest Markdown from a Git-backed corpus.",
+  },
+  {
+    value: "records",
+    ...getKnowledgeBaseKindMeta("records"),
+    description: "Upload JSON or JSONL and render records to Markdown.",
+  },
+] as const;
 
 function CreateBaseForm({
   apiKey,
@@ -64,13 +80,14 @@ function CreateBaseForm({
   const queryClient = useQueryClient();
   const form = useForm<CreateValues>({
     resolver: zodResolver(createSchema),
-    defaultValues: { id: "", name: "" },
+    defaultValues: { kind: "corpus-markdown", id: "", name: "" },
   });
 
   const createMutation = useMutation({
     mutationFn: (values: CreateValues) =>
       createKnowledgeBase({
         apiKey,
+        kind: values.kind,
         id: values.id.trim(),
         name: values.name.trim(),
       }),
@@ -90,6 +107,58 @@ function CreateBaseForm({
       <h3 className="m-0 font-medium text-base text-foreground">
         New knowledge base
       </h3>
+      <div className="flex flex-col gap-2">
+        <Label>Type</Label>
+        <Controller
+          control={form.control}
+          name="kind"
+          render={({ field }) => (
+            <RadioGroup
+              value={field.value}
+              onValueChange={field.onChange}
+              disabled={createMutation.isPending}
+              className="grid gap-2 sm:grid-cols-2"
+            >
+              {CREATE_KIND_OPTIONS.map((option) => {
+                const Icon = option.icon;
+                const selected = field.value === option.value;
+                return (
+                  <label
+                    key={option.value}
+                    htmlFor={`kb-create-kind-${option.value}`}
+                    className={cn(
+                      "flex cursor-pointer items-start gap-3 rounded-lg border p-3 transition-colors",
+                      selected
+                        ? "border-primary bg-primary/5"
+                        : "border-border bg-background hover:bg-muted/40",
+                      createMutation.isPending &&
+                        "cursor-not-allowed opacity-60",
+                    )}
+                  >
+                    <RadioGroupItem
+                      id={`kb-create-kind-${option.value}`}
+                      value={option.value}
+                      className="mt-0.5"
+                    />
+                    <span className="flex min-w-0 flex-col gap-0.5">
+                      <span className="flex items-center gap-2 font-medium text-foreground text-sm">
+                        <Icon
+                          className="size-4 text-muted-foreground"
+                          aria-hidden="true"
+                        />
+                        {option.label}
+                      </span>
+                      <span className="text-muted-foreground text-xs">
+                        {option.description}
+                      </span>
+                    </span>
+                  </label>
+                );
+              })}
+            </RadioGroup>
+          )}
+        />
+      </div>
       <div className="flex flex-col gap-1.5">
         <Label htmlFor="kb-create-id">Id</Label>
         <Input

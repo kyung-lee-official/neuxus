@@ -51,6 +51,7 @@ export async function findKnowledgeBase(
 export async function createKnowledgeBase(input: {
   id: string;
   name: string;
+  kind: string;
   writable: boolean;
 }): Promise<void> {
   await getPrisma().knowledgeBase.create({ data: input });

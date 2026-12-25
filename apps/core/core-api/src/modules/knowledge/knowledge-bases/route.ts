@@ -33,7 +33,7 @@ export const knowledgeBases = new Elysia({ prefix: "/knowledge-bases" })
       ...knowledgeBaseDetail,
       summary: "Create a knowledge base",
       description:
-        "`id` is a lowercase slug (unique). `writable` defaults to false (corpus-backed). 409 if the id already exists.",
+        "`id` is a lowercase slug (unique). `kind` is `corpus-markdown` or `records` and defaults to `corpus-markdown`. `writable` defaults to false. 409 if the id already exists.",
     },
   })
   .get(

@@ -15,6 +15,10 @@ import {
   listKnowledgeBases,
   updateKnowledgeBase,
 } from "./dal.ts";
+import {
+  isSupportedKnowledgeBaseKind,
+  type SupportedKnowledgeBaseKind,
+} from "./kinds.ts";
 
 /** Lowercase slug used as the knowledge-base id. */
 const ID_PATTERN = /^[a-z0-9][a-z0-9-]*$/;
@@ -71,20 +75,30 @@ export abstract class KnowledgeBases {
   static async create(input: {
     id: string;
     name: string;
+    kind?: SupportedKnowledgeBaseKind;
     writable?: boolean;
   }): Promise<KnowledgeBaseView> {
     const id = input.id.trim();
     const name = input.name.trim();
+    const kind = input.kind ?? "corpus-markdown";
     if (!ID_PATTERN.test(id)) {
       throw status(400, { error: "Invalid knowledge base id" });
     }
     if (name === "") {
       throw status(400, { error: "name is required" });
     }
+    if (!isSupportedKnowledgeBaseKind(kind)) {
+      throw status(400, { error: "Invalid knowledge base kind" });
+    }
     if (await findKnowledgeBase(id)) {
       throw status(409, { error: "Knowledge base already exists" });
     }
-    await createKnowledgeBase({ id, name, writable: input.writable ?? false });
+    await createKnowledgeBase({
+      id,
+      name,
+      kind,
+      writable: input.writable ?? false,
+    });
     return (await KnowledgeBases.get(id))!;
   }
 

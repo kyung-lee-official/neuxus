@@ -516,6 +516,7 @@ export async function createKnowledgeBase(input: {
   apiKey: string;
   id: string;
   name: string;
+  kind?: string;
   writable?: boolean;
 }): Promise<KnowledgeBase> {
   return apiFetch<KnowledgeBase>("/admin/knowledge-bases", {
@@ -524,6 +525,7 @@ export async function createKnowledgeBase(input: {
     body: JSON.stringify({
       id: input.id,
       name: input.name,
+      ...(input.kind !== undefined ? { kind: input.kind } : {}),
       ...(input.writable !== undefined ? { writable: input.writable } : {}),
     }),
   });

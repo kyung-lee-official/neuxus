@@ -1,4 +1,10 @@
 import { type Static, t } from "elysia";
+import { SUPPORTED_KNOWLEDGE_BASE_KINDS } from "./kinds.ts";
+
+const knowledgeBaseKind = t.Union([
+  t.Literal(SUPPORTED_KNOWLEDGE_BASE_KINDS[0]),
+  t.Literal(SUPPORTED_KNOWLEDGE_BASE_KINDS[1]),
+]);
 
 const knowledgeBase = t.Object({
   id: t.String(),
@@ -13,6 +19,7 @@ export const KnowledgeBasesModel = {
   createBody: t.Object({
     id: t.String({ examples: ["docs"] }),
     name: t.String({ examples: ["Product docs"] }),
+    kind: t.Optional(knowledgeBaseKind),
     writable: t.Optional(t.Boolean()),
   }),
   updateBody: t.Object({
