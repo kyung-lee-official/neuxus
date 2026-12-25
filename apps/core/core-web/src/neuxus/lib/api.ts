@@ -497,6 +497,7 @@ export type CorpusSettings = {
 export type KnowledgeBase = {
   id: string;
   name: string;
+  kind: string;
   writable: boolean;
   createdAt: string | null;
 };

@@ -11,6 +11,8 @@ import { getPrisma } from "../../../shared/db.ts";
 export type KnowledgeBaseRecord = {
   id: string;
   name: string;
+  /** Pipeline discriminator, e.g. `corpus-markdown` or `records`. */
+  kind: string;
   /** false = read-only (corpus-backed); true = writable (updated directly). */
   writable: boolean;
   createdAt: Date;
@@ -24,6 +26,7 @@ export async function listKnowledgeBases(): Promise<KnowledgeBaseRecord[]> {
   return rows.map((row) => ({
     id: row.id,
     name: row.name,
+    kind: row.kind,
     writable: row.writable,
     createdAt: row.createdAt,
   }));
@@ -38,6 +41,7 @@ export async function findKnowledgeBase(
   return {
     id: row.id,
     name: row.name,
+    kind: row.kind,
     writable: row.writable,
     createdAt: row.createdAt,
   };

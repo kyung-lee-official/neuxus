@@ -3,6 +3,7 @@ import { type Static, t } from "elysia";
 const knowledgeBase = t.Object({
   id: t.String(),
   name: t.String(),
+  kind: t.String(),
   writable: t.Boolean(),
   createdAt: t.Union([t.String(), t.Null()]),
 });

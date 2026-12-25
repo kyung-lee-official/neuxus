@@ -1,0 +1,262 @@
+import { zodResolver } from "@hookform/resolvers/zod";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { ArrowRight, Database, Plus } from "lucide-react";
+import { useState } from "react";
+import { useForm } from "react-hook-form";
+import { Link, useNavigate } from "react-router-dom";
+import { z } from "zod";
+import { Button } from "@/components/ui/button";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import {
+  EmptyState,
+  ErrorState,
+  LoadingState,
+} from "@/components/ui/state-panel";
+import {
+  ApiError,
+  createKnowledgeBase,
+  type KnowledgeBase,
+  listKnowledgeBases,
+  UserQueryKey,
+} from "@/neuxus/lib/api";
+import { formatDateTime } from "@/shared/lib/date-time";
+import {
+  getKnowledgeBaseKindMeta,
+  KnowledgeBaseKindBadge,
+} from "./knowledge-base-kind";
+import { useNeuxusToken } from "./neuxus-shell";
+
+function errorMessage(err: unknown): string {
+  if (err instanceof ApiError) return err.message;
+  if (err instanceof Error) return err.message;
+  return String(err);
+}
+
+const createSchema = z.object({
+  id: z
+    .string()
+    .trim()
+    .regex(
+      /^[a-z0-9][a-z0-9-]*$/,
+      "lowercase letters, digits, and dashes only",
+    ),
+  name: z.string().trim().min(1, "name is required"),
+});
+type CreateValues = z.infer<typeof createSchema>;
+
+function CreateBaseForm({
+  apiKey,
+  onCreated,
+  onCancel,
+}: {
+  apiKey: string;
+  onCreated: (base: KnowledgeBase) => void;
+  onCancel: () => void;
+}) {
+  const queryClient = useQueryClient();
+  const form = useForm<CreateValues>({
+    resolver: zodResolver(createSchema),
+    defaultValues: { id: "", name: "" },
+  });
+
+  const createMutation = useMutation({
+    mutationFn: (values: CreateValues) =>
+      createKnowledgeBase({
+        apiKey,
+        id: values.id.trim(),
+        name: values.name.trim(),
+      }),
+    onSuccess: async (base) => {
+      await queryClient.invalidateQueries({
+        queryKey: UserQueryKey.KnowledgeBases,
+      });
+      onCreated(base);
+    },
+  });
+
+  return (
+    <form
+      className="flex flex-col gap-4 rounded-lg border border-border bg-muted/20 p-4"
+      onSubmit={form.handleSubmit((values) => createMutation.mutate(values))}
+    >
+      <h3 className="m-0 font-medium text-base text-foreground">
+        New knowledge base
+      </h3>
+      <div className="flex flex-col gap-1.5">
+        <Label htmlFor="kb-create-id">Id</Label>
+        <Input
+          id="kb-create-id"
+          placeholder="docs"
+          disabled={createMutation.isPending}
+          aria-invalid={!!form.formState.errors.id}
+          {...form.register("id")}
+        />
+        {form.formState.errors.id ? (
+          <span className="text-destructive text-xs">
+            {form.formState.errors.id.message}
+          </span>
+        ) : null}
+      </div>
+      <div className="flex flex-col gap-1.5">
+        <Label htmlFor="kb-create-name">Name</Label>
+        <Input
+          id="kb-create-name"
+          placeholder="Product docs"
+          disabled={createMutation.isPending}
+          aria-invalid={!!form.formState.errors.name}
+          {...form.register("name")}
+        />
+        {form.formState.errors.name ? (
+          <span className="text-destructive text-xs">
+            {form.formState.errors.name.message}
+          </span>
+        ) : null}
+      </div>
+      {createMutation.isError ? (
+        <p role="alert" className="m-0 text-destructive text-sm">
+          {errorMessage(createMutation.error)}
+        </p>
+      ) : null}
+      <div className="flex flex-wrap gap-2">
+        <Button type="submit" disabled={createMutation.isPending}>
+          {createMutation.isPending ? "Creating..." : "Create knowledge base"}
+        </Button>
+        <Button
+          type="button"
+          variant="outline"
+          disabled={createMutation.isPending}
+          onClick={onCancel}
+        >
+          Cancel
+        </Button>
+      </div>
+    </form>
+  );
+}
+
+export function KnowledgeBaseListPanel() {
+  const token = useNeuxusToken();
+  const navigate = useNavigate();
+  const [creating, setCreating] = useState(false);
+
+  const basesQuery = useQuery({
+    queryKey: UserQueryKey.KnowledgeBases,
+    queryFn: () => listKnowledgeBases(token),
+  });
+  const bases = basesQuery.data ?? [];
+
+  return (
+    <div className="flex w-full flex-col gap-4">
+      <Card>
+        <CardHeader>
+          <div className="flex flex-wrap items-start justify-between gap-3">
+            <div className="flex flex-col gap-1">
+              <CardTitle className="text-2xl">Knowledge bases</CardTitle>
+              <CardDescription>
+                Select a knowledge base to manage its settings, content, and
+                imports.
+              </CardDescription>
+            </div>
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => setCreating((current) => !current)}
+            >
+              <Plus aria-hidden="true" />
+              New knowledge base
+            </Button>
+          </div>
+        </CardHeader>
+        <CardContent className="flex flex-col gap-4">
+          {creating ? (
+            <CreateBaseForm
+              apiKey={token}
+              onCreated={(base) => {
+                setCreating(false);
+                navigate(
+                  `/neuxus/knowledge-base/${encodeURIComponent(base.id)}`,
+                );
+              }}
+              onCancel={() => setCreating(false)}
+            />
+          ) : null}
+
+          {basesQuery.isLoading ? (
+            <LoadingState label="Loading knowledge bases..." />
+          ) : basesQuery.isError ? (
+            <ErrorState
+              title="Unable to load knowledge bases"
+              message={errorMessage(basesQuery.error)}
+              onRetry={() => void basesQuery.refetch()}
+            />
+          ) : bases.length === 0 ? (
+            <EmptyState
+              icon={Database}
+              title="No knowledge bases yet"
+              description="Use New knowledge base above to create the first one."
+            />
+          ) : (
+            <ul className="m-0 flex list-none flex-col overflow-hidden rounded-lg border border-border p-0">
+              {bases.map((base) => {
+                const meta = getKnowledgeBaseKindMeta(base.kind);
+                const Icon = meta.icon;
+                return (
+                  <li
+                    key={base.id}
+                    className="border-border border-b last:border-b-0"
+                  >
+                    <Link
+                      to={`/neuxus/knowledge-base/${encodeURIComponent(base.id)}`}
+                      className="group flex flex-col gap-3 px-4 py-3.5 no-underline transition-colors hover:bg-muted/40 focus-visible:bg-muted/40 focus-visible:outline-none sm:grid sm:grid-cols-[minmax(0,1fr)_minmax(0,14rem)_auto_auto] sm:items-center sm:gap-4"
+                    >
+                      <div className="flex min-w-0 items-start gap-3">
+                        <span className="grid size-9 shrink-0 place-items-center rounded-lg bg-muted text-muted-foreground transition-colors group-hover:text-foreground">
+                          <Icon className="size-4" aria-hidden="true" />
+                        </span>
+                        <div className="min-w-0">
+                          <div className="truncate font-medium text-foreground group-hover:text-primary">
+                            {base.name}
+                          </div>
+                          <div className="break-all font-mono text-muted-foreground text-xs">
+                            {base.id}
+                          </div>
+                        </div>
+                      </div>
+
+                      <div className="flex min-w-0 flex-col items-start gap-1">
+                        <KnowledgeBaseKindBadge kind={base.kind} />
+                        <span className="text-muted-foreground text-xs">
+                          {meta.description}
+                        </span>
+                      </div>
+
+                      <div className="flex flex-col gap-0.5 text-xs sm:text-right">
+                        <span className="text-muted-foreground">Created</span>
+                        <span className="font-mono text-muted-foreground">
+                          {formatDateTime(base.createdAt)}
+                        </span>
+                      </div>
+
+                      <ArrowRight
+                        className="hidden size-4 text-muted-foreground transition-transform group-hover:translate-x-0.5 group-hover:text-foreground sm:block"
+                        aria-hidden="true"
+                      />
+                    </Link>
+                  </li>
+                );
+              })}
+            </ul>
+          )}
+        </CardContent>
+      </Card>
+    </div>
+  );
+}

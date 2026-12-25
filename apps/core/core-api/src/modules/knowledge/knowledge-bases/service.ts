@@ -22,6 +22,7 @@ const ID_PATTERN = /^[a-z0-9][a-z0-9-]*$/;
 export type KnowledgeBaseView = {
   id: string;
   name: string;
+  kind: string;
   writable: boolean;
   createdAt: string | null;
 };
@@ -30,6 +31,7 @@ function toView(row: KnowledgeBaseRecord): KnowledgeBaseView {
   return {
     id: row.id,
     name: row.name,
+    kind: row.kind,
     writable: row.writable,
     createdAt: isoFromDate(row.createdAt),
   };
