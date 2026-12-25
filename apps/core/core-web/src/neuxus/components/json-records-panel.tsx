@@ -1,4 +1,4 @@
-import { Braces, Check, Copy, Eye, FileText, X } from "lucide-react";
+import { Braces, Eye, FileText, X } from "lucide-react";
 import { type ReactNode, useMemo, useState } from "react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -9,10 +9,17 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
+import {
+  CodeBlock,
+  CodeBlockContent,
+  CodeBlockCopyButton,
+  CodeBlockLine,
+} from "@/components/ui/code-block";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Separator } from "@/components/ui/separator";
-import { Textarea } from "@/components/ui/textarea";
+import { useHighlightedCode } from "@/hooks/use-highlighted-code";
+import { JsonCodeEditor } from "@/shared/components/json-code-editor";
 import { MarkdownPreview } from "@/shared/components/markdown-preview";
 
 type Format = "json" | "jsonl";
@@ -452,7 +459,6 @@ export function JsonRecordsPanel() {
     PRODUCT_PRESET.mapping.sections,
   );
   const [selectedIndex, setSelectedIndex] = useState(0);
-  const [copied, setCopied] = useState(false);
 
   const mapping: Mapping = useMemo(
     () => ({
@@ -476,6 +482,15 @@ export function JsonRecordsPanel() {
     Math.max(preview.pages.length - 1, 0),
   );
   const selectedPage = preview.pages[safeIndex];
+  const highlightedMarkdown = useHighlightedCode(
+    selectedPage?.markdown ?? "",
+    "markdown",
+  );
+  let codeLineKey = 0;
+  const highlightedLines = highlightedMarkdown.map((line) => ({
+    key: `code-line-${codeLineKey++}`,
+    content: line,
+  }));
 
   function applyPreset(preset: ImportPreset) {
     setFormat(preset.format);
@@ -487,18 +502,6 @@ export function JsonRecordsPanel() {
     setLocalePath(preset.mapping.localePath);
     setSections(preset.mapping.sections);
     setSelectedIndex(0);
-    setCopied(false);
-  }
-
-  async function copyMarkdown() {
-    if (!selectedPage) return;
-    try {
-      await navigator.clipboard.writeText(selectedPage.markdown);
-      setCopied(true);
-      window.setTimeout(() => setCopied(false), 1600);
-    } catch {
-      // Clipboard may be unavailable in an insecure context.
-    }
   }
 
   function updateSection(id: number, patch: Partial<ContentSection>) {
@@ -527,7 +530,9 @@ export function JsonRecordsPanel() {
         <CardHeader>
           <div className="flex flex-wrap items-start justify-between gap-3">
             <div className="flex flex-col gap-1">
-              <CardTitle className="text-2xl">JSON / JSONL import</CardTitle>
+              <CardTitle className="text-2xl">
+                Convert JSON to Markdown
+              </CardTitle>
               <CardDescription>
                 Configure how JSON and JSONL records map to light Markdown for
                 this knowledge base. The mapping preview runs in your browser;
@@ -591,14 +596,11 @@ export function JsonRecordsPanel() {
             </div>
 
             <div className="flex flex-col gap-1.5">
-              <FieldLabel htmlFor="json-import-source">JSON / JSONL</FieldLabel>
-              <Textarea
-                id="json-import-source"
-                className="min-h-80 resize-y font-mono text-xs leading-relaxed"
-                spellCheck={false}
-                aria-invalid={preview.error ? true : undefined}
+              <Label>JSON / JSONL</Label>
+              <JsonCodeEditor
                 value={source}
-                onChange={(event) => setSource(event.target.value)}
+                onChange={setSource}
+                invalid={Boolean(preview.error)}
               />
             </div>
           </CardContent>
@@ -783,20 +785,6 @@ export function JsonRecordsPanel() {
                   {selectedPage.id}
                 </Badge>
               ) : null}
-              <Button
-                type="button"
-                size="sm"
-                variant="outline"
-                disabled={!selectedPage}
-                onClick={() => void copyMarkdown()}
-              >
-                {copied ? (
-                  <Check aria-hidden="true" />
-                ) : (
-                  <Copy aria-hidden="true" />
-                )}
-                {copied ? "Copied" : "Copy Markdown"}
-              </Button>
             </div>
           </div>
         </CardHeader>
@@ -841,21 +829,28 @@ export function JsonRecordsPanel() {
 
               <div className="grid gap-4 lg:grid-cols-2">
                 <div className="flex min-w-0 flex-col gap-2">
-                  <div className="flex items-center gap-2 text-muted-foreground text-xs">
-                    <FileText className="size-3.5" aria-hidden="true" />
-                    Markdown source
+                  <div className="flex h-7 items-center justify-between gap-2">
+                    <div className="flex items-center gap-2 text-muted-foreground text-xs">
+                      <FileText className="size-3.5" aria-hidden="true" />
+                      Markdown source
+                    </div>
+                    <CodeBlockCopyButton value={selectedPage?.markdown ?? ""} />
                   </div>
-                  <pre className="m-0 max-h-125 overflow-auto whitespace-pre-wrap rounded-lg border border-border bg-background p-3 font-mono text-xs leading-relaxed">
-                    {selectedPage?.markdown}
-                  </pre>
+                  <CodeBlock className="h-128">
+                    <CodeBlockContent className="min-h-0 flex-1">
+                      {highlightedLines.map(({ key, content }) => (
+                        <CodeBlockLine key={key}>{content}</CodeBlockLine>
+                      ))}
+                    </CodeBlockContent>
+                  </CodeBlock>
                 </div>
 
                 <div className="flex min-w-0 flex-col gap-2">
-                  <div className="flex items-center gap-2 text-muted-foreground text-xs">
+                  <div className="flex h-7 items-center gap-2 text-muted-foreground text-xs">
                     <Eye className="size-3.5" aria-hidden="true" />
                     Rendered preview
                   </div>
-                  <div className="max-h-125 overflow-auto rounded-lg border border-border bg-muted/20 p-4">
+                  <div className="h-128 overflow-auto rounded-lg border border-border bg-muted/20 p-4">
                     {selectedPage ? (
                       <MarkdownPreview markdown={selectedPage.markdown} />
                     ) : null}
