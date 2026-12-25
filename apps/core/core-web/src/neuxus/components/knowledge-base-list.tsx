@@ -82,6 +82,8 @@ function CreateBaseForm({
     resolver: zodResolver(createSchema),
     defaultValues: { kind: "corpus-markdown", id: "", name: "" },
   });
+  const selectedKind = form.watch("kind");
+  const createsRecords = selectedKind === "records";
 
   const createMutation = useMutation({
     mutationFn: (values: CreateValues) =>
@@ -163,7 +165,7 @@ function CreateBaseForm({
         <Label htmlFor="kb-create-id">Id</Label>
         <Input
           id="kb-create-id"
-          placeholder="docs"
+          placeholder={createsRecords ? "products" : "docs"}
           disabled={createMutation.isPending}
           aria-invalid={!!form.formState.errors.id}
           {...form.register("id")}
@@ -178,7 +180,7 @@ function CreateBaseForm({
         <Label htmlFor="kb-create-name">Name</Label>
         <Input
           id="kb-create-name"
-          placeholder="Product docs"
+          placeholder={createsRecords ? "Product catalog" : "Product docs"}
           disabled={createMutation.isPending}
           aria-invalid={!!form.formState.errors.name}
           {...form.register("name")}
