@@ -30,6 +30,7 @@ model KnowledgeBase {
     createdAt              DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
 
     pages            KnowledgePage[]
+    records          KnowledgeRecord[]
     glossaryEntries  KnowledgeGlossaryEntry[]
     corpusSettings   KnowledgeCorpusSettings?
     chunkSettings    KnowledgeChunkSettings?
@@ -197,6 +198,47 @@ model KnowledgeImageDescription {
 
     @@id([knowledgeBaseId, pageId, imagePath])
     @@map("kb_image_descriptions")
+}
+
+/// Records pipeline page (`kb_records`). One row per canonical JSON/JSONL
+/// record; `content` is the rendered light Markdown/text used for embedding
+/// and retrieval evidence.
+model KnowledgeRecord {
+    knowledgeBaseId String   @map("knowledge_base_id")
+    id              String
+    locale          String   @default("en-US")
+    title           String
+    tags            String[] @default([])
+    content         String
+    contentHash     String   @map("content_hash")
+    metadata        Json?
+    updatedAt       DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+    knowledgeBase KnowledgeBase          @relation(fields: [knowledgeBaseId], references: [id], onDelete: Cascade)
+    chunks        KnowledgeRecordChunk[]
+
+    @@id([knowledgeBaseId, id])
+    @@index([knowledgeBaseId, locale])
+    @@map("kb_records")
+}
+
+/// Embedding unit for the records pipeline (`kb_record_chunks`). When
+/// chunking is disabled, a record has one chunk at `chunk_index = 0`.
+model KnowledgeRecordChunk {
+    knowledgeBaseId String                 @map("knowledge_base_id")
+    id              String
+    recordId        String                 @map("record_id")
+    chunkIndex      Int                    @map("chunk_index")
+    text            String
+    embedding       Unsupported("vector")?
+    embeddingModel  String?                @map("embedding_model")
+    embeddedAt      DateTime?              @map("embedded_at") @db.Timestamptz(6)
+
+    record KnowledgeRecord @relation(fields: [knowledgeBaseId, recordId], references: [knowledgeBaseId, id], onDelete: Cascade)
+
+    @@id([knowledgeBaseId, id])
+    @@unique([knowledgeBaseId, recordId, chunkIndex])
+    @@map("kb_record_chunks")
 }
 
 /// Model provider configuration (`app_model_provider_config`). Single row, id =
