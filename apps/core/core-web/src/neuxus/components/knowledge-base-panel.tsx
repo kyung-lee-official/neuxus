@@ -326,7 +326,7 @@ export function KnowledgeBasePanel({
             </>
           ) : (
             <Card>
-              <CardContent>
+              <CardContent className="flex flex-col items-start gap-3">
                 <p className="m-0 text-muted-foreground text-sm">
                   {selected.kind === "manual" || selected.writable
                     ? "This is a direct-write knowledge base with no corpus. Page editing is not available yet."
@@ -334,6 +334,13 @@ export function KnowledgeBasePanel({
                         getKnowledgeBaseKindMeta(selected.kind).label
                       }" pipeline. Its setup panel is not available yet.`}
                 </p>
+                {selected.kind === "records" ? (
+                  <Button asChild size="sm" variant="outline">
+                    <Link to="/neuxus/learn/json-to-markdown">
+                      Open JSON conversion guide
+                    </Link>
+                  </Button>
+                ) : null}
               </CardContent>
             </Card>
           )}

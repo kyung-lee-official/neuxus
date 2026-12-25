@@ -1,4 +1,4 @@
-import { Braces, Check, Copy, Eye, FileText, RotateCcw, X } from "lucide-react";
+import { Braces, Check, Copy, Eye, FileText, X } from "lucide-react";
 import { type ReactNode, useMemo, useState } from "react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -13,6 +13,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Separator } from "@/components/ui/separator";
 import { Textarea } from "@/components/ui/textarea";
+import { MarkdownPreview } from "@/shared/components/markdown-preview";
 
 type Format = "json" | "jsonl";
 
@@ -31,7 +32,7 @@ type Mapping = {
   sections: ContentSection[];
 };
 
-type DemoPreset = {
+type ImportPreset = {
   id: string;
   label: string;
   format: Format;
@@ -50,7 +51,7 @@ type PreviewResult = {
   error: string | null;
 };
 
-const PRODUCT_PRESET: DemoPreset = {
+const PRODUCT_PRESET: ImportPreset = {
   id: "products",
   label: "Product catalog (JSON)",
   format: "json",
@@ -97,7 +98,7 @@ const PRODUCT_PRESET: DemoPreset = {
   },
 };
 
-const FAQ_PRESET: DemoPreset = {
+const FAQ_PRESET: ImportPreset = {
   id: "faq",
   label: "Support FAQ (JSONL)",
   format: "jsonl",
@@ -113,7 +114,7 @@ const FAQ_PRESET: DemoPreset = {
   },
 };
 
-const ORDERS_PRESET: DemoPreset = {
+const ORDERS_PRESET: ImportPreset = {
   id: "orders",
   label: "Nested order (JSON fallback)",
   format: "json",
@@ -425,256 +426,6 @@ function buildPreview(
   return { pages, error: null };
 }
 
-function renderInline(text: string): ReactNode[] {
-  const parts = text
-    .split(/(\*\*[^*]+\*\*|`[^`]+`|\*[^*\n]+\*)/g)
-    .filter((part) => part !== "");
-  let inlineKey = 0;
-
-  return parts.map((part) => {
-    const key = `inline-${inlineKey++}`;
-    if (part.startsWith("**") && part.endsWith("**")) {
-      return (
-        <strong key={key} className="font-semibold text-foreground">
-          {part.slice(2, -2)}
-        </strong>
-      );
-    }
-    if (part.startsWith("`") && part.endsWith("`")) {
-      return (
-        <code
-          key={key}
-          className="rounded bg-muted px-1 py-0.5 font-mono text-xs"
-        >
-          {part.slice(1, -1)}
-        </code>
-      );
-    }
-    if (part.startsWith("*") && part.endsWith("*")) {
-      return <em key={key}>{part.slice(1, -1)}</em>;
-    }
-    return <span key={key}>{part}</span>;
-  });
-}
-
-function keyedTextItems(items: string[]): Array<{ key: string; text: string }> {
-  const seen = new Map<string, number>();
-  return items.map((text) => {
-    const count = seen.get(text) ?? 0;
-    seen.set(text, count + 1);
-    return { key: `${text}-${count}`, text };
-  });
-}
-
-function isBlockStart(line: string): boolean {
-  const trimmed = line.trim();
-  return (
-    trimmed === "---" ||
-    trimmed.startsWith("```") ||
-    /^#{1,4}\s+/.test(trimmed) ||
-    /^[-*]\s+/.test(trimmed) ||
-    /^\d+\.\s+/.test(trimmed)
-  );
-}
-
-type ListItemNode = {
-  key: string;
-  text: string;
-  children: ListItemNode[];
-};
-
-function parseListNodes(
-  rawLines: string[],
-  startKey: number,
-): { nodes: ListItemNode[]; nextKey: number } {
-  const root: ListItemNode[] = [];
-  const stack: Array<{ indent: number; children: ListItemNode[] }> = [
-    { indent: -1, children: root },
-  ];
-  let nextKey = startKey;
-
-  for (const rawLine of rawLines) {
-    const match = rawLine.match(/^(\s*)(?:[-*]|\d+\.)\s+(.*)$/);
-    if (!match) continue;
-    const indent = (match[1] ?? "").replace(/\t/g, "  ").length;
-    const node: ListItemNode = {
-      key: `li-${nextKey++}`,
-      text: match[2] ?? "",
-      children: [],
-    };
-
-    while (
-      stack.length > 1 &&
-      indent <= (stack[stack.length - 1]?.indent ?? -1)
-    ) {
-      stack.pop();
-    }
-    const parent = stack[stack.length - 1];
-    if (!parent) continue;
-    parent.children.push(node);
-    stack.push({ indent, children: node.children });
-  }
-
-  return { nodes: root, nextKey };
-}
-
-function renderListNodes(
-  nodes: ListItemNode[],
-  ordered: boolean,
-  rootKey?: string,
-): ReactNode {
-  const className = ordered
-    ? "my-2 flex list-decimal flex-col gap-1 pl-5 text-sm leading-relaxed"
-    : "my-2 flex list-disc flex-col gap-1 pl-5 text-sm leading-relaxed";
-  const items = nodes.map((node) => (
-    <li key={node.key} className="pl-1">
-      {renderInline(node.text)}
-      {node.children.length > 0 ? renderListNodes(node.children, false) : null}
-    </li>
-  ));
-
-  return ordered ? (
-    <ol key={rootKey} className={className}>
-      {items}
-    </ol>
-  ) : (
-    <ul key={rootKey} className={className}>
-      {items}
-    </ul>
-  );
-}
-
-function MarkdownPreview({ markdown }: { markdown: string }) {
-  const lines = markdown.replace(/\r\n/g, "\n").split("\n");
-  const nodes: ReactNode[] = [];
-  let index = 0;
-  let key = 0;
-
-  while (index < lines.length) {
-    const rawLine = lines[index] ?? "";
-    const line = rawLine.trim();
-
-    if (line === "") {
-      index += 1;
-      continue;
-    }
-
-    if (line === "---") {
-      nodes.push(<Separator key={`md-${key++}`} className="my-5" />);
-      index += 1;
-      continue;
-    }
-
-    if (line.startsWith("```")) {
-      index += 1;
-      const codeLines: string[] = [];
-      while (index < lines.length) {
-        const current = lines[index] ?? "";
-        if (current.trim().startsWith("```")) {
-          index += 1;
-          break;
-        }
-        codeLines.push(current);
-        index += 1;
-      }
-      nodes.push(
-        <pre
-          key={`md-${key++}`}
-          className="m-0 overflow-x-auto rounded-lg border border-border bg-background p-3 font-mono text-xs leading-relaxed"
-        >
-          <code>{codeLines.join("\n")}</code>
-        </pre>,
-      );
-      continue;
-    }
-
-    const headingMatch = line.match(/^(#{1,4})\s+(.*)$/);
-    if (headingMatch) {
-      const level = headingMatch[1]?.length ?? 1;
-      const text = headingMatch[2] ?? "";
-      const className =
-        level === 1
-          ? "mt-0 mb-3 font-heading font-semibold text-2xl text-foreground"
-          : level === 2
-            ? "mt-5 mb-2 font-heading font-medium text-lg text-foreground first:mt-0"
-            : level === 3
-              ? "mt-4 mb-1.5 font-medium text-base text-foreground"
-              : "mt-3 mb-1 font-medium text-sm text-foreground";
-
-      if (level === 1) {
-        nodes.push(
-          <h1 key={`md-${key++}`} className={className}>
-            {renderInline(text)}
-          </h1>,
-        );
-      } else if (level === 2) {
-        nodes.push(
-          <h2 key={`md-${key++}`} className={className}>
-            {renderInline(text)}
-          </h2>,
-        );
-      } else if (level === 3) {
-        nodes.push(
-          <h3 key={`md-${key++}`} className={className}>
-            {renderInline(text)}
-          </h3>,
-        );
-      } else {
-        nodes.push(
-          <h4 key={`md-${key++}`} className={className}>
-            {renderInline(text)}
-          </h4>,
-        );
-      }
-      index += 1;
-      continue;
-    }
-
-    if (/^\s*(?:[-*]|\d+\.)\s+/.test(rawLine)) {
-      const ordered = /^\s*\d+\.\s+/.test(rawLine);
-      const listLines: string[] = [];
-      while (index < lines.length) {
-        const itemLine = lines[index] ?? "";
-        if (itemLine.trim() === "") break;
-        if (!/^\s*(?:[-*]|\d+\.)\s+/.test(itemLine)) break;
-        listLines.push(itemLine);
-        index += 1;
-      }
-      const parsedList = parseListNodes(listLines, key);
-      key = parsedList.nextKey;
-      nodes.push(renderListNodes(parsedList.nodes, ordered, `md-${key++}`));
-      continue;
-    }
-
-    const paragraph: string[] = [];
-    while (index < lines.length) {
-      const current = lines[index] ?? "";
-      if (current.trim() === "" || isBlockStart(current)) break;
-      paragraph.push(current.trim());
-      index += 1;
-    }
-    if (paragraph.length === 0) {
-      paragraph.push(line);
-      index += 1;
-    }
-    nodes.push(
-      <p
-        key={`md-${key++}`}
-        className="my-2 text-foreground text-sm leading-relaxed"
-      >
-        {keyedTextItems(paragraph).map(({ key: partKey, text }, partIndex) => (
-          <span key={partKey}>
-            {partIndex > 0 ? " " : ""}
-            {renderInline(text)}
-          </span>
-        ))}
-      </p>,
-    );
-  }
-
-  return <div className="flex flex-col">{nodes}</div>;
-}
-
 function FieldLabel({
   htmlFor,
   children,
@@ -685,7 +436,7 @@ function FieldLabel({
   return <Label htmlFor={htmlFor}>{children}</Label>;
 }
 
-export function JsonImportDemo() {
+export function JsonRecordsPanel() {
   const [format, setFormat] = useState<Format>(PRODUCT_PRESET.format);
   const [source, setSource] = useState(PRODUCT_PRESET.source);
   const [recordPath, setRecordPath] = useState(
@@ -726,7 +477,7 @@ export function JsonImportDemo() {
   );
   const selectedPage = preview.pages[safeIndex];
 
-  function applyPreset(preset: DemoPreset) {
+  function applyPreset(preset: ImportPreset) {
     setFormat(preset.format);
     setSource(preset.source);
     setRecordPath(preset.mapping.recordPath);
@@ -776,18 +527,16 @@ export function JsonImportDemo() {
         <CardHeader>
           <div className="flex flex-wrap items-start justify-between gap-3">
             <div className="flex flex-col gap-1">
-              <CardTitle className="text-2xl">JSON import demo</CardTitle>
+              <CardTitle className="text-2xl">JSON / JSONL import</CardTitle>
               <CardDescription>
-                Preview how arbitrary JSON and JSONL records become light
-                Markdown for the{" "}
-                <code className="font-mono text-xs">records</code> pipeline.
-                This page runs entirely in your browser and sends nothing to the
-                backend.
+                Configure how JSON and JSONL records map to light Markdown for
+                this knowledge base. The mapping preview runs in your browser;
+                nothing is uploaded yet.
               </CardDescription>
             </div>
             <Badge variant="secondary" className="gap-1.5">
               <Braces className="size-3" aria-hidden="true" />
-              Frontend only
+              Preview
             </Badge>
           </div>
         </CardHeader>
@@ -808,15 +557,6 @@ export function JsonImportDemo() {
               {preset.label}
             </Button>
           ))}
-          <Button
-            type="button"
-            variant="ghost"
-            size="sm"
-            onClick={() => applyPreset(PRODUCT_PRESET)}
-          >
-            <RotateCcw aria-hidden="true" />
-            Reset
-          </Button>
         </CardContent>
       </Card>
 
@@ -851,9 +591,9 @@ export function JsonImportDemo() {
             </div>
 
             <div className="flex flex-col gap-1.5">
-              <FieldLabel htmlFor="json-demo-source">JSON / JSONL</FieldLabel>
+              <FieldLabel htmlFor="json-import-source">JSON / JSONL</FieldLabel>
               <Textarea
-                id="json-demo-source"
+                id="json-import-source"
                 className="min-h-80 resize-y font-mono text-xs leading-relaxed"
                 spellCheck={false}
                 aria-invalid={preview.error ? true : undefined}
@@ -875,11 +615,11 @@ export function JsonImportDemo() {
           <CardContent className="flex flex-col gap-4">
             <div className="grid gap-3 sm:grid-cols-2">
               <div className="flex flex-col gap-1.5">
-                <FieldLabel htmlFor="json-demo-record-path">
+                <FieldLabel htmlFor="json-import-record-path">
                   Record path
                 </FieldLabel>
                 <Input
-                  id="json-demo-record-path"
+                  id="json-import-record-path"
                   className="font-mono"
                   placeholder="empty = root document"
                   disabled={format === "jsonl"}
@@ -893,9 +633,9 @@ export function JsonImportDemo() {
                 </span>
               </div>
               <div className="flex flex-col gap-1.5">
-                <FieldLabel htmlFor="json-demo-id-path">ID path</FieldLabel>
+                <FieldLabel htmlFor="json-import-id-path">ID path</FieldLabel>
                 <Input
-                  id="json-demo-id-path"
+                  id="json-import-id-path"
                   className="font-mono"
                   placeholder="sku"
                   value={idPath}
@@ -906,11 +646,11 @@ export function JsonImportDemo() {
                 </span>
               </div>
               <div className="flex flex-col gap-1.5">
-                <FieldLabel htmlFor="json-demo-title-path">
+                <FieldLabel htmlFor="json-import-title-path">
                   Title path
                 </FieldLabel>
                 <Input
-                  id="json-demo-title-path"
+                  id="json-import-title-path"
                   className="font-mono"
                   placeholder="name"
                   value={titlePath}
@@ -921,9 +661,11 @@ export function JsonImportDemo() {
                 </span>
               </div>
               <div className="flex flex-col gap-1.5">
-                <FieldLabel htmlFor="json-demo-tags-path">Tags path</FieldLabel>
+                <FieldLabel htmlFor="json-import-tags-path">
+                  Tags path
+                </FieldLabel>
                 <Input
-                  id="json-demo-tags-path"
+                  id="json-import-tags-path"
                   className="font-mono"
                   placeholder="category"
                   value={tagsPath}
@@ -934,11 +676,11 @@ export function JsonImportDemo() {
                 </span>
               </div>
               <div className="flex flex-col gap-1.5 sm:col-span-2">
-                <FieldLabel htmlFor="json-demo-locale-path">
+                <FieldLabel htmlFor="json-import-locale-path">
                   Locale path
                 </FieldLabel>
                 <Input
-                  id="json-demo-locale-path"
+                  id="json-import-locale-path"
                   className="font-mono"
                   placeholder="optional, e.g. locale"
                   value={localePath}

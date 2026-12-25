@@ -3,9 +3,10 @@ import { Navigate, Route, Routes, useParams } from "react-router-dom";
 import { ProviderListPanel } from "@/neuxus/components/provider-list-panel";
 import { ServerSettingsPanel } from "@/neuxus/components/server-settings-panel";
 import { chatWebUrl } from "@/shared/lib/env";
-import { JsonDemoPage } from "./pages/json-demo-page";
 import { KnowledgeBaseDetailPage } from "./pages/knowledge-base-detail-page";
 import { KnowledgeBaseListPage } from "./pages/knowledge-base-list-page";
+import { LearnGuidePage } from "./pages/learn-guide-page";
+import { LearnPage } from "./pages/learn-page";
 import { LogsPage } from "./pages/logs-page";
 import { MembersPage } from "./pages/members-page";
 import { NeuxusLayout } from "./pages/neuxus-layout";
@@ -48,7 +49,8 @@ export function AppRoutes() {
           path="knowledge-base/:kbId"
           element={<KnowledgeBaseDetailPage />}
         />
-        <Route path="knowledge-base/json-demo" element={<JsonDemoPage />} />
+        <Route path="learn" element={<LearnPage />} />
+        <Route path="learn/:slug" element={<LearnGuidePage />} />
         <Route path="retrieval" element={<RetrievalPage />} />
         <Route path="server-settings" element={<ServerSettingsPanel />} />
         <Route path="logs" element={<LogsPage />} />
