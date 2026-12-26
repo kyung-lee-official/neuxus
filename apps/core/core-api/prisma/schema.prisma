@@ -31,6 +31,7 @@ model KnowledgeBase {
 
     pages            KnowledgePage[]
     records          KnowledgeRecord[]
+    uploads          KnowledgeUpload[]
     glossaryEntries  KnowledgeGlossaryEntry[]
     corpusSettings   KnowledgeCorpusSettings?
     chunkSettings    KnowledgeChunkSettings?
@@ -239,6 +240,26 @@ model KnowledgeRecordChunk {
     @@id([knowledgeBaseId, id])
     @@unique([knowledgeBaseId, recordId, chunkIndex])
     @@map("kb_record_chunks")
+}
+
+/// Staged JSON/JSONL file upload (`kb_uploads`). Raw bytes live in object
+/// storage under `object_key`; this row carries the metadata until the
+/// processing step consumes the upload.
+model KnowledgeUpload {
+    id              String   @id @default(cuid())
+    knowledgeBaseId String   @map("knowledge_base_id")
+    filename        String
+    /// `json` or `jsonl`.
+    format          String
+    sizeBytes       Int      @map("size_bytes")
+    sha256          String
+    objectKey       String   @map("object_key")
+    createdAt       DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+    knowledgeBase KnowledgeBase @relation(fields: [knowledgeBaseId], references: [id], onDelete: Cascade)
+
+    @@index([knowledgeBaseId, createdAt])
+    @@map("kb_uploads")
 }
 
 /// Model provider configuration (`app_model_provider_config`). Single row, id =
