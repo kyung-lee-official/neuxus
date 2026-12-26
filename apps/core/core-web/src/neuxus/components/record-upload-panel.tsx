@@ -1,8 +1,7 @@
 import { zodResolver } from "@hookform/resolvers/zod";
-import { useMutation, useQuery } from "@tanstack/react-query";
+import { useMutation } from "@tanstack/react-query";
 import { cn } from "cn";
 import {
-  ArrowLeft,
   CheckCircle2,
   CircleAlert,
   FileJson,
@@ -21,12 +20,9 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
-import { ErrorState, LoadingState } from "@/components/ui/state-panel";
 import {
   ApiError,
-  listKnowledgeBases,
   RECORD_UPLOAD_MAX_BYTES,
-  UserQueryKey,
   uploadKnowledgeBaseFile,
 } from "@/neuxus/lib/api";
 import { formatDateTime } from "@/shared/lib/date-time";
@@ -287,88 +283,31 @@ function UploadForm({ knowledgeBaseId }: { knowledgeBaseId: string }) {
   );
 }
 
-export function RecordUploadPanel({
+export function RecordUploadCard({
   knowledgeBaseId,
 }: {
   knowledgeBaseId: string;
 }) {
-  const token = useNeuxusToken();
-  const basesQuery = useQuery({
-    queryKey: UserQueryKey.KnowledgeBases,
-    queryFn: () => listKnowledgeBases(token),
-  });
-  const selected =
-    basesQuery.data?.find((base) => base.id === knowledgeBaseId) ?? null;
-
   return (
-    <div className="flex w-full flex-col gap-4">
-      <Button asChild variant="ghost" size="sm" className="-ml-2 self-start">
-        <Link
-          to={`/neuxus/knowledge-base/${encodeURIComponent(knowledgeBaseId)}`}
-        >
-          <ArrowLeft aria-hidden="true" />
-          {selected ? selected.name : "Knowledge base"}
-        </Link>
-      </Button>
-
-      {basesQuery.isLoading ? (
-        <Card>
-          <CardContent>
-            <LoadingState label="Loading knowledge base…" />
-          </CardContent>
-        </Card>
-      ) : basesQuery.isError ? (
-        <Card>
-          <CardContent>
-            <ErrorState
-              title="Unable to load knowledge base"
-              message={errorMessage(basesQuery.error)}
-              onRetry={() => void basesQuery.refetch()}
-            />
-          </CardContent>
-        </Card>
-      ) : !selected ? (
-        <Card>
-          <CardContent>
-            <ErrorState
-              title="Knowledge base not found"
-              message={`No knowledge base exists with the id "${knowledgeBaseId}".`}
-            />
-          </CardContent>
-        </Card>
-      ) : selected.kind !== "records" ? (
-        <Card>
-          <CardContent>
-            <ErrorState
-              title="Uploads unavailable"
-              message="Only records knowledge bases accept JSON or JSONL file uploads."
-            />
-          </CardContent>
-        </Card>
-      ) : (
-        <Card>
-          <CardHeader>
-            <div className="flex flex-wrap items-start justify-between gap-3">
-              <div className="flex flex-col gap-1">
-                <CardTitle className="text-2xl">Upload records file</CardTitle>
-                <CardDescription>
-                  Upload one JSON or JSONL file (up to 50 MB) to{" "}
-                  <span className="font-mono text-xs">{selected.id}</span>. The
-                  file is stored in object storage for import.
-                </CardDescription>
-              </div>
-              <Button asChild variant="outline" size="sm">
-                <Link to="/neuxus/learn/json-to-markdown">
-                  Conversion guide
-                </Link>
-              </Button>
-            </div>
-          </CardHeader>
-          <CardContent>
-            <UploadForm knowledgeBaseId={selected.id} />
-          </CardContent>
-        </Card>
-      )}
-    </div>
+    <Card>
+      <CardHeader>
+        <div className="flex flex-wrap items-start justify-between gap-3">
+          <div className="flex flex-col gap-1">
+            <CardTitle className="text-lg">Upload records file</CardTitle>
+            <CardDescription>
+              Upload one JSON or JSONL file (up to 50 MB) to{" "}
+              <span className="font-mono text-xs">{knowledgeBaseId}</span>. The
+              file is stored in object storage for import.
+            </CardDescription>
+          </div>
+          <Button asChild variant="outline" size="sm">
+            <Link to="/neuxus/learn/json-to-markdown">Conversion guide</Link>
+          </Button>
+        </div>
+      </CardHeader>
+      <CardContent>
+        <UploadForm knowledgeBaseId={knowledgeBaseId} />
+      </CardContent>
+    </Card>
   );
 }

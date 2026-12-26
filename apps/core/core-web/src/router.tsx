@@ -5,7 +5,6 @@ import { ServerSettingsPanel } from "@/neuxus/components/server-settings-panel";
 import { chatWebUrl } from "@/shared/lib/env";
 import { KnowledgeBaseDetailPage } from "./pages/knowledge-base-detail-page";
 import { KnowledgeBaseListPage } from "./pages/knowledge-base-list-page";
-import { KnowledgeBaseUploadPage } from "./pages/knowledge-base-upload-page";
 import { LearnGuidePage } from "./pages/learn-guide-page";
 import { LearnPage } from "./pages/learn-page";
 import { LogsPage } from "./pages/logs-page";
@@ -49,10 +48,6 @@ export function AppRoutes() {
         <Route
           path="knowledge-base/:kbId"
           element={<KnowledgeBaseDetailPage />}
-        />
-        <Route
-          path="knowledge-base/:kbId/upload"
-          element={<KnowledgeBaseUploadPage />}
         />
         <Route path="learn" element={<LearnPage />} />
         <Route path="learn/:slug" element={<LearnGuidePage />} />

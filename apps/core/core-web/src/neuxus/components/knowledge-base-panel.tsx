@@ -36,6 +36,7 @@ import {
 import { KnowledgeGlossaryBlock } from "./knowledge-glossary-block";
 import { KnowledgePagesBlock } from "./knowledge-pages-block";
 import { useNeuxusToken } from "./neuxus-shell";
+import { RecordUploadCard } from "./record-upload-panel";
 
 function errorMessage(err: unknown): string {
   if (err instanceof ApiError) return err.message;
@@ -255,15 +256,6 @@ export function KnowledgeBasePanel({
                   </p>
                 </div>
                 <div className="flex flex-wrap gap-2">
-                  {selected.kind === "records" ? (
-                    <Button asChild>
-                      <Link
-                        to={`/neuxus/knowledge-base/${encodeURIComponent(selected.id)}/upload`}
-                      >
-                        Upload file
-                      </Link>
-                    </Button>
-                  ) : null}
                   <Button asChild variant="outline">
                     <Link
                       to={`/neuxus/retrieval?kb=${encodeURIComponent(selected.id)}`}
@@ -337,42 +329,20 @@ export function KnowledgeBasePanel({
                 />
               </Suspense>
             </>
+          ) : selected.kind === "records" ? (
+            <RecordUploadCard knowledgeBaseId={selected.id} />
           ) : (
             <Card>
               <CardContent>
                 <EmptyState
                   icon={getKnowledgeBaseKindMeta(selected.kind).icon}
-                  title={
-                    selected.kind === "records"
-                      ? "Upload JSON records"
-                      : "No setup panel yet"
-                  }
+                  title="No setup panel yet"
                   description={
                     selected.kind === "manual" || selected.writable
                       ? "This is a direct-write knowledge base with no corpus. Page editing is not available yet."
-                      : selected.kind === "records"
-                        ? "Upload one JSON or JSONL file to store it for import. Use the conversion guide to prepare your file."
-                        : `This knowledge base uses the "${
-                            getKnowledgeBaseKindMeta(selected.kind).label
-                          }" pipeline. Its setup panel is not available yet.`
-                  }
-                  action={
-                    selected.kind === "records" ? (
-                      <div className="flex flex-wrap justify-center gap-2">
-                        <Button asChild size="sm">
-                          <Link
-                            to={`/neuxus/knowledge-base/${encodeURIComponent(selected.id)}/upload`}
-                          >
-                            Upload JSON or JSONL
-                          </Link>
-                        </Button>
-                        <Button asChild size="sm" variant="outline">
-                          <Link to="/neuxus/learn/json-to-markdown">
-                            Open JSON conversion guide
-                          </Link>
-                        </Button>
-                      </div>
-                    ) : undefined
+                      : `This knowledge base uses the "${
+                          getKnowledgeBaseKindMeta(selected.kind).label
+                        }" pipeline. Its setup panel is not available yet.`
                   }
                 />
               </CardContent>
