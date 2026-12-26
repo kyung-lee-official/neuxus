@@ -1,13 +1,13 @@
 /**
  * Aliyun OSS storage for temporary knowledge-base uploads.
  *
- * Raw files live under `knowledge-imports/<kbId>/<uploadId>.<format>`.
+ * Raw files live under `neuxus/json-import/<kbId>/<uploadId>.<format>`.
  * Credentials and bucket configuration come from the `ALIYUN_OSS_*` env vars.
  */
 
 import OSS from "ali-oss";
 
-const OBJECT_PREFIX = "knowledge-imports/";
+const OBJECT_PREFIX = "neuxus/json-import/";
 const UPLOAD_TIMEOUT_MS = 60_000;
 const DELETE_TIMEOUT_MS = 15_000;
 
