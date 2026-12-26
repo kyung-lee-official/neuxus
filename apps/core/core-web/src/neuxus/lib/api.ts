@@ -558,6 +558,35 @@ export async function deleteKnowledgeBase(input: {
   );
 }
 
+export const RECORD_UPLOAD_MAX_BYTES = 50 * 1024 * 1024;
+
+export type KnowledgeUpload = {
+  id: string;
+  knowledgeBaseId: string;
+  filename: string;
+  format: "json" | "jsonl";
+  sizeBytes: number;
+  sha256: string;
+  createdAt: string | null;
+};
+
+export async function uploadKnowledgeBaseFile(input: {
+  apiKey: string;
+  knowledgeBaseId: string;
+  file: File;
+}): Promise<KnowledgeUpload> {
+  const form = new FormData();
+  form.append("file", input.file, input.file.name);
+  return apiFetch<KnowledgeUpload>(
+    `/admin/knowledge-bases/${encodeURIComponent(input.knowledgeBaseId)}/uploads`,
+    {
+      method: "POST",
+      apiKey: input.apiKey,
+      body: form,
+    },
+  );
+}
+
 export async function getCorpusSettings(
   apiKey: string,
   knowledgeBaseId: string,

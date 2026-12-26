@@ -201,7 +201,7 @@ console.log(
   `Admin auth: GET ${API_PREFIX}/admin/login, ${API_PREFIX}/admin/callback, ${API_PREFIX}/admin/session; POST ${API_PREFIX}/admin/logout`,
 );
 console.log(
-  `Admin knowledge: ${API_PREFIX}/admin/knowledge-bases, ${API_PREFIX}/admin/knowledge-bases/:kbId/pages, /corpus/*`,
+  `Admin knowledge: ${API_PREFIX}/admin/knowledge-bases, ${API_PREFIX}/admin/knowledge-bases/:kbId/pages, /uploads, /corpus/*`,
 );
 console.log(
   `Admin settings: ${API_PREFIX}/admin/retriever/settings, ${API_PREFIX}/admin/model-providers, ${API_PREFIX}/admin/log, ${API_PREFIX}/admin/server-setting`,

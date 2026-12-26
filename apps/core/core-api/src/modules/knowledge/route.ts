@@ -8,6 +8,7 @@ import { knowledgeBases } from "./knowledge-bases/route.ts";
 import { KnowledgeModel } from "./model.ts";
 import { retrieverSettings } from "./retriever/settings/route.ts";
 import { Knowledge } from "./service.ts";
+import { uploads } from "./uploads/route.ts";
 
 const pageDetail = {
   security: [bearerSecurity],
@@ -77,6 +78,7 @@ export const knowledge = new Elysia()
   .use(adminAuth)
   .use(knowledgeBases)
   .use(knowledgePages)
+  .use(uploads)
   .use(corpus)
   .use(corpusSettings)
   .use(retrieverSettings);

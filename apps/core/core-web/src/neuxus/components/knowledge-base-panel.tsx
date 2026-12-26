@@ -255,6 +255,15 @@ export function KnowledgeBasePanel({
                   </p>
                 </div>
                 <div className="flex flex-wrap gap-2">
+                  {selected.kind === "records" ? (
+                    <Button asChild>
+                      <Link
+                        to={`/neuxus/knowledge-base/${encodeURIComponent(selected.id)}/upload`}
+                      >
+                        Upload file
+                      </Link>
+                    </Button>
+                  ) : null}
                   <Button asChild variant="outline">
                     <Link
                       to={`/neuxus/retrieval?kb=${encodeURIComponent(selected.id)}`}
@@ -335,25 +344,34 @@ export function KnowledgeBasePanel({
                   icon={getKnowledgeBaseKindMeta(selected.kind).icon}
                   title={
                     selected.kind === "records"
-                      ? "Prepare JSON records"
+                      ? "Upload JSON records"
                       : "No setup panel yet"
                   }
                   description={
                     selected.kind === "manual" || selected.writable
                       ? "This is a direct-write knowledge base with no corpus. Page editing is not available yet."
                       : selected.kind === "records"
-                        ? "Records knowledge bases accept JSON or JSONL uploads rendered to Markdown for retrieval. Follow the conversion guide to prepare your files."
+                        ? "Upload one JSON or JSONL file to store it for import. Use the conversion guide to prepare your file."
                         : `This knowledge base uses the "${
                             getKnowledgeBaseKindMeta(selected.kind).label
                           }" pipeline. Its setup panel is not available yet.`
                   }
                   action={
                     selected.kind === "records" ? (
-                      <Button asChild size="sm">
-                        <Link to="/neuxus/learn/json-to-markdown">
-                          Open JSON conversion guide
-                        </Link>
-                      </Button>
+                      <div className="flex flex-wrap justify-center gap-2">
+                        <Button asChild size="sm">
+                          <Link
+                            to={`/neuxus/knowledge-base/${encodeURIComponent(selected.id)}/upload`}
+                          >
+                            Upload JSON or JSONL
+                          </Link>
+                        </Button>
+                        <Button asChild size="sm" variant="outline">
+                          <Link to="/neuxus/learn/json-to-markdown">
+                            Open JSON conversion guide
+                          </Link>
+                        </Button>
+                      </div>
                     ) : undefined
                   }
                 />
