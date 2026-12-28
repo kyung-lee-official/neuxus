@@ -6,6 +6,31 @@
 - A root object yields one record when `recordPath` is empty.
 - `recordPath` selects the records from the root document. If it resolves to an array, each item is one record. If it resolves to an object, that object is one record.
 - If `recordPath` is set and resolves to nothing, the preview reports an error instead of rendering an empty record.
+- **Nested or grouped record arrays are not supported.** The importer does not flatten nested arrays: only the array selected by `recordPath` produces records; arrays inside each item stay inside that record.
+- To create one record per nested item, **flatten the file outside neuxus before uploading it**.
+
+Grouped input — with `recordPath: "root"` this creates two records (Group A and Group B), not three model records:
+
+```json
+{
+  "root": [
+    { "brand": "Group A", "models": [{ "name": "M1" }, { "name": "M2" }] },
+    { "brand": "Group B", "models": [{ "name": "M3" }] }
+  ]
+}
+```
+
+Flattened input — `recordPath: "records"` creates one record per model:
+
+```json
+{
+  "records": [
+    { "brand": "Group A", "name": "M1" },
+    { "brand": "Group A", "name": "M2" },
+    { "brand": "Group B", "name": "M3" }
+  ]
+}
+```
 
 ### JSON Lines
 

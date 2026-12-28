@@ -62,6 +62,7 @@ The import mapping keeps the shape used by the demo:
 - `recordPath` selects an array or object from a JSON document. With an empty
   path, a root array yields its items and a root object yields one record.
 - For JSONL, every non-empty line is one record and `recordPath` is not used.
+- **Nested or grouped record arrays are not supported.** The importer does not flatten nested arrays: only the selected array yields records; arrays inside items stay part of that record. Flatten grouped files outside neuxus before upload.
 - Field paths are dot paths with bracket indices for arrays, for example
   `specs.buildVolume` and `items[0].sku`.
 - `idPath`, `titlePath`, `tagsPath`, and `localePath` map record metadata.
