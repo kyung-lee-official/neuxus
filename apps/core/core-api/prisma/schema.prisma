@@ -29,20 +29,20 @@ model KnowledgeBase {
     defaultRetrievalLocale String   @default("en-US") @map("default_retrieval_locale")
     createdAt              DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
 
-    pages            KnowledgePage[]
+    pages            KnowledgeCorpusPage[]
     records          KnowledgeRecord[]
-    uploads          KnowledgeUpload[]
-    importJobs       KnowledgeImportJob[]
+    uploads          KnowledgeRecordUpload[]
+    importJobs       KnowledgeRecordImportJob[]
     recordMapping    KnowledgeRecordMapping?
-    glossaryEntries  KnowledgeGlossaryEntry[]
+    glossaryEntries  KnowledgeCorpusGlossaryEntry[]
     corpusSettings   KnowledgeCorpusSettings?
-    chunkSettings    KnowledgeChunkSettings?
+    chunkSettings    KnowledgeCorpusChunkSettings?
 
     @@map("kb_knowledge_bases")
 }
 
 /// Preferred translation for an English term in a specific sense and locale.
-model KnowledgeGlossaryEntry {
+model KnowledgeCorpusGlossaryEntry {
     id                String @id @default(cuid())
     knowledgeBaseId   String @map("knowledge_base_id")
     sourceTerm        String @map("source_term")
@@ -53,7 +53,7 @@ model KnowledgeGlossaryEntry {
     knowledgeBase KnowledgeBase @relation(fields: [knowledgeBaseId], references: [id], onDelete: Cascade)
 
     @@index([knowledgeBaseId, targetLocale])
-    @@map("kb_glossary_entries")
+    @@map("kb_corpus_glossary_entries")
 }
 
 /// Corpus git remote (`kb_corpus_settings`), one row per knowledge base.
@@ -70,9 +70,9 @@ model KnowledgeCorpusSettings {
     @@map("kb_corpus_settings")
 }
 
-/// Chunkify knobs (`kb_chunk_settings`), one row per knowledge base. Nullable
+/// Chunkify knobs (`kb_corpus_chunk_settings`), one row per knowledge base. Nullable
 /// columns — app defaults live in code (`CHUNKIFY_DEFAULTS`).
-model KnowledgeChunkSettings {
+model KnowledgeCorpusChunkSettings {
     knowledgeBaseId String @id @map("knowledge_base_id")
 
     childTargetTokens       Int?    @map("child_target_tokens")
@@ -85,7 +85,7 @@ model KnowledgeChunkSettings {
 
     knowledgeBase KnowledgeBase @relation(fields: [knowledgeBaseId], references: [id], onDelete: Cascade)
 
-    @@map("kb_chunk_settings")
+    @@map("kb_corpus_chunk_settings")
 }
 
 /// Retrieval knobs (`kb_retrieve_settings`), a single global row (`id = "default"`).
@@ -104,9 +104,9 @@ model KnowledgeRetrieveSettings {
     @@map("kb_retrieve_settings")
 }
 
-/// Knowledge page (`kb_pages`). `body` is ingest-normalized. Identity is
+/// Knowledge page (`kb_corpus_pages`). `body` is ingest-normalized. Identity is
 /// `(knowledge_base_id, id)`.
-model KnowledgePage {
+model KnowledgeCorpusPage {
     knowledgeBaseId String   @map("knowledge_base_id")
     id              String
     locale          String   @default("en-US")
@@ -118,16 +118,16 @@ model KnowledgePage {
     updatedAt       DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
 
     knowledgeBase     KnowledgeBase               @relation(fields: [knowledgeBaseId], references: [id], onDelete: Cascade)
-    parents           KnowledgeParent[]
-    children          KnowledgeChild[]
-    imageDescriptions KnowledgeImageDescription[]
+    parents           KnowledgeCorpusParent[]
+    children          KnowledgeCorpusChild[]
+    imageDescriptions KnowledgeCorpusImageDescription[]
 
     @@id([knowledgeBaseId, id])
     @@index([knowledgeBaseId, locale])
-    @@map("kb_pages")
+    @@map("kb_corpus_pages")
 }
 
-model KnowledgeParent {
+model KnowledgeCorpusParent {
     knowledgeBaseId String @map("knowledge_base_id")
     id              String
     pageId          String @map("page_id")
@@ -137,21 +137,21 @@ model KnowledgeParent {
     /// `{ "v": 1, "heading": { "path": ["License Management", "Key Exchange"], "ordinal": 5 } }`.
     /// Null when the chunk has no heading (heading-less content or a preamble-only chunk).
     meta            Json?
-    /// Hash of every input that determines this tree: `kb_pages.content_hash`,
+    /// Hash of every input that determines this tree: `kb_corpus_pages.content_hash`,
     /// resolved chunk knobs, the embedding model, and `CHUNKIFIER_VERSION`.
     sourceBuildHash String @map("source_build_hash")
 
-    page     KnowledgePage    @relation(fields: [knowledgeBaseId, pageId], references: [knowledgeBaseId, id], onDelete: Cascade)
-    children KnowledgeChild[]
+    page     KnowledgeCorpusPage    @relation(fields: [knowledgeBaseId, pageId], references: [knowledgeBaseId, id], onDelete: Cascade)
+    children KnowledgeCorpusChild[]
 
     @@id([knowledgeBaseId, id])
     @@unique([knowledgeBaseId, pageId, parentIndex])
-    @@map("kb_parents")
+    @@map("kb_corpus_parents")
 }
 
 /// `embedding` is pgvector; set dimensions (e.g. vector(768)) in the migration.
 /// No HNSW index by default.
-model KnowledgeChild {
+model KnowledgeCorpusChild {
     knowledgeBaseId String                 @map("knowledge_base_id")
     id              String
     parentId        String                 @map("parent_id")
@@ -162,17 +162,17 @@ model KnowledgeChild {
     embeddingModel  String?                @map("embedding_model")
     embeddedAt      DateTime?              @map("embedded_at") @db.Timestamptz(6)
 
-    parent KnowledgeParent @relation(fields: [knowledgeBaseId, parentId], references: [knowledgeBaseId, id], onDelete: Cascade)
-    page   KnowledgePage   @relation(fields: [knowledgeBaseId, pageId], references: [knowledgeBaseId, id], onDelete: Cascade)
+    parent KnowledgeCorpusParent @relation(fields: [knowledgeBaseId, parentId], references: [knowledgeBaseId, id], onDelete: Cascade)
+    page   KnowledgeCorpusPage   @relation(fields: [knowledgeBaseId, pageId], references: [knowledgeBaseId, id], onDelete: Cascade)
 
     @@id([knowledgeBaseId, id])
     @@unique([knowledgeBaseId, parentId, childIndex])
-    @@map("kb_children")
+    @@map("kb_corpus_children")
 }
 
-/// Per-image description cache (`kb_image_descriptions`), one row per
+/// Per-image description cache (`kb_corpus_image_descriptions`), one row per
 /// `(knowledge_base_id, page_id, image_path)`. Read-only knowledge bases only.
-model KnowledgeImageDescription {
+model KnowledgeCorpusImageDescription {
     knowledgeBaseId            String                 @map("knowledge_base_id")
     pageId                     String                 @map("page_id")
     /// Canonical image path: repo-root-relative POSIX path, or the full `https://` URL for an online image.
@@ -197,10 +197,10 @@ model KnowledgeImageDescription {
     /// sha256 of the `description` this `embedding` was computed from; caption pass.
     embedInputHash             String?                @map("embed_input_hash")
 
-    page KnowledgePage @relation(fields: [knowledgeBaseId, pageId], references: [knowledgeBaseId, id], onDelete: Cascade)
+    page KnowledgeCorpusPage @relation(fields: [knowledgeBaseId, pageId], references: [knowledgeBaseId, id], onDelete: Cascade)
 
     @@id([knowledgeBaseId, pageId, imagePath])
-    @@map("kb_image_descriptions")
+    @@map("kb_corpus_image_descriptions")
 }
 
 /// Records pipeline page (`kb_records`). One row per canonical JSON/JSONL
@@ -225,7 +225,7 @@ model KnowledgeRecord {
     @@map("kb_records")
 }
 
-/// Embedding unit for the records pipeline (`kb_record_chunks`). When
+/// Embedding unit for the records pipeline (`kb_records_chunks`). When
 /// chunking is disabled, a record has one chunk at `chunk_index = 0`.
 model KnowledgeRecordChunk {
     knowledgeBaseId String                 @map("knowledge_base_id")
@@ -241,13 +241,13 @@ model KnowledgeRecordChunk {
 
     @@id([knowledgeBaseId, id])
     @@unique([knowledgeBaseId, recordId, chunkIndex])
-    @@map("kb_record_chunks")
+    @@map("kb_records_chunks")
 }
 
-/// Staged JSON/JSONL file upload (`kb_uploads`). Raw bytes live in object
+/// Staged JSON/JSONL file upload (`kb_records_uploads`). Raw bytes live in object
 /// storage under `object_key`; this row carries the metadata until the
 /// processing step consumes the upload.
-model KnowledgeUpload {
+model KnowledgeRecordUpload {
     id              String   @id @default(cuid())
     knowledgeBaseId String   @map("knowledge_base_id")
     filename        String
@@ -261,13 +261,13 @@ model KnowledgeUpload {
     knowledgeBase KnowledgeBase @relation(fields: [knowledgeBaseId], references: [id], onDelete: Cascade)
 
     @@index([knowledgeBaseId, createdAt])
-    @@map("kb_uploads")
+    @@map("kb_records_uploads")
 }
 
-/// Async JSON/JSONL embed job (`kb_import_jobs`). One row per processing run;
+/// Async JSON/JSONL embed job (`kb_records_import_jobs`). One row per processing run;
 /// `upload_id` records the source upload at start time without a foreign key,
-/// because `kb_uploads` keeps only the latest upload per knowledge base.
-model KnowledgeImportJob {
+/// because `kb_records_uploads` keeps only the latest upload per knowledge base.
+model KnowledgeRecordImportJob {
     id              String    @id @default(cuid())
     knowledgeBaseId String    @map("knowledge_base_id")
     uploadId        String    @map("upload_id")
@@ -292,11 +292,11 @@ model KnowledgeImportJob {
     @@index([knowledgeBaseId, createdAt(sort: Desc)])
     @@index([knowledgeBaseId, status])
     @@index([status, createdAt])
-    @@map("kb_import_jobs")
+    @@map("kb_records_import_jobs")
 }
 
 /// Saved field mapping strategy for a records knowledge base
-/// (`kb_record_mappings`). One row per knowledge base; validated against the
+/// (`kb_records_mappings`). One row per knowledge base; validated against the
 /// latest uploaded JSON/JSONL file when saved.
 model KnowledgeRecordMapping {
     knowledgeBaseId String   @id @map("knowledge_base_id")
@@ -306,7 +306,7 @@ model KnowledgeRecordMapping {
 
     knowledgeBase KnowledgeBase @relation(fields: [knowledgeBaseId], references: [id], onDelete: Cascade)
 
-    @@map("kb_record_mappings")
+    @@map("kb_records_mappings")
 }
 
 /// Model provider configuration (`app_model_provider_config`). Single row, id =
