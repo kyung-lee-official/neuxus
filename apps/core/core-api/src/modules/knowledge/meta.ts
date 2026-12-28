@@ -1,5 +1,5 @@
 /**
- * Optional parent chunk metadata stored in `kb_parents.meta` (JSONB).
+ * Optional parent chunk metadata stored in `kb_corpus_parents.meta` (JSONB).
  *
  * The shape is versioned inside the JSON so it can grow without a migration:
  * readers branch on `v` and treat an unknown version like no metadata.
@@ -20,7 +20,7 @@ export type HeadingMeta = {
   ordinal: number;
 };
 
-/** Version 1 of `kb_parents.meta`. */
+/** Version 1 of `kb_corpus_parents.meta`. */
 export type ParentMeta = {
   v: typeof PARENT_META_VERSION;
   heading: HeadingMeta;
@@ -47,7 +47,7 @@ function isStringArray(value: unknown): value is string[] {
 }
 
 /**
- * Read `kb_parents.meta` written by chunkify. Returns null for absent,
+ * Read `kb_corpus_parents.meta` written by chunkify. Returns null for absent,
  * malformed, or future-version payloads; callers then fall back to a
  * page-level link instead of failing.
  */

@@ -1,5 +1,5 @@
 /**
- * Knowledge upload DAL. Owns `kb_uploads`: one row per knowledge base for its
+ * Knowledge upload DAL. Owns `kb_records_uploads`: one row per knowledge base for its
  * latest staged JSON/JSONL file, whose bytes live in object storage.
  *
  * Internal to the uploads sub-module: only `service.ts` imports it.
@@ -7,7 +7,7 @@
 
 import { getPrisma } from "../../../shared/db.ts";
 
-/** Raw `kb_uploads` row. */
+/** Raw `kb_records_uploads` row. */
 export type KnowledgeUploadRecord = {
   id: string;
   knowledgeBaseId: string;
@@ -50,7 +50,7 @@ function toRecord(row: {
 export async function findKnowledgeUpload(
   knowledgeBaseId: string,
 ): Promise<KnowledgeUploadRecord | null> {
-  const row = await getPrisma().knowledgeUpload.findFirst({
+  const row = await getPrisma().knowledgeRecordUpload.findFirst({
     where: { knowledgeBaseId },
     orderBy: { createdAt: "desc" },
   });
@@ -61,7 +61,9 @@ export async function findKnowledgeUpload(
 export async function findKnowledgeUploadById(
   id: string,
 ): Promise<KnowledgeUploadRecord | null> {
-  const row = await getPrisma().knowledgeUpload.findUnique({ where: { id } });
+  const row = await getPrisma().knowledgeRecordUpload.findUnique({
+    where: { id },
+  });
   return row ? toRecord(row) : null;
 }
 
@@ -83,14 +85,14 @@ export async function replaceKnowledgeUpload(input: {
     await tx.$queryRaw`
       SELECT id FROM kb_knowledge_bases WHERE id = ${input.knowledgeBaseId} FOR UPDATE
     `;
-    const previous = await tx.knowledgeUpload.findMany({
+    const previous = await tx.knowledgeRecordUpload.findMany({
       where: { knowledgeBaseId: input.knowledgeBaseId },
       select: { objectKey: true },
     });
-    await tx.knowledgeUpload.deleteMany({
+    await tx.knowledgeRecordUpload.deleteMany({
       where: { knowledgeBaseId: input.knowledgeBaseId },
     });
-    const row = await tx.knowledgeUpload.create({ data: input });
+    const row = await tx.knowledgeRecordUpload.create({ data: input });
     return {
       upload: toRecord(row),
       replacedObjectKeys: previous.map((item) => item.objectKey),

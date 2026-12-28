@@ -7,7 +7,7 @@ export type ChunkSpan = {
   end: number;
 };
 
-/** A parent slice plus its optional heading metadata (`kb_parents.meta`). */
+/** A parent slice plus its optional heading metadata (`kb_corpus_parents.meta`). */
 export type ChunkParent = ChunkSpan & {
   meta: ParentMeta | null;
 };

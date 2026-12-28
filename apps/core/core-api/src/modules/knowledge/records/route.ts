@@ -24,7 +24,7 @@ export const records = new Elysia({
       ...recordsDetail,
       summary: "Get the saved records field mapping",
       description:
-        "Returns the saved `kb_record_mappings` row for the knowledge base, or `{ mapping: null, updatedAt: null }` when none has been saved.",
+        "Returns the saved `kb_records_mappings` row for the knowledge base, or `{ mapping: null, updatedAt: null }` when none has been saved.",
     },
   })
   .put(
@@ -54,7 +54,7 @@ export const records = new Elysia({
         ...recordsDetail,
         summary: "Start a records embed job",
         description:
-          "Queues an asynchronous job that uses the saved field mapping and latest uploaded JSON/JSONL file from OSS, converts it to `kb_records`, and embeds one chunk per record into `kb_record_chunks`. Returns 202 with the job. 400 for non-records knowledge bases, missing mapping, or missing upload; 409 when an embed job is already queued or running.",
+          "Queues an asynchronous job that uses the saved field mapping and latest uploaded JSON/JSONL file from OSS, converts it to `kb_records`, and embeds one chunk per record into `kb_records_chunks`. Returns 202 with the job. 400 for non-records knowledge bases, missing mapping, or missing upload; 409 when an embed job is already queued or running.",
       },
     },
   )
@@ -68,7 +68,7 @@ export const records = new Elysia({
         ...recordsDetail,
         summary: "Get the latest records embed job",
         description:
-          "Returns the latest `kb_import_jobs` row for the knowledge base, or `{ job: null }` when none has run.",
+          "Returns the latest `kb_records_import_jobs` row for the knowledge base, or `{ job: null }` when none has run.",
       },
     },
   )

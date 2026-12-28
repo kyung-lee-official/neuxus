@@ -1,6 +1,6 @@
 /**
  * Records embed domain. Converts the latest uploaded JSON/JSONL snapshot into
- * `kb_records` and embeds one chunk per record into `kb_record_chunks` through
+ * `kb_records` and embeds one chunk per record into `kb_records_chunks` through
  * a PostgreSQL-backed asynchronous job.
  */
 

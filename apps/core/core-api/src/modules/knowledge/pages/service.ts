@@ -111,7 +111,7 @@ export abstract class Page {
     return createHash("sha256").update(payload).digest("hex");
   }
 
-  /** All `kb_pages` of one knowledge base for admin inspect. No `body`. */
+  /** All `kb_corpus_pages` of one knowledge base for admin inspect. No `body`. */
   static async list(knowledgeBaseId: string): Promise<KnowledgePageListItem[]> {
     const summaries = await listPageSummaries(knowledgeBaseId);
 
@@ -180,7 +180,7 @@ export abstract class Page {
   }
 
   /**
-   * Upsert `kb_pages` unless `content_hash` and `meta_hash` already match
+   * Upsert `kb_corpus_pages` unless `content_hash` and `meta_hash` already match
    * (skip gate — no rewrite). Chunk trees are built by `chunkifyPages`, not
    * here; children embeddings are written by `chunkifyPages`.
    * @see docs/modern-knowledge-base-design/02-ingest.md

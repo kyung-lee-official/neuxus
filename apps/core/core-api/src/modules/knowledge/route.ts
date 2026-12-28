@@ -34,7 +34,7 @@ const knowledgePages = new Elysia({ prefix: "/knowledge-bases/:kbId" })
       ...pageDetail,
       summary: "List knowledge pages",
       description:
-        "Inspect every `kb_pages` row of the knowledge base (no `body`). Each item carries parent/child counts. Read-only.",
+        "Inspect every `kb_corpus_pages` row of the knowledge base (no `body`). Each item carries parent/child counts. Read-only.",
     },
   })
   .get(
@@ -65,7 +65,7 @@ const knowledgePages = new Elysia({ prefix: "/knowledge-bases/:kbId" })
         ...pageDetail,
         summary: "List knowledge images",
         description:
-          "Inspect the knowledge base's `kb_image_descriptions` rows (no embedding vector). Optional `pageId` / `policy` filters.",
+          "Inspect the knowledge base's `kb_corpus_image_descriptions` rows (no embedding vector). Optional `pageId` / `policy` filters.",
       },
     },
   );

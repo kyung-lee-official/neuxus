@@ -1,5 +1,5 @@
 /**
- * DAL for `kb_image_descriptions`. One row per
+ * DAL for `kb_corpus_image_descriptions`. One row per
  * `(knowledge_base_id, page_id, image_path)`. Read-only knowledge bases only.
  */
 
@@ -33,7 +33,7 @@ export async function findImageDescription(
   pageId: string,
   imagePath: string,
 ): Promise<ImageDescriptionRow | null> {
-  return getPrisma().knowledgeImageDescription.findUnique({
+  return getPrisma().knowledgeCorpusImageDescription.findUnique({
     where: {
       knowledgeBaseId_pageId_imagePath: { knowledgeBaseId, pageId, imagePath },
     },
@@ -45,7 +45,7 @@ export async function listImageDescriptionsByPage(
   knowledgeBaseId: string,
   pageId: string,
 ): Promise<ImageDescriptionRow[]> {
-  return getPrisma().knowledgeImageDescription.findMany({
+  return getPrisma().knowledgeCorpusImageDescription.findMany({
     where: { knowledgeBaseId, pageId },
     orderBy: { imagePath: "asc" },
   });
@@ -59,7 +59,7 @@ export async function listImageDescriptionsByPolicy(
   knowledgeBaseId: string,
   policy: string,
 ): Promise<ImageDescriptionRow[]> {
-  return getPrisma().knowledgeImageDescription.findMany({
+  return getPrisma().knowledgeCorpusImageDescription.findMany({
     where: { knowledgeBaseId, policy },
     orderBy: [{ pageId: "asc" }, { imagePath: "asc" }],
   });
@@ -80,7 +80,7 @@ export async function upsertImageDescription(
     captionModel: row.captionModel,
     hardcodedCaptionPromptHash: row.hardcodedCaptionPromptHash,
   };
-  await getPrisma().knowledgeImageDescription.upsert({
+  await getPrisma().knowledgeCorpusImageDescription.upsert({
     where: {
       knowledgeBaseId_pageId_imagePath: {
         knowledgeBaseId: row.knowledgeBaseId,
@@ -123,7 +123,7 @@ export async function upsertImagePolicy(
   input: ImagePolicyInput,
 ): Promise<void> {
   const { policy, description, descriptionHash } = input;
-  await getPrisma().knowledgeImageDescription.upsert({
+  await getPrisma().knowledgeCorpusImageDescription.upsert({
     where: {
       knowledgeBaseId_pageId_imagePath: { knowledgeBaseId, pageId, imagePath },
     },
@@ -152,9 +152,10 @@ export async function deleteImageDescriptionsNotIn(
   pageId: string,
   imagePaths: string[],
 ): Promise<number> {
-  const { count } = await getPrisma().knowledgeImageDescription.deleteMany({
-    where: { knowledgeBaseId, pageId, imagePath: { notIn: imagePaths } },
-  });
+  const { count } =
+    await getPrisma().knowledgeCorpusImageDescription.deleteMany({
+      where: { knowledgeBaseId, pageId, imagePath: { notIn: imagePaths } },
+    });
   return count;
 }
 
@@ -191,7 +192,7 @@ export async function findImageDescriptionsNeedingEmbedding(
   const kb = scope.knowledgeBaseId ?? null;
   const rows = await sql<ImageDescriptionCandidateRow[]>`
     SELECT knowledge_base_id, page_id, image_path, description, description_hash
-    FROM kb_image_descriptions
+    FROM kb_corpus_image_descriptions
     WHERE policy = ANY(${sql.array(policies, "text")})
       AND description IS NOT NULL
       AND (embedding IS NULL
@@ -219,7 +220,7 @@ export async function writeImageDescriptionEmbedding(
   descriptionHash: string | null,
 ): Promise<void> {
   await sql`
-    UPDATE kb_image_descriptions
+    UPDATE kb_corpus_image_descriptions
     SET
       embedding = ${embeddingLiteral}::vector,
       embedding_model = ${model},
@@ -251,7 +252,7 @@ export async function updateImageDescription(
   fields: ImageDescriptionUpdate,
 ): Promise<void> {
   await sql`
-    UPDATE kb_image_descriptions
+    UPDATE kb_corpus_image_descriptions
     SET
       image_content_hash = ${fields.imageContentHash},
       description = ${fields.description},
@@ -300,7 +301,7 @@ export async function listImageDescriptions(
       embedding_model,
       embedded_at,
       (embedding IS NOT NULL) AS embedded
-    FROM kb_image_descriptions
+    FROM kb_corpus_image_descriptions
     WHERE knowledge_base_id = ${knowledgeBaseId}
       AND (${pageId}::text IS NULL OR page_id = ${pageId})
       AND (${policy}::text IS NULL OR policy = ${policy})

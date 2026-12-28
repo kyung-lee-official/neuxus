@@ -1,7 +1,7 @@
 /**
  * Image-description passes: the caption pass (`ImageCaptioner`) and the
  * description embedding pass (`ImageDescriptionEmbedder`). Both read/write
- * `kb_image_descriptions` only; neither touches `kb_pages.body`.
+ * `kb_corpus_image_descriptions` only; neither touches `kb_corpus_pages.body`.
  *
  * @see docs/modern-knowledge-base-design/03.2-image-descriptions.md
  */
@@ -284,7 +284,7 @@ export type KnowledgeImageListItem = {
   embedded: boolean;
 };
 
-/** Read-only inspection view of `kb_image_descriptions`. */
+/** Read-only inspection view of `kb_corpus_image_descriptions`. */
 export abstract class ImageDescriptions {
   static async list(
     knowledgeBaseId: string,

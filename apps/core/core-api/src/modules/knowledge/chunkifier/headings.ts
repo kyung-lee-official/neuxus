@@ -1,6 +1,6 @@
 /**
  * Heading metadata for chunks: which ATX heading a span belongs to and how
- * that heading nests. Offsets refer to the normalized `kb_pages.body` that
+ * that heading nests. Offsets refer to the normalized `kb_corpus_pages.body` that
  * `lexBlocks` scanned.
  */
 

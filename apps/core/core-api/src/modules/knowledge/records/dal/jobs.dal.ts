@@ -1,5 +1,5 @@
 /**
- * Knowledge import jobs DAL. Owns `kb_import_jobs`: queueing, claiming,
+ * Knowledge import jobs DAL. Owns `kb_records_import_jobs`: queueing, claiming,
  * progress/lease updates, and latest-job reads.
  *
  * Internal to the records sub-module: only `service.ts` imports it.
@@ -80,7 +80,7 @@ export async function enqueueImportJob(input: {
     await tx.$queryRaw`
       SELECT id FROM kb_knowledge_bases WHERE id = ${input.knowledgeBaseId} FOR UPDATE
     `;
-    const active = await tx.knowledgeImportJob.findFirst({
+    const active = await tx.knowledgeRecordImportJob.findFirst({
       where: {
         knowledgeBaseId: input.knowledgeBaseId,
         status: { in: ["queued", "processing"] },
@@ -90,7 +90,7 @@ export async function enqueueImportJob(input: {
     if (active) {
       return { created: false as const, active: toRecord(active) };
     }
-    const row = await tx.knowledgeImportJob.create({
+    const row = await tx.knowledgeRecordImportJob.create({
       data: {
         knowledgeBaseId: input.knowledgeBaseId,
         uploadId: input.uploadId,
@@ -105,7 +105,7 @@ export async function enqueueImportJob(input: {
 export async function findLatestImportJob(
   knowledgeBaseId: string,
 ): Promise<ImportJobRecord | null> {
-  const row = await getPrisma().knowledgeImportJob.findFirst({
+  const row = await getPrisma().knowledgeRecordImportJob.findFirst({
     where: { knowledgeBaseId },
     orderBy: { createdAt: "desc" },
   });
@@ -123,7 +123,7 @@ export async function claimNextImportJob(
   const prisma = getPrisma();
   return prisma.$transaction(async (tx) => {
     const now = new Date();
-    await tx.knowledgeImportJob.updateMany({
+    await tx.knowledgeRecordImportJob.updateMany({
       where: {
         status: "processing",
         leaseExpiresAt: { lt: now },
@@ -136,7 +136,7 @@ export async function claimNextImportJob(
       },
     });
     const rows = await tx.$queryRaw<{ id: string }[]>`
-      SELECT id FROM kb_import_jobs
+      SELECT id FROM kb_records_import_jobs
       WHERE status = 'queued'
       ORDER BY created_at ASC
       FOR UPDATE SKIP LOCKED
@@ -144,7 +144,7 @@ export async function claimNextImportJob(
     `;
     const id = rows[0]?.id;
     if (!id) return null;
-    const row = await tx.knowledgeImportJob.update({
+    const row = await tx.knowledgeRecordImportJob.update({
       where: { id },
       data: {
         status: "processing",
@@ -172,7 +172,7 @@ export async function updateImportJobProgress(
     total?: number;
   },
 ): Promise<boolean> {
-  const result = await getPrisma().knowledgeImportJob.updateMany({
+  const result = await getPrisma().knowledgeRecordImportJob.updateMany({
     where: { id, leaseOwner, status: "processing" },
     data: patch,
   });
@@ -185,7 +185,7 @@ export async function renewImportJobLease(
   leaseOwner: string,
   leaseExpiresAt: Date,
 ): Promise<boolean> {
-  const result = await getPrisma().knowledgeImportJob.updateMany({
+  const result = await getPrisma().knowledgeRecordImportJob.updateMany({
     where: { id, leaseOwner, status: "processing" },
     data: { leaseExpiresAt },
   });
@@ -203,7 +203,7 @@ export async function completeImportJob(
     total?: number;
   },
 ): Promise<boolean> {
-  const result = await getPrisma().knowledgeImportJob.updateMany({
+  const result = await getPrisma().knowledgeRecordImportJob.updateMany({
     where: { id, leaseOwner, status: "processing" },
     data: {
       status: input.status,

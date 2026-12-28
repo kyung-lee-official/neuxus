@@ -12,7 +12,7 @@ const upload = t.Object({
   createdAt: t.Union([t.String(), t.Null()]),
 });
 
-/** Schemas for knowledge-base record uploads (`kb_uploads`). */
+/** Schemas for knowledge-base record uploads (`kb_records_uploads`). */
 export const UploadsModel = {
   uploadBody: t.Object({
     file: t.File(),

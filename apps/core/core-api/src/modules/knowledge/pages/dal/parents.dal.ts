@@ -1,5 +1,5 @@
 /**
- * Knowledge-parents DAL. Owns the `kb_parents` table.
+ * Knowledge-parents DAL. Owns the `kb_corpus_parents` table.
  *
  * Internal to the knowledge module: `pages.dal.ts` (atomic page write) and
  * the `pages/service.ts` inspect path (`Page.findById`) import it.
@@ -22,7 +22,7 @@ export type ParentInsert = {
   text: string;
   /** Heading metadata; null when the chunk has no heading. */
   meta: ParentMeta | null;
-  /** Hash of every input that produced this tree (`kb_parents.source_build_hash`). */
+  /** Hash of every input that produced this tree (`kb_corpus_parents.source_build_hash`). */
   sourceBuildHash: string;
 };
 
@@ -33,7 +33,7 @@ export async function findParentsByPage(
 ): Promise<ParentRow[]> {
   return sql<ParentRow[]>`
     SELECT id, parent_index, text, meta
-    FROM kb_parents
+    FROM kb_corpus_parents
     WHERE knowledge_base_id = ${knowledgeBaseId} AND page_id = ${pageId}
     ORDER BY parent_index
   `;
@@ -47,12 +47,12 @@ export async function replaceParents(
   rows: ParentInsert[],
 ): Promise<void> {
   await tx`
-    DELETE FROM kb_parents
+    DELETE FROM kb_corpus_parents
     WHERE knowledge_base_id = ${knowledgeBaseId} AND page_id = ${pageId}
   `;
   for (const row of rows) {
     await tx`
-      INSERT INTO kb_parents (
+      INSERT INTO kb_corpus_parents (
         knowledge_base_id, id, page_id, parent_index, text, meta,
         source_build_hash
       )

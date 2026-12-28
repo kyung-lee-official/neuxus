@@ -1,6 +1,6 @@
 /**
  * Ingest-side image policy reconciliation: record each image the body
- * references as a `kb_image_descriptions` row — `policy`, plus the manual
+ * references as a `kb_corpus_image_descriptions` row — `policy`, plus the manual
  * description when the sibling `*.meta.yaml` says so. Rows for images the page
  * no longer references are deleted. Policy only — never calls a model and never
  * reads image bytes (`image_content_hash` is owned by the caption pass).

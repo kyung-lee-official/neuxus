@@ -1,5 +1,5 @@
 /**
- * Saved records-mapping DAL. Owns `kb_record_mappings`: one row per records
+ * Saved records-mapping DAL. Owns `kb_records_mappings`: one row per records
  * knowledge base.
  *
  * Internal to the records sub-module: only `service.ts` imports it.

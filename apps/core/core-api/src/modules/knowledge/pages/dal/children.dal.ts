@@ -1,5 +1,5 @@
 /**
- * Knowledge-children DAL. Owns the `kb_children` table, including its
+ * Knowledge-children DAL. Owns the `kb_corpus_children` table, including its
  * embedding reads and writes.
  *
  * Internal to the knowledge module: `pages.dal.ts` (atomic page write),
@@ -61,7 +61,7 @@ export async function findChildrenByPage(
       embedding_model,
       embedded_at,
       (embedding IS NOT NULL) AS embedded
-    FROM kb_children
+    FROM kb_corpus_children
     WHERE knowledge_base_id = ${knowledgeBaseId} AND page_id = ${pageId}
     ORDER BY parent_id, child_index
   `;
@@ -82,7 +82,7 @@ export async function findChildVectorsByPage(
       embedding::text AS embedding_literal,
       embedding_model,
       embedded_at
-    FROM kb_children
+    FROM kb_corpus_children
     WHERE knowledge_base_id = ${knowledgeBaseId} AND page_id = ${pageId}
     ORDER BY id
   `;
@@ -96,12 +96,12 @@ export async function replaceChildren(
   rows: ChildInsert[],
 ): Promise<void> {
   await tx`
-    DELETE FROM kb_children
+    DELETE FROM kb_corpus_children
     WHERE knowledge_base_id = ${knowledgeBaseId} AND page_id = ${pageId}
   `;
   for (const row of rows) {
     await tx`
-      INSERT INTO kb_children (
+      INSERT INTO kb_corpus_children (
         knowledge_base_id, id, parent_id, page_id, child_index, text,
         embedding, embedding_model, embedded_at
       )
@@ -134,7 +134,7 @@ export async function findChildrenNeedingEmbedding(
   currentModel: string,
   scope: { knowledgeBaseId?: string; pageId?: string } = {},
 ): Promise<ChildToEmbed[]> {
-  const rows = await getPrisma().knowledgeChild.findMany({
+  const rows = await getPrisma().knowledgeCorpusChild.findMany({
     where: {
       ...(scope.knowledgeBaseId
         ? { knowledgeBaseId: scope.knowledgeBaseId }
@@ -161,7 +161,7 @@ export async function writeChildEmbedding(
   model: string,
 ): Promise<void> {
   await sql`
-    UPDATE kb_children
+    UPDATE kb_corpus_children
     SET
       embedding = ${embeddingLiteral}::vector,
       embedding_model = ${model},

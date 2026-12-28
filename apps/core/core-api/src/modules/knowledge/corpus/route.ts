@@ -56,7 +56,7 @@ export const corpus = new Elysia({ prefix: "/knowledge-bases/:kbId/corpus" })
         ...corpusDetail,
         summary: "Ingest the checkout",
         description:
-          "Walk the checkout, upsert `kb_pages` (hash skip), and write image rows. Fail-fast on a body/`*.meta.yaml` mismatch. Needs a checkout — Clone first.",
+          "Walk the checkout, upsert `kb_corpus_pages` (hash skip), and write image rows. Fail-fast on a body/`*.meta.yaml` mismatch. Needs a checkout — Clone first.",
       },
     },
   )

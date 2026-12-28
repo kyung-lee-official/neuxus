@@ -1,5 +1,5 @@
 /**
- * Knowledge-pages DAL. Owns the `kb_pages` table (and its chunk-tree
+ * Knowledge-pages DAL. Owns the `kb_corpus_pages` table (and its chunk-tree
  * transaction, delegating the parent/child statements to the sibling dals).
  *
  * Internal to the knowledge module: `pages/service.ts` imports it.
@@ -38,8 +38,8 @@ export type PageDetailRow = {
 };
 
 /**
- * All `kb_pages` of one knowledge base with parent/child counts. No `body`.
- * The counts read `kb_parents`/`kb_children` as aggregates for the listing.
+ * All `kb_corpus_pages` of one knowledge base with parent/child counts. No `body`.
+ * The counts read `kb_corpus_parents`/`kb_corpus_children` as aggregates for the listing.
  */
 export async function listPageSummaries(
   knowledgeBaseId: string,
@@ -53,14 +53,14 @@ export async function listPageSummaries(
       p.content_hash,
       p.updated_at,
       (
-        SELECT COUNT(*)::int FROM kb_parents
+        SELECT COUNT(*)::int FROM kb_corpus_parents
         WHERE knowledge_base_id = p.knowledge_base_id AND page_id = p.id
       ) AS parent_count,
       (
-        SELECT COUNT(*)::int FROM kb_children
+        SELECT COUNT(*)::int FROM kb_corpus_children
         WHERE knowledge_base_id = p.knowledge_base_id AND page_id = p.id
       ) AS child_count
-    FROM kb_pages p
+    FROM kb_corpus_pages p
     WHERE p.knowledge_base_id = ${knowledgeBaseId}
     ORDER BY p.id
   `;
@@ -71,7 +71,7 @@ export async function listPageBuildInputs(
   knowledgeBaseId: string,
 ): Promise<{ id: string; content_hash: string }[]> {
   return sql<{ id: string; content_hash: string }[]>`
-    SELECT id, content_hash FROM kb_pages
+    SELECT id, content_hash FROM kb_corpus_pages
     WHERE knowledge_base_id = ${knowledgeBaseId}
     ORDER BY id
   `;
@@ -82,7 +82,7 @@ export async function listParentBuildHashes(
   knowledgeBaseId: string,
 ): Promise<{ page_id: string; source_build_hash: string }[]> {
   return sql<{ page_id: string; source_build_hash: string }[]>`
-    SELECT DISTINCT page_id, source_build_hash FROM kb_parents
+    SELECT DISTINCT page_id, source_build_hash FROM kb_corpus_parents
     WHERE knowledge_base_id = ${knowledgeBaseId}
   `;
 }
@@ -94,14 +94,14 @@ export async function listPageBodiesByIds(
 ): Promise<{ id: string; body: string; content_hash: string }[]> {
   if (ids.length === 0) return [];
   return sql<{ id: string; body: string; content_hash: string }[]>`
-    SELECT id, body, content_hash FROM kb_pages
+    SELECT id, body, content_hash FROM kb_corpus_pages
     WHERE knowledge_base_id = ${knowledgeBaseId}
       AND id = ANY(${sql.array(ids, "text")})
     ORDER BY id
   `;
 }
 
-/** One `kb_pages` row including `body`, or null when missing. */
+/** One `kb_corpus_pages` row including `body`, or null when missing. */
 export async function findPageDetailRow(
   knowledgeBaseId: string,
   pageId: string,
@@ -110,7 +110,7 @@ export async function findPageDetailRow(
     SELECT
       knowledge_base_id, id, title, tags, body, content_hash,
       meta_hash, updated_at
-    FROM kb_pages
+    FROM kb_corpus_pages
     WHERE knowledge_base_id = ${knowledgeBaseId} AND id = ${pageId}
     LIMIT 1
   `;
@@ -129,7 +129,7 @@ export async function findPageHashes(
   pageId: string,
 ): Promise<PageHashRow | null> {
   const rows = await sql<PageHashRow[]>`
-    SELECT locale, content_hash, meta_hash FROM kb_pages
+    SELECT locale, content_hash, meta_hash FROM kb_corpus_pages
     WHERE knowledge_base_id = ${knowledgeBaseId} AND id = ${pageId}
     LIMIT 1
   `;
@@ -147,7 +147,7 @@ export type UpsertPageInput = {
   metaHash: string | null;
 };
 
-/** Upsert one `kb_pages` row (no chunk-tree write). */
+/** Upsert one `kb_corpus_pages` row (no chunk-tree write). */
 export async function upsertPage(input: UpsertPageInput): Promise<void> {
   await upsertPageRow(sql, input);
 }
@@ -189,10 +189,10 @@ export function chunkTreeRows(
   return { parents, children };
 }
 
-/** Upsert the `kb_pages` row inside the caller's transaction. */
+/** Upsert the `kb_corpus_pages` row inside the caller's transaction. */
 async function upsertPageRow(tx: SQL, input: UpsertPageInput): Promise<void> {
   await tx`
-    INSERT INTO kb_pages (
+    INSERT INTO kb_corpus_pages (
       knowledge_base_id, id, locale, title, tags, body, content_hash,
       meta_hash, updated_at
     )
@@ -218,7 +218,7 @@ async function upsertPageRow(tx: SQL, input: UpsertPageInput): Promise<void> {
   `;
 }
 
-/** Replace one page's parent/child tree in a transaction (no `kb_pages` write). */
+/** Replace one page's parent/child tree in a transaction (no `kb_corpus_pages` write). */
 export async function replacePageChunks(
   knowledgeBaseId: string,
   pageId: string,
@@ -240,13 +240,13 @@ export async function deletePagesMissingIds(
 ): Promise<void> {
   if (keepIds.length === 0) {
     await sql`
-      DELETE FROM kb_pages
+      DELETE FROM kb_corpus_pages
       WHERE knowledge_base_id = ${knowledgeBaseId}
     `;
     return;
   }
   await sql`
-    DELETE FROM kb_pages
+    DELETE FROM kb_corpus_pages
     WHERE knowledge_base_id = ${knowledgeBaseId}
       AND NOT (id = ANY(${sql.array(keepIds, "text")}))
   `;

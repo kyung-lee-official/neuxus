@@ -237,7 +237,7 @@ export abstract class Corpus {
     }
   }
 
-  /** Ingest the checkout into `kb_pages` + image rows for one knowledge base. */
+  /** Ingest the checkout into `kb_corpus_pages` + image rows for one knowledge base. */
   static async ingest(
     knowledgeBaseId: string,
   ): Promise<IngestCorpusCheckoutResult> {

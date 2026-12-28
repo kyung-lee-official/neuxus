@@ -71,8 +71,8 @@ export async function scanChildVectors(args: {
       c.page_id,
       c.text AS child_text,
       1 - (c.embedding <=> ${args.embeddingLiteral}::vector) AS score
-    FROM kb_children c
-    JOIN kb_pages pg ON pg.knowledge_base_id = c.knowledge_base_id AND pg.id = c.page_id
+    FROM kb_corpus_children c
+    JOIN kb_corpus_pages pg ON pg.knowledge_base_id = c.knowledge_base_id AND pg.id = c.page_id
     JOIN kb_knowledge_bases kb ON kb.id = pg.knowledge_base_id
     WHERE c.embedding IS NOT NULL
       AND c.embedding_model IS NOT DISTINCT FROM ${args.currentModel}
@@ -106,7 +106,7 @@ export async function scanRecordChunkVectors(args: {
       r.title AS record_title,
       r.content AS record_content,
       1 - (c.embedding <=> ${args.embeddingLiteral}::vector) AS score
-    FROM kb_record_chunks c
+    FROM kb_records_chunks c
     JOIN kb_records r
       ON r.knowledge_base_id = c.knowledge_base_id
      AND r.id = c.record_id
@@ -135,8 +135,8 @@ export async function findParentsByIds(
 
   return sql<ParentLookupRow[]>`
     SELECT p.knowledge_base_id, p.id, p.page_id, p.text, p.meta, pg.title
-    FROM kb_parents p
-    JOIN kb_pages pg
+    FROM kb_corpus_parents p
+    JOIN kb_corpus_pages pg
       ON pg.knowledge_base_id = p.knowledge_base_id
      AND pg.id = p.page_id
     JOIN unnest(
@@ -174,8 +174,8 @@ export async function scanImageDescriptionVectors(args: {
       d.description,
       pg.title,
       1 - (d.embedding <=> ${args.embeddingLiteral}::vector) AS score
-    FROM kb_image_descriptions d
-    JOIN kb_pages pg
+    FROM kb_corpus_image_descriptions d
+    JOIN kb_corpus_pages pg
       ON pg.knowledge_base_id = d.knowledge_base_id
      AND pg.id = d.page_id
     JOIN kb_knowledge_bases kb ON kb.id = pg.knowledge_base_id

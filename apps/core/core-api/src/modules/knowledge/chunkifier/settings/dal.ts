@@ -1,5 +1,5 @@
 /**
- * Chunkify-settings DAL. Owns the `kb_chunk_settings` table (one row per
+ * Chunkify-settings DAL. Owns the `kb_corpus_chunk_settings` table (one row per
  * knowledge base, keyed by `knowledge_base_id`).
  *
  * Internal to the settings sub-module: only `service.ts` imports it.
@@ -7,7 +7,7 @@
 
 import { getPrisma } from "../../../../shared/db.ts";
 
-/** Raw `kb_chunk_settings` row, columns verbatim. */
+/** Raw `kb_corpus_chunk_settings` row, columns verbatim. */
 export type ChunkSettingsRecord = {
   childTargetTokens: number | null;
   childHardMaxTokens: number | null;
@@ -22,7 +22,7 @@ export type ChunkSettingsRecord = {
 export async function findChunkSettings(
   knowledgeBaseId: string,
 ): Promise<ChunkSettingsRecord | null> {
-  const row = await getPrisma().knowledgeChunkSettings.findUnique({
+  const row = await getPrisma().knowledgeCorpusChunkSettings.findUnique({
     where: { knowledgeBaseId },
   });
   if (!row) return null;
@@ -42,7 +42,7 @@ export async function upsertChunkSettings(
   knowledgeBaseId: string,
   fields: ChunkSettingsRecord,
 ): Promise<void> {
-  await getPrisma().knowledgeChunkSettings.upsert({
+  await getPrisma().knowledgeCorpusChunkSettings.upsert({
     where: { knowledgeBaseId },
     create: { knowledgeBaseId, ...fields },
     update: { ...fields },

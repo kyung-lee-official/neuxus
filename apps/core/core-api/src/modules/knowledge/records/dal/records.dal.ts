@@ -1,5 +1,5 @@
 /**
- * Records DAL. Owns `kb_records` and `kb_record_chunks`, including the
+ * Records DAL. Owns `kb_records` and `kb_records_chunks`, including the
  * pgvector reads/writes and the snapshot replace transaction.
  *
  * Internal to the records sub-module: only `service.ts` imports it.
@@ -44,7 +44,7 @@ export async function findRecordChunkVectors(
       c.embedding::text AS embedding_literal,
       c.embedding_model,
       c.embedded_at
-    FROM kb_record_chunks c
+    FROM kb_records_chunks c
     WHERE c.knowledge_base_id = ${knowledgeBaseId}
     ORDER BY c.id
   `;
@@ -83,7 +83,7 @@ async function replaceRecordsSnapshotInTx(
   }
   for (const chunk of chunks) {
     await tx`
-      INSERT INTO kb_record_chunks (
+      INSERT INTO kb_records_chunks (
         knowledge_base_id, id, record_id, chunk_index, text,
         embedding, embedding_model, embedded_at
       )

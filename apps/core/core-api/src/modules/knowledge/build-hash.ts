@@ -1,5 +1,5 @@
 /**
- * `kb_parents.source_build_hash`: one hash over every input that determines a
+ * `kb_corpus_parents.source_build_hash`: one hash over every input that determines a
  * page's chunk tree and child embeddings.
  *
  * Included: page `content_hash` (title + tags + body), the resolved chunk

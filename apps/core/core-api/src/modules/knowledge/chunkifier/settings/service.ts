@@ -1,6 +1,6 @@
 /**
  * Chunkify-settings domain. One row per knowledge base
- * (`kb_chunk_settings`, keyed by `knowledge_base_id`); nullable columns, with
+ * (`kb_corpus_chunk_settings`, keyed by `knowledge_base_id`); nullable columns, with
  * code defaults in `CHUNKIFY_DEFAULTS` applied when a column is null.
  */
 

@@ -10,7 +10,7 @@ const uploadDetail = {
 };
 
 /**
- * Records uploads (`kb_uploads`), scoped to one knowledge base:
+ * Records uploads (`kb_records_uploads`), scoped to one knowledge base:
  * `/knowledge-bases/:kbId/uploads`.
  */
 export const uploads = new Elysia({
@@ -24,7 +24,7 @@ export const uploads = new Elysia({
       ...uploadDetail,
       summary: "Get the latest uploaded file and source",
       description:
-        "Returns the latest `kb_uploads` metadata and its UTF-8 source text from object storage. Returns `{ upload: null, source: null }` when no file has been uploaded. 404 if the knowledge base is missing; 400 for a non-records knowledge base; 503 when OSS is not configured; 502 when the object cannot be read.",
+        "Returns the latest `kb_records_uploads` metadata and its UTF-8 source text from object storage. Returns `{ upload: null, source: null }` when no file has been uploaded. 404 if the knowledge base is missing; 400 for a non-records knowledge base; 503 when OSS is not configured; 502 when the object cannot be read.",
     },
   })
   .post(
@@ -41,7 +41,7 @@ export const uploads = new Elysia({
         ...uploadDetail,
         summary: "Upload a JSON or JSONL file",
         description:
-          "Stores one `.json` or `.jsonl` file (max 50 MB) for a `records` knowledge base in Aliyun OSS and records metadata in `kb_uploads`. Does not parse or import the file. 404 if the knowledge base is missing; 400 for wrong kind or extension; 413 when too large; 503 when OSS is not configured.",
+          "Stores one `.json` or `.jsonl` file (max 50 MB) for a `records` knowledge base in Aliyun OSS and records metadata in `kb_records_uploads`. Does not parse or import the file. 404 if the knowledge base is missing; 400 for wrong kind or extension; 413 when too large; 503 when OSS is not configured.",
       },
     },
   );

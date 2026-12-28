@@ -1,7 +1,7 @@
 /**
  * Knowledge uploads domain. Accepts one JSON/JSONL file for a `records`
  * knowledge base, stores the raw bytes in object storage, and records the
- * upload metadata in `kb_uploads`.
+ * upload metadata in `kb_records_uploads`.
  *
  * Parsing and importing are separate steps and do not run here.
  */
