@@ -33,6 +33,7 @@ model KnowledgeBase {
     records          KnowledgeRecord[]
     uploads          KnowledgeUpload[]
     importJobs       KnowledgeImportJob[]
+    recordMapping    KnowledgeRecordMapping?
     glossaryEntries  KnowledgeGlossaryEntry[]
     corpusSettings   KnowledgeCorpusSettings?
     chunkSettings    KnowledgeChunkSettings?
@@ -292,6 +293,20 @@ model KnowledgeImportJob {
     @@index([knowledgeBaseId, status])
     @@index([status, createdAt])
     @@map("kb_import_jobs")
+}
+
+/// Saved field mapping strategy for a records knowledge base
+/// (`kb_record_mappings`). One row per knowledge base; validated against the
+/// latest uploaded JSON/JSONL file when saved.
+model KnowledgeRecordMapping {
+    knowledgeBaseId String   @id @map("knowledge_base_id")
+    mapping         Json
+    createdAt       DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+    updatedAt       DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+    knowledgeBase KnowledgeBase @relation(fields: [knowledgeBaseId], references: [id], onDelete: Cascade)
+
+    @@map("kb_record_mappings")
 }
 
 /// Model provider configuration (`app_model_provider_config`). Single row, id =
