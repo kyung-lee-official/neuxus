@@ -6,6 +6,7 @@ import { corpusSettings } from "./corpus/settings/route.ts";
 import { inspectGlossaryByKnowledgeBaseId } from "./glossary/service.ts";
 import { knowledgeBases } from "./knowledge-bases/route.ts";
 import { KnowledgeModel } from "./model.ts";
+import { records } from "./records/route.ts";
 import { retrieverSettings } from "./retriever/settings/route.ts";
 import { Knowledge } from "./service.ts";
 import { uploads } from "./uploads/route.ts";
@@ -79,6 +80,7 @@ export const knowledge = new Elysia()
   .use(knowledgeBases)
   .use(knowledgePages)
   .use(uploads)
+  .use(records)
   .use(corpus)
   .use(corpusSettings)
   .use(retrieverSettings);

@@ -57,6 +57,14 @@ export async function findKnowledgeUpload(
   return row ? toRecord(row) : null;
 }
 
+/** Find an upload row by its id, or null. */
+export async function findKnowledgeUploadById(
+  id: string,
+): Promise<KnowledgeUploadRecord | null> {
+  const row = await getPrisma().knowledgeUpload.findUnique({ where: { id } });
+  return row ? toRecord(row) : null;
+}
+
 /**
  * Replace the knowledge base's upload metadata row with a new one. Locks the
  * knowledge-base row so concurrent replacements cannot leave two uploads.

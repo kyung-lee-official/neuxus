@@ -143,6 +143,8 @@ export const UserQueryKey = {
     ["knowledge-bases", knowledgeBaseId, "images"] as const,
   LatestKnowledgeUpload: (knowledgeBaseId: string) =>
     ["knowledge-bases", knowledgeBaseId, "uploads", "latest"] as const,
+  RecordsEmbedStatus: (knowledgeBaseId: string) =>
+    ["knowledge-bases", knowledgeBaseId, "records", "embed"] as const,
 } as const;
 
 export type NukeTarget = "app";
@@ -602,6 +604,118 @@ export async function getLatestKnowledgeUpload(
     `/admin/knowledge-bases/${encodeURIComponent(knowledgeBaseId)}/uploads/latest`,
     { apiKey },
   );
+}
+
+export type RecordsEmbedMappingSection = {
+  heading: string;
+  path: string;
+};
+
+export type RecordsEmbedMapping = {
+  recordPath: string;
+  idPath: string;
+  titlePath: string;
+  tagsPath: string;
+  localePath: string;
+  sections: RecordsEmbedMappingSection[];
+};
+
+export type RecordsEmbedJobStatus =
+  | "queued"
+  | "processing"
+  | "succeeded"
+  | "failed";
+
+export type RecordsEmbedJobPhase =
+  | "load"
+  | "convert"
+  | "embed"
+  | "commit"
+  | null;
+
+export type RecordsEmbedJob = {
+  id: string;
+  knowledgeBaseId: string;
+  uploadId: string;
+  status: RecordsEmbedJobStatus;
+  phase: RecordsEmbedJobPhase;
+  processed: number;
+  total: number;
+  error: string | null;
+  createdAt: string | null;
+  startedAt: string | null;
+  finishedAt: string | null;
+};
+
+export async function startRecordsEmbed(input: {
+  apiKey: string;
+  knowledgeBaseId: string;
+  mapping: RecordsEmbedMapping;
+}): Promise<{ job: RecordsEmbedJob }> {
+  return apiFetch<{ job: RecordsEmbedJob }>(
+    `/admin/knowledge-bases/${encodeURIComponent(input.knowledgeBaseId)}/records/embed`,
+    {
+      method: "POST",
+      apiKey: input.apiKey,
+      body: JSON.stringify({ mapping: input.mapping }),
+    },
+  );
+}
+
+export async function getRecordsEmbedStatus(
+  apiKey: string,
+  knowledgeBaseId: string,
+): Promise<{ job: RecordsEmbedJob | null }> {
+  return apiFetch<{ job: RecordsEmbedJob | null }>(
+    `/admin/knowledge-bases/${encodeURIComponent(knowledgeBaseId)}/records/embed/status`,
+    { apiKey },
+  );
+}
+
+/** Stay-open SSE of the latest embed job (admin session cookie). */
+export async function subscribeRecordsEmbedEvents(
+  _apiKey: string,
+  knowledgeBaseId: string,
+  onJob: (job: RecordsEmbedJob | null) => void,
+  signal: AbortSignal,
+): Promise<void> {
+  const res = await fetch(
+    `${apiBaseUrl()}/admin/knowledge-bases/${encodeURIComponent(knowledgeBaseId)}/records/embed/events`,
+    {
+      credentials: "include",
+      signal,
+      cache: "no-store",
+    },
+  );
+  if (!res.ok) {
+    throw new ApiError(`HTTP ${res.status}`, res.status);
+  }
+  if (!res.body) {
+    throw new ApiError("No event stream", res.status);
+  }
+  const reader = res.body.getReader();
+  const decoder = new TextDecoder();
+  let buffer = "";
+  while (true) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    buffer += decoder.decode(value, { stream: true });
+    const blocks = buffer.split("\n\n");
+    buffer = blocks.pop() ?? "";
+    for (const block of blocks) {
+      for (const line of block.split("\n")) {
+        if (!line.startsWith("data:")) continue;
+        const raw = line.slice("data:".length).trim();
+        if (raw === "") continue;
+        try {
+          const parsed = JSON.parse(raw) as { job?: RecordsEmbedJob | null };
+          onJob(parsed.job ?? null);
+        } catch {
+          /* ignore a truncated JSON frame */
+        }
+      }
+    }
+  }
 }
 
 export async function getCorpusSettings(

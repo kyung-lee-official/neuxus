@@ -8,7 +8,7 @@ import {
   UploadCloud,
   X,
 } from "lucide-react";
-import { useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Controller, useForm } from "react-hook-form";
 import { Link } from "react-router-dom";
 import { z } from "zod";
@@ -24,8 +24,13 @@ import { ErrorState, LoadingState } from "@/components/ui/state-panel";
 import {
   ApiError,
   getLatestKnowledgeUpload,
+  getRecordsEmbedStatus,
   type KnowledgeUpload,
   RECORD_UPLOAD_MAX_BYTES,
+  type RecordsEmbedJob,
+  type RecordsEmbedMapping,
+  startRecordsEmbed,
+  subscribeRecordsEmbedEvents,
   UserQueryKey,
   uploadKnowledgeBaseFile,
 } from "@/neuxus/lib/api";
@@ -350,28 +355,261 @@ export function RecordUploadCard({
   );
 }
 
+const PHASE_LABEL: Record<string, string> = {
+  load: "Loading source",
+  convert: "Converting records",
+  embed: "Embedding records",
+  commit: "Saving snapshot",
+};
+
+function isActiveJob(job: RecordsEmbedJob | null): boolean {
+  return job?.status === "queued" || job?.status === "processing";
+}
+
+function jobPercent(job: RecordsEmbedJob): number {
+  if (job.status === "succeeded") return 100;
+  if (job.total <= 0) return 0;
+  return Math.min(100, Math.round((job.processed / job.total) * 100));
+}
+
+function toEmbedMapping(mapping: JsonMapping): RecordsEmbedMapping {
+  return {
+    recordPath: mapping.recordPath,
+    idPath: mapping.idPath,
+    titlePath: mapping.titlePath,
+    tagsPath: mapping.tagsPath,
+    localePath: mapping.localePath,
+    sections: mapping.sections.map((section) => ({
+      heading: section.heading,
+      path: section.path,
+    })),
+  };
+}
+
 function UploadConversion({
+  knowledgeBaseId,
   upload,
   source,
+  onReplace,
 }: {
+  knowledgeBaseId: string;
   upload: KnowledgeUpload;
   source: string;
+  onReplace: () => void;
 }) {
+  const token = useNeuxusToken();
+  const queryClient = useQueryClient();
   const [mapping, setMapping] = useState<JsonMapping>(() =>
     createEmptyJsonMapping(),
   );
-  const format: JsonFormat = upload.format;
+  const statusKey = useMemo(
+    () => UserQueryKey.RecordsEmbedStatus(knowledgeBaseId),
+    [knowledgeBaseId],
+  );
+
+  const statusQuery = useQuery({
+    queryKey: statusKey,
+    queryFn: () => getRecordsEmbedStatus(token, knowledgeBaseId),
+  });
+
+  useEffect(() => {
+    const ac = new AbortController();
+    let disposed = false;
+    const sleep = (ms: number) =>
+      new Promise<void>((resolve) => {
+        const id = setTimeout(resolve, ms);
+        ac.signal.addEventListener("abort", () => {
+          clearTimeout(id);
+          resolve();
+        });
+      });
+    const accept = (next: RecordsEmbedJob | null) => {
+      if (disposed) return;
+      queryClient.setQueryData(statusKey, { job: next });
+    };
+    const run = async () => {
+      while (!ac.signal.aborted) {
+        try {
+          await subscribeRecordsEmbedEvents(
+            token,
+            knowledgeBaseId,
+            accept,
+            ac.signal,
+          );
+        } catch {
+          if (ac.signal.aborted) return;
+        }
+        if (ac.signal.aborted) return;
+        try {
+          const data = await getRecordsEmbedStatus(token, knowledgeBaseId);
+          accept(data.job);
+        } catch {
+          /* reconnect loop retries */
+        }
+        await sleep(2000);
+      }
+    };
+    void run();
+    return () => {
+      disposed = true;
+      ac.abort();
+    };
+  }, [token, knowledgeBaseId, queryClient, statusKey]);
+
+  const latestJob = statusQuery.data?.job ?? null;
+  const job = latestJob?.uploadId === upload.id ? latestJob : null;
+  const active = isActiveJob(job);
+
+  const embedMutation = useMutation({
+    mutationFn: (nextMapping: RecordsEmbedMapping) =>
+      startRecordsEmbed({
+        apiKey: token,
+        knowledgeBaseId,
+        mapping: nextMapping,
+      }),
+    onSuccess: (data) => {
+      queryClient.setQueryData(statusKey, { job: data.job });
+    },
+    onError: (error) => {
+      if (error instanceof ApiError && error.status === 409) {
+        void queryClient.invalidateQueries({ queryKey: statusKey });
+      }
+    },
+  });
+
+  const busy = active || embedMutation.isPending;
+  const percent = job ? jobPercent(job) : 0;
+  const statusTitle = job
+    ? job.status === "succeeded"
+      ? "Embed complete"
+      : job.status === "failed"
+        ? "Embed failed"
+        : job.status === "queued"
+          ? "Queued"
+          : (PHASE_LABEL[job.phase ?? ""] ?? "Processing")
+    : null;
 
   return (
-    <JsonConversionPanel
-      idPrefix="kb-json-import"
-      format={format}
-      source={source}
-      mapping={mapping}
-      onMappingChange={setMapping}
-      sourceReadOnly
-      sourceDescription="Loaded from the uploaded file. Adjust the mapping below to preview how records become Markdown."
-    />
+    <>
+      <Card>
+        <CardHeader>
+          <div className="flex flex-wrap items-start justify-between gap-3">
+            <div className="flex min-w-0 flex-col gap-1">
+              <CardTitle className="text-lg">Uploaded file</CardTitle>
+              <CardDescription className="break-words">
+                <span className="font-medium text-foreground">
+                  {upload.filename}
+                </span>{" "}
+                · {upload.format.toUpperCase()} ·{" "}
+                {formatFileSize(upload.sizeBytes)} · Uploaded{" "}
+                {formatDateTime(upload.createdAt)}
+              </CardDescription>
+            </div>
+            <div className="flex flex-wrap gap-2">
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                disabled={busy}
+                onClick={onReplace}
+              >
+                Replace file
+              </Button>
+              <Button asChild variant="outline" size="sm">
+                <Link to="/neuxus/learn/json-to-markdown">
+                  Conversion guide
+                </Link>
+              </Button>
+            </div>
+          </div>
+        </CardHeader>
+      </Card>
+
+      <JsonConversionPanel
+        idPrefix="kb-json-import"
+        format={upload.format as JsonFormat}
+        source={source}
+        mapping={mapping}
+        onMappingChange={setMapping}
+        sourceReadOnly
+        sourceDescription="Loaded from the uploaded file. Adjust the mapping below to preview how records become Markdown."
+      />
+
+      <Card>
+        <CardHeader>
+          <div className="flex flex-wrap items-start justify-between gap-3">
+            <div className="flex flex-col gap-1">
+              <CardTitle className="text-lg">Embed records</CardTitle>
+              <CardDescription>
+                Convert the uploaded file into records and create one embedding
+                per record.
+              </CardDescription>
+            </div>
+            <Button
+              type="button"
+              disabled={busy}
+              onClick={() => embedMutation.mutate(toEmbedMapping(mapping))}
+            >
+              {busy ? "Embedding…" : "Embed"}
+            </Button>
+          </div>
+        </CardHeader>
+        <CardContent className="flex flex-col gap-3">
+          {embedMutation.isError ? (
+            <p
+              role="alert"
+              className="m-0 flex items-start gap-2 rounded-xl border border-destructive/30 bg-destructive/5 px-3.5 py-3 text-destructive text-sm leading-relaxed"
+            >
+              <CircleAlert
+                aria-hidden="true"
+                className="mt-0.5 size-4 shrink-0"
+              />
+              <span>{errorMessage(embedMutation.error)}</span>
+            </p>
+          ) : null}
+
+          {job ? (
+            <div
+              role={job.status === "failed" ? "alert" : "status"}
+              className="flex flex-col gap-2 rounded-xl border border-border bg-muted/20 p-3.5"
+            >
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <span className="font-medium text-sm">{statusTitle}</span>
+                <span className="text-muted-foreground text-xs tabular-nums">
+                  {job.processed}/{job.total}
+                </span>
+              </div>
+              {job.status === "queued" || job.status === "processing" ? (
+                <div
+                  role="progressbar"
+                  aria-label="Embed progress"
+                  aria-valuemin={0}
+                  aria-valuemax={100}
+                  aria-valuenow={percent}
+                  className="h-1.5 overflow-hidden rounded-full bg-muted"
+                >
+                  <div
+                    className="h-full rounded-full bg-link transition-all"
+                    style={{ width: `${percent}%` }}
+                  />
+                </div>
+              ) : null}
+              {job.status === "failed" && job.error ? (
+                <p className="m-0 text-destructive text-sm leading-relaxed">
+                  {job.error}
+                </p>
+              ) : null}
+              {job.status === "succeeded" ? (
+                <p className="m-0 text-muted-foreground text-sm">
+                  {job.total} record{job.total === 1 ? "" : "s"} embedded
+                  {job.finishedAt ? ` · ${formatDateTime(job.finishedAt)}` : ""}
+                </p>
+              ) : null}
+            </div>
+          ) : null}
+        </CardContent>
+      </Card>
+    </>
   );
 }
 
@@ -428,53 +666,22 @@ export function RecordImportSection({
     );
   }
 
-  return (
-    <>
-      <Card>
-        <CardHeader>
-          <div className="flex flex-wrap items-start justify-between gap-3">
-            <div className="flex min-w-0 flex-col gap-1">
-              <CardTitle className="text-lg">Uploaded file</CardTitle>
-              <CardDescription className="break-words">
-                <span className="font-medium text-foreground">
-                  {upload.filename}
-                </span>{" "}
-                · {upload.format.toUpperCase()} ·{" "}
-                {formatFileSize(upload.sizeBytes)} · Uploaded{" "}
-                {formatDateTime(upload.createdAt)}
-              </CardDescription>
-            </div>
-            <div className="flex flex-wrap gap-2">
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                onClick={() => setReplacing(true)}
-              >
-                Replace file
-              </Button>
-              <Button asChild variant="outline" size="sm">
-                <Link to="/neuxus/learn/json-to-markdown">
-                  Conversion guide
-                </Link>
-              </Button>
-            </div>
-          </div>
-        </CardHeader>
-      </Card>
-
-      {source !== null ? (
-        <UploadConversion key={upload.id} upload={upload} source={source} />
-      ) : (
-        <Card>
-          <CardContent>
-            <ErrorState
-              title="Uploaded file unavailable"
-              message="The uploaded file metadata exists, but its source text could not be loaded."
-            />
-          </CardContent>
-        </Card>
-      )}
-    </>
+  return source !== null ? (
+    <UploadConversion
+      key={upload.id}
+      knowledgeBaseId={knowledgeBaseId}
+      upload={upload}
+      source={source}
+      onReplace={() => setReplacing(true)}
+    />
+  ) : (
+    <Card>
+      <CardContent>
+        <ErrorState
+          title="Uploaded file unavailable"
+          message="The uploaded file metadata exists, but its source text could not be loaded."
+        />
+      </CardContent>
+    </Card>
   );
 }

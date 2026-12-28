@@ -12,6 +12,7 @@ import { isoFromDate } from "../../../shared/serialize.ts";
 import { KnowledgeBases } from "../knowledge-bases/index.ts";
 import {
   findKnowledgeUpload,
+  findKnowledgeUploadById,
   type KnowledgeUploadRecord,
   replaceKnowledgeUpload,
 } from "./dal.ts";
@@ -68,6 +69,25 @@ function contentTypeForFormat(format: UploadFormat): string {
 }
 
 export abstract class Uploads {
+  /** Latest upload metadata without reading the source file. */
+  static async latestMetadata(
+    knowledgeBaseId: string,
+  ): Promise<KnowledgeUploadView | null> {
+    const row = await findKnowledgeUpload(knowledgeBaseId);
+    return row ? toView(row) : null;
+  }
+
+  /** Read one upload and its source text for the processing worker. */
+  static async sourceById(uploadId: string): Promise<{
+    upload: KnowledgeUploadView;
+    source: string;
+  } | null> {
+    const row = await findKnowledgeUploadById(uploadId);
+    if (!row) return null;
+    const source = await getUploadObjectText(row.objectKey);
+    return { upload: toView(row), source };
+  }
+
   /** Latest upload metadata plus its source text, or null when none exists. */
   static async latest(
     knowledgeBaseId: string,

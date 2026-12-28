@@ -9,6 +9,7 @@ import { Elysia, status } from "elysia";
 import { adminAuthRoutes } from "./modules/admin-auth/route.ts";
 import { health } from "./modules/health/route.ts";
 import { knowledgeBasesRead } from "./modules/knowledge/knowledge-bases/read-route.ts";
+import { RecordsEmbed } from "./modules/knowledge/records/service.ts";
 import { knowledge } from "./modules/knowledge/route.ts";
 import { Logger, LogSettings, PostgresTransport } from "./modules/log/index.ts";
 import { logRoutes } from "./modules/log/route.ts";
@@ -178,6 +179,8 @@ const app = new Elysia({ prefix: API_PREFIX })
   .use(knowledgeBasesRead)
   .use(admin)
   .listen(serverPort());
+
+RecordsEmbed.startWorker();
 
 if (usePostgres) {
   Logger.startWorker();
