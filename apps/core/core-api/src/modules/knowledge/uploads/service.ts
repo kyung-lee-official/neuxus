@@ -10,10 +10,15 @@ import { createHash, randomUUID } from "node:crypto";
 import { status } from "elysia";
 import { isoFromDate } from "../../../shared/serialize.ts";
 import { KnowledgeBases } from "../knowledge-bases/index.ts";
-import { createKnowledgeUpload, type KnowledgeUploadRecord } from "./dal.ts";
+import {
+  findKnowledgeUpload,
+  type KnowledgeUploadRecord,
+  replaceKnowledgeUpload,
+} from "./dal.ts";
 import {
   buildUploadObjectKey,
   deleteUploadObject,
+  getUploadObjectText,
   isUploadStorageConfigured,
   putUploadObject,
 } from "./oss.ts";
@@ -31,6 +36,11 @@ export type KnowledgeUploadView = {
   sizeBytes: number;
   sha256: string;
   createdAt: string | null;
+};
+
+export type LatestKnowledgeUploadView = {
+  upload: KnowledgeUploadView | null;
+  source: string | null;
 };
 
 /** Resolve the upload format from the original filename extension. */
@@ -58,6 +68,40 @@ function contentTypeForFormat(format: UploadFormat): string {
 }
 
 export abstract class Uploads {
+  /** Latest upload metadata plus its source text, or null when none exists. */
+  static async latest(
+    knowledgeBaseId: string,
+  ): Promise<LatestKnowledgeUploadView> {
+    const knowledgeBase = await KnowledgeBases.get(knowledgeBaseId);
+    if (!knowledgeBase) {
+      throw status(404, { error: "Knowledge base not found" });
+    }
+    if (knowledgeBase.kind !== "records") {
+      throw status(400, {
+        error: "Uploads are only supported for records knowledge bases",
+      });
+    }
+
+    const row = await findKnowledgeUpload(knowledgeBaseId);
+    if (!row) return { upload: null, source: null };
+    if (!isUploadStorageConfigured()) {
+      throw status(503, { error: "Upload storage is not configured" });
+    }
+
+    try {
+      const source = await getUploadObjectText(row.objectKey);
+      return { upload: toView(row), source };
+    } catch (error) {
+      console.error(
+        "[knowledge:uploads] failed to read upload from OSS",
+        error instanceof Error ? error.message : error,
+      );
+      throw status(502, {
+        error: "Unable to load the uploaded file from object storage",
+      });
+    }
+  }
+
   /** Upload one JSON/JSONL file for a records knowledge base. */
   static async create(
     knowledgeBaseId: string,
@@ -107,8 +151,9 @@ export abstract class Uploads {
       throw status(502, { error: "Unable to store the uploaded file" });
     }
 
+    let result: Awaited<ReturnType<typeof replaceKnowledgeUpload>>;
     try {
-      const row = await createKnowledgeUpload({
+      result = await replaceKnowledgeUpload({
         id,
         knowledgeBaseId,
         filename,
@@ -117,7 +162,6 @@ export abstract class Uploads {
         sha256,
         objectKey,
       });
-      return toView(row);
     } catch (error) {
       await deleteUploadObject(objectKey).catch((cleanupError: unknown) => {
         console.error(
@@ -127,5 +171,17 @@ export abstract class Uploads {
       });
       throw error;
     }
+
+    await Promise.all(
+      result.replacedObjectKeys.map((oldKey) =>
+        deleteUploadObject(oldKey).catch((cleanupError: unknown) => {
+          console.error(
+            "[knowledge:uploads] failed to delete replaced OSS object",
+            cleanupError instanceof Error ? cleanupError.message : cleanupError,
+          );
+        }),
+      ),
+    );
+    return toView(result.upload);
   }
 }

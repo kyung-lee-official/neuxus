@@ -40,12 +40,14 @@ export function JsonCodeEditor({
   onChange,
   ariaLabel = "JSON or JSONL source",
   invalid = false,
+  readOnly = false,
   className,
 }: {
   value: string;
   onChange: (value: string) => void;
   ariaLabel?: string;
   invalid?: boolean;
+  readOnly?: boolean;
   className?: string;
 }) {
   const extensions = useMemo(() => [json(), editorTheme], []);
@@ -64,6 +66,8 @@ export function JsonCodeEditor({
         theme={oneDark}
         extensions={extensions}
         onChange={(next) => onChange(next)}
+        editable={!readOnly}
+        readOnly={readOnly}
         aria-label={ariaLabel}
         basicSetup={{
           lineNumbers: true,

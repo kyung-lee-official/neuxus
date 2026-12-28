@@ -1,6 +1,6 @@
 /**
- * Knowledge upload DAL. Owns `kb_uploads`: one row per staged JSON/JSONL file
- * whose bytes live in object storage.
+ * Knowledge upload DAL. Owns `kb_uploads`: one row per knowledge base for its
+ * latest staged JSON/JSONL file, whose bytes live in object storage.
  *
  * Internal to the uploads sub-module: only `service.ts` imports it.
  */
@@ -19,8 +19,12 @@ export type KnowledgeUploadRecord = {
   createdAt: Date;
 };
 
-/** Insert an upload metadata row. */
-export async function createKnowledgeUpload(input: {
+export type ReplaceKnowledgeUploadResult = {
+  upload: KnowledgeUploadRecord;
+  replacedObjectKeys: string[];
+};
+
+function toRecord(row: {
   id: string;
   knowledgeBaseId: string;
   filename: string;
@@ -28,8 +32,8 @@ export async function createKnowledgeUpload(input: {
   sizeBytes: number;
   sha256: string;
   objectKey: string;
-}): Promise<KnowledgeUploadRecord> {
-  const row = await getPrisma().knowledgeUpload.create({ data: input });
+  createdAt: Date;
+}): KnowledgeUploadRecord {
   return {
     id: row.id,
     knowledgeBaseId: row.knowledgeBaseId,
@@ -40,4 +44,48 @@ export async function createKnowledgeUpload(input: {
     objectKey: row.objectKey,
     createdAt: row.createdAt,
   };
+}
+
+/** Find the latest upload row for a knowledge base, or null. */
+export async function findKnowledgeUpload(
+  knowledgeBaseId: string,
+): Promise<KnowledgeUploadRecord | null> {
+  const row = await getPrisma().knowledgeUpload.findFirst({
+    where: { knowledgeBaseId },
+    orderBy: { createdAt: "desc" },
+  });
+  return row ? toRecord(row) : null;
+}
+
+/**
+ * Replace the knowledge base's upload metadata row with a new one. Locks the
+ * knowledge-base row so concurrent replacements cannot leave two uploads.
+ */
+export async function replaceKnowledgeUpload(input: {
+  id: string;
+  knowledgeBaseId: string;
+  filename: string;
+  format: string;
+  sizeBytes: number;
+  sha256: string;
+  objectKey: string;
+}): Promise<ReplaceKnowledgeUploadResult> {
+  const prisma = getPrisma();
+  return prisma.$transaction(async (tx) => {
+    await tx.$queryRaw`
+      SELECT id FROM kb_knowledge_bases WHERE id = ${input.knowledgeBaseId} FOR UPDATE
+    `;
+    const previous = await tx.knowledgeUpload.findMany({
+      where: { knowledgeBaseId: input.knowledgeBaseId },
+      select: { objectKey: true },
+    });
+    await tx.knowledgeUpload.deleteMany({
+      where: { knowledgeBaseId: input.knowledgeBaseId },
+    });
+    const row = await tx.knowledgeUpload.create({ data: input });
+    return {
+      upload: toRecord(row),
+      replacedObjectKeys: previous.map((item) => item.objectKey),
+    };
+  });
 }

@@ -9,6 +9,7 @@ import OSS from "ali-oss";
 
 const OBJECT_PREFIX = "neuxus/json-import/";
 const UPLOAD_TIMEOUT_MS = 60_000;
+const READ_TIMEOUT_MS = 60_000;
 const DELETE_TIMEOUT_MS = 15_000;
 
 type OssConfig = {
@@ -79,6 +80,17 @@ export async function putUploadObject(
     mime: contentType,
     timeout: UPLOAD_TIMEOUT_MS,
   });
+}
+
+/** Read an uploaded object as UTF-8 text. */
+export async function getUploadObjectText(objectKey: string): Promise<string> {
+  const result = await getClient().get(objectKey, { timeout: READ_TIMEOUT_MS });
+  const content: unknown = result.content;
+  if (typeof content === "string") return content;
+  if (Buffer.isBuffer(content)) return content.toString("utf8");
+  if (content instanceof Uint8Array)
+    return Buffer.from(content).toString("utf8");
+  throw new Error("Unexpected OSS object content type");
 }
 
 /** Best-effort delete for rollback and later cleanup. */

@@ -36,7 +36,7 @@ import {
 import { KnowledgeGlossaryBlock } from "./knowledge-glossary-block";
 import { KnowledgePagesBlock } from "./knowledge-pages-block";
 import { useNeuxusToken } from "./neuxus-shell";
-import { RecordUploadCard } from "./record-upload-panel";
+import { RecordImportSection } from "./record-upload-panel";
 
 function errorMessage(err: unknown): string {
   if (err instanceof ApiError) return err.message;
@@ -330,7 +330,7 @@ export function KnowledgeBasePanel({
               </Suspense>
             </>
           ) : selected.kind === "records" ? (
-            <RecordUploadCard knowledgeBaseId={selected.id} />
+            <RecordImportSection knowledgeBaseId={selected.id} />
           ) : (
             <Card>
               <CardContent>

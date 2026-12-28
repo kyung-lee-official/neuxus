@@ -18,6 +18,10 @@ export const UploadsModel = {
     file: t.File(),
   }),
   uploadResponse: upload,
+  latestUploadResponse: t.Object({
+    upload: t.Union([upload, t.Null()]),
+    source: t.Union([t.String(), t.Null()]),
+  }),
 } as const;
 
 export type UploadsModel = {

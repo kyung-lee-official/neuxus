@@ -1,5 +1,5 @@
 import { zodResolver } from "@hookform/resolvers/zod";
-import { useMutation } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { cn } from "cn";
 import {
   CheckCircle2,
@@ -20,12 +20,22 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
+import { ErrorState, LoadingState } from "@/components/ui/state-panel";
 import {
   ApiError,
+  getLatestKnowledgeUpload,
+  type KnowledgeUpload,
   RECORD_UPLOAD_MAX_BYTES,
+  UserQueryKey,
   uploadKnowledgeBaseFile,
 } from "@/neuxus/lib/api";
 import { formatDateTime } from "@/shared/lib/date-time";
+import {
+  createEmptyJsonMapping,
+  JsonConversionPanel,
+  type JsonFormat,
+  type JsonMapping,
+} from "./json-conversion-panel";
 import { useNeuxusToken } from "./neuxus-shell";
 
 function errorMessage(err: unknown): string {
@@ -85,8 +95,15 @@ const uploadSchema = z.object({
 
 type UploadValues = z.infer<typeof uploadSchema>;
 
-function UploadForm({ knowledgeBaseId }: { knowledgeBaseId: string }) {
+function UploadForm({
+  knowledgeBaseId,
+  onUploaded,
+}: {
+  knowledgeBaseId: string;
+  onUploaded?: () => void;
+}) {
   const token = useNeuxusToken();
+  const queryClient = useQueryClient();
   const [inputKey, setInputKey] = useState(0);
   const form = useForm<UploadValues>({
     resolver: zodResolver(uploadSchema),
@@ -97,9 +114,14 @@ function UploadForm({ knowledgeBaseId }: { knowledgeBaseId: string }) {
   const uploadMutation = useMutation({
     mutationFn: (file: File) =>
       uploadKnowledgeBaseFile({ apiKey: token, knowledgeBaseId, file }),
-    onSuccess: () => {
-      form.reset({ file: null });
+    onSuccess: async () => {
+      form.setValue("file", null);
+      form.clearErrors("file");
       setInputKey((key) => key + 1);
+      await queryClient.invalidateQueries({
+        queryKey: UserQueryKey.LatestKnowledgeUpload(knowledgeBaseId),
+      });
+      onUploaded?.();
     },
   });
   const busy = uploadMutation.isPending || form.formState.isSubmitting;
@@ -285,8 +307,12 @@ function UploadForm({ knowledgeBaseId }: { knowledgeBaseId: string }) {
 
 export function RecordUploadCard({
   knowledgeBaseId,
+  onUploaded,
+  onCancel,
 }: {
   knowledgeBaseId: string;
+  onUploaded?: () => void;
+  onCancel?: () => void;
 }) {
   return (
     <Card>
@@ -296,18 +322,159 @@ export function RecordUploadCard({
             <CardTitle className="text-lg">Upload records file</CardTitle>
             <CardDescription>
               Upload one JSON or JSONL file (up to 50 MB) to{" "}
-              <span className="font-mono text-xs">{knowledgeBaseId}</span>. The
-              file is stored in object storage for import.
+              <span className="font-mono text-xs">{knowledgeBaseId}</span>. This
+              replaces the previously uploaded file for this knowledge base.
             </CardDescription>
           </div>
-          <Button asChild variant="outline" size="sm">
-            <Link to="/neuxus/learn/json-to-markdown">Conversion guide</Link>
-          </Button>
+          <div className="flex flex-wrap gap-2">
+            <Button asChild variant="outline" size="sm">
+              <Link to="/neuxus/learn/json-to-markdown">Conversion guide</Link>
+            </Button>
+            {onCancel ? (
+              <Button
+                type="button"
+                variant="ghost"
+                size="sm"
+                onClick={onCancel}
+              >
+                Cancel
+              </Button>
+            ) : null}
+          </div>
         </div>
       </CardHeader>
       <CardContent>
-        <UploadForm knowledgeBaseId={knowledgeBaseId} />
+        <UploadForm knowledgeBaseId={knowledgeBaseId} onUploaded={onUploaded} />
       </CardContent>
     </Card>
+  );
+}
+
+function UploadConversion({
+  upload,
+  source,
+}: {
+  upload: KnowledgeUpload;
+  source: string;
+}) {
+  const [mapping, setMapping] = useState<JsonMapping>(() =>
+    createEmptyJsonMapping(),
+  );
+  const format: JsonFormat = upload.format;
+
+  return (
+    <JsonConversionPanel
+      idPrefix="kb-json-import"
+      format={format}
+      source={source}
+      mapping={mapping}
+      onMappingChange={setMapping}
+      sourceReadOnly
+      sourceDescription="Loaded from the uploaded file. Adjust the mapping below to preview how records become Markdown."
+    />
+  );
+}
+
+export function RecordImportSection({
+  knowledgeBaseId,
+}: {
+  knowledgeBaseId: string;
+}) {
+  const token = useNeuxusToken();
+  const [replacing, setReplacing] = useState(false);
+  const latestQuery = useQuery({
+    queryKey: UserQueryKey.LatestKnowledgeUpload(knowledgeBaseId),
+    queryFn: () => getLatestKnowledgeUpload(token, knowledgeBaseId),
+  });
+
+  if (latestQuery.isLoading) {
+    return (
+      <Card>
+        <CardContent>
+          <LoadingState label="Checking for uploaded file…" />
+        </CardContent>
+      </Card>
+    );
+  }
+
+  if (latestQuery.isError) {
+    return (
+      <Card>
+        <CardContent>
+          <ErrorState
+            title="Unable to load uploaded file"
+            message={errorMessage(latestQuery.error)}
+            onRetry={() => void latestQuery.refetch()}
+          />
+        </CardContent>
+      </Card>
+    );
+  }
+
+  const upload = latestQuery.data?.upload ?? null;
+  const source = latestQuery.data?.source ?? null;
+
+  if (!upload) {
+    return <RecordUploadCard knowledgeBaseId={knowledgeBaseId} />;
+  }
+
+  if (replacing) {
+    return (
+      <RecordUploadCard
+        knowledgeBaseId={knowledgeBaseId}
+        onUploaded={() => setReplacing(false)}
+        onCancel={() => setReplacing(false)}
+      />
+    );
+  }
+
+  return (
+    <>
+      <Card>
+        <CardHeader>
+          <div className="flex flex-wrap items-start justify-between gap-3">
+            <div className="flex min-w-0 flex-col gap-1">
+              <CardTitle className="text-lg">Uploaded file</CardTitle>
+              <CardDescription className="break-words">
+                <span className="font-medium text-foreground">
+                  {upload.filename}
+                </span>{" "}
+                · {upload.format.toUpperCase()} ·{" "}
+                {formatFileSize(upload.sizeBytes)} · Uploaded{" "}
+                {formatDateTime(upload.createdAt)}
+              </CardDescription>
+            </div>
+            <div className="flex flex-wrap gap-2">
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={() => setReplacing(true)}
+              >
+                Replace file
+              </Button>
+              <Button asChild variant="outline" size="sm">
+                <Link to="/neuxus/learn/json-to-markdown">
+                  Conversion guide
+                </Link>
+              </Button>
+            </div>
+          </div>
+        </CardHeader>
+      </Card>
+
+      {source !== null ? (
+        <UploadConversion key={upload.id} upload={upload} source={source} />
+      ) : (
+        <Card>
+          <CardContent>
+            <ErrorState
+              title="Uploaded file unavailable"
+              message="The uploaded file metadata exists, but its source text could not be loaded."
+            />
+          </CardContent>
+        </Card>
+      )}
+    </>
   );
 }

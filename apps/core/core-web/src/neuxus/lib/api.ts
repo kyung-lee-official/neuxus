@@ -141,6 +141,8 @@ export const UserQueryKey = {
     ["knowledge-bases", knowledgeBaseId, "pages", id] as const,
   KnowledgeImages: (knowledgeBaseId: string) =>
     ["knowledge-bases", knowledgeBaseId, "images"] as const,
+  LatestKnowledgeUpload: (knowledgeBaseId: string) =>
+    ["knowledge-bases", knowledgeBaseId, "uploads", "latest"] as const,
 } as const;
 
 export type NukeTarget = "app";
@@ -570,6 +572,11 @@ export type KnowledgeUpload = {
   createdAt: string | null;
 };
 
+export type LatestKnowledgeUpload = {
+  upload: KnowledgeUpload | null;
+  source: string | null;
+};
+
 export async function uploadKnowledgeBaseFile(input: {
   apiKey: string;
   knowledgeBaseId: string;
@@ -584,6 +591,16 @@ export async function uploadKnowledgeBaseFile(input: {
       apiKey: input.apiKey,
       body: form,
     },
+  );
+}
+
+export async function getLatestKnowledgeUpload(
+  apiKey: string,
+  knowledgeBaseId: string,
+): Promise<LatestKnowledgeUpload> {
+  return apiFetch<LatestKnowledgeUpload>(
+    `/admin/knowledge-bases/${encodeURIComponent(knowledgeBaseId)}/uploads/latest`,
+    { apiKey },
   );
 }
 

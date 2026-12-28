@@ -17,6 +17,16 @@ export const uploads = new Elysia({
   prefix: "/knowledge-bases/:kbId/uploads",
 })
   .use(adminAuth)
+  .get("/latest", ({ params }) => Uploads.latest(params.kbId), {
+    requireMember: true,
+    response: UploadsModel.latestUploadResponse,
+    detail: {
+      ...uploadDetail,
+      summary: "Get the latest uploaded file and source",
+      description:
+        "Returns the latest `kb_uploads` metadata and its UTF-8 source text from object storage. Returns `{ upload: null, source: null }` when no file has been uploaded. 404 if the knowledge base is missing; 400 for a non-records knowledge base; 503 when OSS is not configured; 502 when the object cannot be read.",
+    },
+  })
   .post(
     "/",
     async ({ params, body }) =>
