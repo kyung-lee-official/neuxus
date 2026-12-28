@@ -42,10 +42,18 @@ const importJob = t.Object({
   finishedAt: t.Union([t.String(), t.Null()]),
 });
 
-/** Schemas for records embedding jobs (`kb_import_jobs`). */
+/** Schemas for records mapping strategies and embedding jobs. */
 export const RecordsModel = {
-  embedBody: t.Object({
+  mappingBody: t.Object({
     mapping: recordsMapping,
+  }),
+  mappingResponse: t.Object({
+    mapping: recordsMapping,
+    updatedAt: t.Union([t.String(), t.Null()]),
+  }),
+  mappingStatusResponse: t.Object({
+    mapping: t.Union([recordsMapping, t.Null()]),
+    updatedAt: t.Union([t.String(), t.Null()]),
   }),
   jobEnvelope: t.Object({ job: importJob }),
   statusResponse: t.Object({ job: t.Union([importJob, t.Null()]) }),

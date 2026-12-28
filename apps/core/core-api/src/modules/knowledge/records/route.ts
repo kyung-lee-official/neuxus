@@ -10,20 +10,43 @@ const recordsDetail = {
 };
 
 /**
- * Records embed jobs, scoped to one knowledge base:
- * `/knowledge-bases/:kbId/records/embed`.
+ * Records mapping strategies and embed jobs, scoped to one knowledge base:
+ * `/knowledge-bases/:kbId/records/...`.
  */
 export const records = new Elysia({
   prefix: "/knowledge-bases/:kbId/records",
 })
   .use(adminAuth)
-  .post(
-    "/embed",
-    async ({ params, body }) =>
-      status(202, await RecordsEmbed.start(params.kbId, body.mapping)),
+  .get("/mapping", ({ params }) => RecordsEmbed.getMapping(params.kbId), {
+    requireMember: true,
+    response: RecordsModel.mappingStatusResponse,
+    detail: {
+      ...recordsDetail,
+      summary: "Get the saved records field mapping",
+      description:
+        "Returns the saved `kb_record_mappings` row for the knowledge base, or `{ mapping: null, updatedAt: null }` when none has been saved.",
+    },
+  })
+  .put(
+    "/mapping",
+    ({ params, body }) => RecordsEmbed.saveMapping(params.kbId, body.mapping),
     {
       requireMember: true,
-      body: RecordsModel.embedBody,
+      body: RecordsModel.mappingBody,
+      response: RecordsModel.mappingResponse,
+      detail: {
+        ...recordsDetail,
+        summary: "Save and validate the records field mapping",
+        description:
+          "Validates the mapping shape and dry-runs conversion against the latest uploaded JSON/JSONL file from OSS without writing records. Rejects when no upload exists or configured paths do not match the data. 400 for non-records knowledge bases or invalid mapping.",
+      },
+    },
+  )
+  .post(
+    "/embed",
+    async ({ params }) => status(202, await RecordsEmbed.start(params.kbId)),
+    {
+      requireMember: true,
       response: {
         202: RecordsModel.jobEnvelope,
       },
@@ -31,7 +54,7 @@ export const records = new Elysia({
         ...recordsDetail,
         summary: "Start a records embed job",
         description:
-          "Queues an asynchronous job that reads the latest uploaded JSON/JSONL file from OSS, converts it to `kb_records`, and embeds one chunk per record into `kb_record_chunks`. Returns 202 with the job. 400 for non-records knowledge bases, invalid mapping, or missing upload; 409 when an embed job is already queued or running.",
+          "Queues an asynchronous job that uses the saved field mapping and latest uploaded JSON/JSONL file from OSS, converts it to `kb_records`, and embeds one chunk per record into `kb_record_chunks`. Returns 202 with the job. 400 for non-records knowledge bases, missing mapping, or missing upload; 409 when an embed job is already queued or running.",
       },
     },
   )

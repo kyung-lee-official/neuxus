@@ -357,6 +357,9 @@ export function JsonConversionPanel({
   onFormatChange,
   sourceDescription = "Paste any valid JSON document or JSON Lines file. No fixed record schema is required.",
   sourceReadOnly = false,
+  sourceActions,
+  mappingActions,
+  mappingFeedback,
 }: {
   idPrefix: string;
   format: JsonFormat;
@@ -365,8 +368,11 @@ export function JsonConversionPanel({
   onMappingChange: (mapping: JsonMapping) => void;
   onSourceChange?: (source: string) => void;
   onFormatChange?: (format: JsonFormat) => void;
-  sourceDescription?: string;
+  sourceDescription?: ReactNode;
   sourceReadOnly?: boolean;
+  sourceActions?: ReactNode;
+  mappingActions?: ReactNode;
+  mappingFeedback?: ReactNode;
 }) {
   const [selectedIndex, setSelectedIndex] = useState(0);
   // biome-ignore lint/correctness/useExhaustiveDependencies: source/format change resets selected preview record
@@ -430,8 +436,19 @@ export function JsonConversionPanel({
       <div className="grid gap-4 xl:grid-cols-2">
         <Card>
           <CardHeader>
-            <CardTitle className="text-lg">1. Source data</CardTitle>
-            <CardDescription>{sourceDescription}</CardDescription>
+            <div className="flex flex-wrap items-start justify-between gap-3">
+              <div className="flex min-w-0 flex-col gap-1.5">
+                <CardTitle className="text-lg">1. Source data</CardTitle>
+                <CardDescription className="break-words">
+                  {sourceDescription}
+                </CardDescription>
+              </div>
+              {sourceActions ? (
+                <div className="flex flex-wrap items-center gap-2">
+                  {sourceActions}
+                </div>
+              ) : null}
+            </div>
           </CardHeader>
           <CardContent className="flex flex-col gap-3">
             <div className="flex flex-wrap items-center gap-2">
@@ -478,11 +495,20 @@ export function JsonConversionPanel({
 
         <Card>
           <CardHeader>
-            <CardTitle className="text-lg">2. Field mapping</CardTitle>
-            <CardDescription>
-              Pick fields with simple dot paths. Leave content sections empty to
-              render the entire record automatically.
-            </CardDescription>
+            <div className="flex flex-wrap items-start justify-between gap-3">
+              <div className="flex min-w-0 flex-col gap-1.5">
+                <CardTitle className="text-lg">2. Field mapping</CardTitle>
+                <CardDescription>
+                  Pick fields with simple dot paths. Leave content sections
+                  empty to render the entire record automatically.
+                </CardDescription>
+              </div>
+              {mappingActions ? (
+                <div className="flex flex-wrap items-center gap-2">
+                  {mappingActions}
+                </div>
+              ) : null}
+            </div>
           </CardHeader>
           <CardContent className="flex flex-col gap-4">
             <div className="grid gap-3 sm:grid-cols-2">
@@ -646,6 +672,9 @@ export function JsonConversionPanel({
                 </div>
               )}
             </div>
+            {mappingFeedback ? (
+              <div className="flex flex-col gap-2">{mappingFeedback}</div>
+            ) : null}
           </CardContent>
         </Card>
       </div>

@@ -251,12 +251,11 @@ function parseRecords(
   }
 }
 
-/** Convert a JSON or JSONL source into light Markdown records. */
-export function convertRecords(
+function selectRecords(
   format: RecordsFormat,
   source: string,
   mapping: RecordsMapping,
-): ConvertedRecord[] {
+): unknown[] {
   const parsed = parseRecords(format, source);
   if (parsed.error) {
     throw new RecordsValidationError(parsed.error);
@@ -291,7 +290,13 @@ export function convertRecords(
       `Uploaded file contains more than ${MAX_RECORD_COUNT} records.`,
     );
   }
+  return records;
+}
 
+function buildConvertedRecords(
+  records: unknown[],
+  mapping: RecordsMapping,
+): ConvertedRecord[] {
   const converted = records.map((record, index) =>
     generateRecord(record, index, mapping),
   );
@@ -306,4 +311,66 @@ export function convertRecords(
     seen.set(record.id, index);
   }
   return converted;
+}
+
+function hasRenderableValue(value: unknown): boolean {
+  if (value === null || value === undefined) return false;
+  if (typeof value === "string") return value.trim() !== "";
+  if (Array.isArray(value)) return value.length > 0;
+  if (isRecord(value)) return Object.keys(value).length > 0;
+  return true;
+}
+
+/** Convert a JSON or JSONL source into light Markdown records. */
+export function convertRecords(
+  format: RecordsFormat,
+  source: string,
+  mapping: RecordsMapping,
+): ConvertedRecord[] {
+  return buildConvertedRecords(selectRecords(format, source, mapping), mapping);
+}
+
+/**
+ * Validate a mapping against an actual uploaded source without writing
+ * anything: parsing, record selection, id uniqueness, and configured field
+ * paths must match at least one record value.
+ */
+export function validateRecordMapping(
+  format: RecordsFormat,
+  source: string,
+  mapping: RecordsMapping,
+): void {
+  const records = selectRecords(format, source, mapping);
+  buildConvertedRecords(records, mapping);
+
+  const checks: Array<{ label: string; path: string }> = [];
+  if (mapping.idPath) checks.push({ label: "idPath", path: mapping.idPath });
+  if (mapping.titlePath) {
+    checks.push({ label: "titlePath", path: mapping.titlePath });
+  }
+  if (mapping.tagsPath) {
+    checks.push({ label: "tagsPath", path: mapping.tagsPath });
+  }
+  if (mapping.localePath) {
+    checks.push({ label: "localePath", path: mapping.localePath });
+  }
+  mapping.sections.forEach((section, index) => {
+    if (section.path) {
+      checks.push({
+        label: `sections[${index}].path`,
+        path: section.path,
+      });
+    }
+  });
+
+  for (const check of checks) {
+    const matches = records.some((record) =>
+      hasRenderableValue(readPath(record, check.path)),
+    );
+    if (!matches) {
+      throw new RecordsValidationError(
+        `mapping.${check.label} ("${check.path}") does not match any value in the uploaded records.`,
+      );
+    }
+  }
 }

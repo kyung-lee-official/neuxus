@@ -16,6 +16,7 @@ import {
   type ConvertedRecord,
   convertRecords,
   type RecordsFormat,
+  validateRecordMapping,
 } from "./conversion.ts";
 import {
   claimNextImportJob,
@@ -28,13 +29,18 @@ import {
   renewImportJobLease,
   updateImportJobProgress,
 } from "./dal/jobs.dal.ts";
+import { findRecordMapping, upsertRecordMapping } from "./dal/mappings.dal.ts";
 import {
   findRecordChunkVectors,
   type RecordChunkInsert,
   type RecordInsert,
   replaceRecordsSnapshot,
 } from "./dal/records.dal.ts";
-import { parseRecordsMapping, RecordsValidationError } from "./mapping.ts";
+import {
+  parseRecordsMapping,
+  type RecordsMapping,
+  RecordsValidationError,
+} from "./mapping.ts";
 
 const LEASE_TTL_MS = 60_000;
 const HEARTBEAT_MS = 15_000;
@@ -82,22 +88,27 @@ function encodeSse(data: string): Uint8Array {
 }
 
 export abstract class RecordsEmbed {
-  /** Queue an embed job for the latest upload and mapping. */
-  static async start(
+  /** Saved field mapping strategy for one records knowledge base. */
+  static async getMapping(knowledgeBaseId: string): Promise<{
+    mapping: RecordsMapping | null;
+    updatedAt: string | null;
+  }> {
+    await RecordsEmbed.requireRecordsKnowledgeBase(knowledgeBaseId);
+    const row = await findRecordMapping(knowledgeBaseId);
+    return {
+      mapping: row?.mapping ?? null,
+      updatedAt: isoFromDate(row?.updatedAt),
+    };
+  }
+
+  /** Validate and save the mapping strategy against the latest upload. */
+  static async saveMapping(
     knowledgeBaseId: string,
     mappingInput: unknown,
-  ): Promise<{ job: ImportJobView }> {
-    const knowledgeBase = await KnowledgeBases.get(knowledgeBaseId);
-    if (!knowledgeBase) {
-      throw status(404, { error: "Knowledge base not found" });
-    }
-    if (knowledgeBase.kind !== "records") {
-      throw status(400, {
-        error: "Embedding is only supported for records knowledge bases",
-      });
-    }
+  ): Promise<{ mapping: RecordsMapping; updatedAt: string | null }> {
+    await RecordsEmbed.requireRecordsKnowledgeBase(knowledgeBaseId);
 
-    let mapping: ReturnType<typeof parseRecordsMapping>;
+    let mapping: RecordsMapping;
     try {
       mapping = parseRecordsMapping(mappingInput);
     } catch (error) {
@@ -110,6 +121,58 @@ export abstract class RecordsEmbed {
     const upload = await Uploads.latestMetadata(knowledgeBaseId);
     if (!upload) {
       throw status(400, {
+        error: "Upload a JSON or JSONL file before saving a mapping",
+      });
+    }
+
+    let sourceResult: Awaited<ReturnType<typeof Uploads.sourceById>>;
+    try {
+      sourceResult = await Uploads.sourceById(upload.id);
+    } catch (error) {
+      console.error(
+        "[knowledge:records] failed to read upload for mapping validation",
+        errorMessage(error),
+      );
+      throw status(502, {
+        error: "Unable to read the uploaded file from object storage",
+      });
+    }
+    if (!sourceResult) {
+      throw status(400, { error: "Uploaded file no longer exists" });
+    }
+
+    const format: RecordsFormat =
+      sourceResult.upload.format === "jsonl" ? "jsonl" : "json";
+    try {
+      validateRecordMapping(format, sourceResult.source, mapping);
+    } catch (error) {
+      if (error instanceof RecordsValidationError) {
+        throw status(400, { error: error.message });
+      }
+      throw error;
+    }
+
+    const saved = await upsertRecordMapping(knowledgeBaseId, mapping);
+    return {
+      mapping: saved.mapping,
+      updatedAt: isoFromDate(saved.updatedAt),
+    };
+  }
+
+  /** Queue an embed job using the saved mapping strategy and latest upload. */
+  static async start(knowledgeBaseId: string): Promise<{ job: ImportJobView }> {
+    await RecordsEmbed.requireRecordsKnowledgeBase(knowledgeBaseId);
+
+    const savedMapping = await findRecordMapping(knowledgeBaseId);
+    if (!savedMapping) {
+      throw status(400, {
+        error: "Save a field mapping before embedding",
+      });
+    }
+
+    const upload = await Uploads.latestMetadata(knowledgeBaseId);
+    if (!upload) {
+      throw status(400, {
         error: "Upload a JSON or JSONL file before embedding",
       });
     }
@@ -117,7 +180,7 @@ export abstract class RecordsEmbed {
     const result = await enqueueImportJob({
       knowledgeBaseId,
       uploadId: upload.id,
-      mapping,
+      mapping: savedMapping.mapping,
     });
     if (!result.created) {
       throw status(409, {
@@ -132,6 +195,14 @@ export abstract class RecordsEmbed {
   static async latestStatus(
     knowledgeBaseId: string,
   ): Promise<{ job: ImportJobView | null }> {
+    await RecordsEmbed.requireRecordsKnowledgeBase(knowledgeBaseId);
+    const job = await findLatestImportJob(knowledgeBaseId);
+    return { job: job ? jobToView(job) : null };
+  }
+
+  private static async requireRecordsKnowledgeBase(
+    knowledgeBaseId: string,
+  ): Promise<void> {
     const knowledgeBase = await KnowledgeBases.get(knowledgeBaseId);
     if (!knowledgeBase) {
       throw status(404, { error: "Knowledge base not found" });
@@ -141,8 +212,6 @@ export abstract class RecordsEmbed {
         error: "Embedding is only supported for records knowledge bases",
       });
     }
-    const job = await findLatestImportJob(knowledgeBaseId);
-    return { job: job ? jobToView(job) : null };
   }
 
   /** Stay-open SSE stream of the latest job snapshot (polls PostgreSQL). */

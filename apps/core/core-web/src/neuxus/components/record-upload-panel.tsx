@@ -25,10 +25,12 @@ import {
   ApiError,
   getLatestKnowledgeUpload,
   getRecordsEmbedStatus,
+  getRecordsMapping,
   type KnowledgeUpload,
   RECORD_UPLOAD_MAX_BYTES,
   type RecordsEmbedJob,
   type RecordsEmbedMapping,
+  saveRecordsMapping,
   startRecordsEmbed,
   subscribeRecordsEmbedEvents,
   UserQueryKey,
@@ -372,6 +374,18 @@ function jobPercent(job: RecordsEmbedJob): number {
   return Math.min(100, Math.round((job.processed / job.total) * 100));
 }
 
+function InlineError({ message }: { message: string }) {
+  return (
+    <p
+      role="alert"
+      className="m-0 flex items-start gap-2 rounded-xl border border-destructive/30 bg-destructive/5 px-3.5 py-3 text-destructive text-sm leading-relaxed"
+    >
+      <CircleAlert aria-hidden="true" className="mt-0.5 size-4 shrink-0" />
+      <span>{message}</span>
+    </p>
+  );
+}
+
 function toEmbedMapping(mapping: JsonMapping): RecordsEmbedMapping {
   return {
     recordPath: mapping.recordPath,
@@ -380,6 +394,21 @@ function toEmbedMapping(mapping: JsonMapping): RecordsEmbedMapping {
     tagsPath: mapping.tagsPath,
     localePath: mapping.localePath,
     sections: mapping.sections.map((section) => ({
+      heading: section.heading,
+      path: section.path,
+    })),
+  };
+}
+
+function fromEmbedMapping(mapping: RecordsEmbedMapping): JsonMapping {
+  return {
+    recordPath: mapping.recordPath,
+    idPath: mapping.idPath,
+    titlePath: mapping.titlePath,
+    tagsPath: mapping.tagsPath,
+    localePath: mapping.localePath,
+    sections: mapping.sections.map((section, index) => ({
+      id: index + 1,
       heading: section.heading,
       path: section.path,
     })),
@@ -402,10 +431,31 @@ function UploadConversion({
   const [mapping, setMapping] = useState<JsonMapping>(() =>
     createEmptyJsonMapping(),
   );
+  const [savedMapping, setSavedMapping] = useState<RecordsEmbedMapping | null>(
+    null,
+  );
+  const [mappingInitialized, setMappingInitialized] = useState(false);
   const statusKey = useMemo(
     () => UserQueryKey.RecordsEmbedStatus(knowledgeBaseId),
     [knowledgeBaseId],
   );
+  const mappingKey = useMemo(
+    () => UserQueryKey.RecordsMapping(knowledgeBaseId),
+    [knowledgeBaseId],
+  );
+
+  const mappingQuery = useQuery({
+    queryKey: mappingKey,
+    queryFn: () => getRecordsMapping(token, knowledgeBaseId),
+  });
+
+  useEffect(() => {
+    if (mappingInitialized || mappingQuery.isPending) return;
+    const saved = mappingQuery.data?.mapping ?? null;
+    setSavedMapping(saved);
+    if (saved) setMapping(fromEmbedMapping(saved));
+    setMappingInitialized(true);
+  }, [mappingInitialized, mappingQuery.isPending, mappingQuery.data]);
 
   const statusQuery = useQuery({
     queryKey: statusKey,
@@ -460,12 +510,25 @@ function UploadConversion({
   const job = latestJob?.uploadId === upload.id ? latestJob : null;
   const active = isActiveJob(job);
 
-  const embedMutation = useMutation({
+  const saveMappingMutation = useMutation({
     mutationFn: (nextMapping: RecordsEmbedMapping) =>
-      startRecordsEmbed({
+      saveRecordsMapping({
         apiKey: token,
         knowledgeBaseId,
         mapping: nextMapping,
+      }),
+    onSuccess: (data) => {
+      queryClient.setQueryData(mappingKey, data);
+      setSavedMapping(data.mapping);
+      setMapping(fromEmbedMapping(data.mapping));
+    },
+  });
+
+  const embedMutation = useMutation({
+    mutationFn: () =>
+      startRecordsEmbed({
+        apiKey: token,
+        knowledgeBaseId,
       }),
     onSuccess: (data) => {
       queryClient.setQueryData(statusKey, { job: data.job });
@@ -477,7 +540,12 @@ function UploadConversion({
     },
   });
 
+  const currentMapping = toEmbedMapping(mapping);
+  const mappingDirty =
+    savedMapping === null ||
+    JSON.stringify(currentMapping) !== JSON.stringify(savedMapping);
   const busy = active || embedMutation.isPending;
+  const savingMapping = saveMappingMutation.isPending;
   const percent = job ? jobPercent(job) : 0;
   const statusTitle = job
     ? job.status === "succeeded"
@@ -491,40 +559,6 @@ function UploadConversion({
 
   return (
     <>
-      <Card>
-        <CardHeader>
-          <div className="flex flex-wrap items-start justify-between gap-3">
-            <div className="flex min-w-0 flex-col gap-1">
-              <CardTitle className="text-lg">Uploaded file</CardTitle>
-              <CardDescription className="break-words">
-                <span className="font-medium text-foreground">
-                  {upload.filename}
-                </span>{" "}
-                · {upload.format.toUpperCase()} ·{" "}
-                {formatFileSize(upload.sizeBytes)} · Uploaded{" "}
-                {formatDateTime(upload.createdAt)}
-              </CardDescription>
-            </div>
-            <div className="flex flex-wrap gap-2">
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                disabled={busy}
-                onClick={onReplace}
-              >
-                Replace file
-              </Button>
-              <Button asChild variant="outline" size="sm">
-                <Link to="/neuxus/learn/json-to-markdown">
-                  Conversion guide
-                </Link>
-              </Button>
-            </div>
-          </div>
-        </CardHeader>
-      </Card>
-
       <JsonConversionPanel
         idPrefix="kb-json-import"
         format={upload.format as JsonFormat}
@@ -532,23 +566,96 @@ function UploadConversion({
         mapping={mapping}
         onMappingChange={setMapping}
         sourceReadOnly
-        sourceDescription="Loaded from the uploaded file. Adjust the mapping below to preview how records become Markdown."
+        sourceDescription={
+          <>
+            <span className="font-medium text-foreground">
+              {upload.filename}
+            </span>{" "}
+            · {upload.format.toUpperCase()} · {formatFileSize(upload.sizeBytes)}{" "}
+            · Uploaded {formatDateTime(upload.createdAt)}
+          </>
+        }
+        sourceActions={
+          <>
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              disabled={busy}
+              onClick={onReplace}
+            >
+              Replace file
+            </Button>
+            <Button asChild variant="outline" size="sm">
+              <Link to="/neuxus/learn/json-to-markdown">Conversion guide</Link>
+            </Button>
+          </>
+        }
+        mappingActions={
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            disabled={
+              busy || savingMapping || !mappingDirty || mappingQuery.isLoading
+            }
+            onClick={() => saveMappingMutation.mutate(currentMapping)}
+          >
+            {savingMapping ? "Saving…" : "Save mapping"}
+          </Button>
+        }
+        mappingFeedback={
+          <>
+            {mappingQuery.isError ? (
+              <InlineError message={errorMessage(mappingQuery.error)} />
+            ) : null}
+            {saveMappingMutation.isError ? (
+              <InlineError message={errorMessage(saveMappingMutation.error)} />
+            ) : null}
+            {!mappingDirty && savedMapping ? (
+              <p
+                role="status"
+                className="m-0 flex items-center gap-2 text-ok text-sm"
+              >
+                <CheckCircle2 aria-hidden="true" className="size-4 shrink-0" />
+                Mapping saved and validated.
+              </p>
+            ) : null}
+            {mappingDirty && savedMapping ? (
+              <p className="m-0 text-muted-foreground text-sm">
+                Unsaved mapping changes. Save before embedding.
+              </p>
+            ) : null}
+            {!savedMapping && !mappingQuery.isLoading ? (
+              <p className="m-0 text-muted-foreground text-sm">
+                Save the mapping to validate it against the uploaded source
+                before embedding.
+              </p>
+            ) : null}
+          </>
+        }
       />
 
       <Card>
         <CardHeader>
           <div className="flex flex-wrap items-start justify-between gap-3">
             <div className="flex flex-col gap-1">
-              <CardTitle className="text-lg">Embed records</CardTitle>
+              <CardTitle className="text-lg">4. Embed records</CardTitle>
               <CardDescription>
-                Convert the uploaded file into records and create one embedding
-                per record.
+                Convert the uploaded file with the saved mapping and create one
+                embedding per record.
               </CardDescription>
             </div>
             <Button
               type="button"
-              disabled={busy}
-              onClick={() => embedMutation.mutate(toEmbedMapping(mapping))}
+              disabled={
+                busy ||
+                savingMapping ||
+                mappingDirty ||
+                !savedMapping ||
+                mappingQuery.isLoading
+              }
+              onClick={() => embedMutation.mutate()}
             >
               {busy ? "Embedding…" : "Embed"}
             </Button>
@@ -556,16 +663,7 @@ function UploadConversion({
         </CardHeader>
         <CardContent className="flex flex-col gap-3">
           {embedMutation.isError ? (
-            <p
-              role="alert"
-              className="m-0 flex items-start gap-2 rounded-xl border border-destructive/30 bg-destructive/5 px-3.5 py-3 text-destructive text-sm leading-relaxed"
-            >
-              <CircleAlert
-                aria-hidden="true"
-                className="mt-0.5 size-4 shrink-0"
-              />
-              <span>{errorMessage(embedMutation.error)}</span>
-            </p>
+            <InlineError message={errorMessage(embedMutation.error)} />
           ) : null}
 
           {job ? (

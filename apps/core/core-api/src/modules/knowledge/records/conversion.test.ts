@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { convertRecords } from "./conversion.ts";
+import { convertRecords, validateRecordMapping } from "./conversion.ts";
 import {
   parseRecordsMapping,
   type RecordsMapping,
@@ -119,6 +119,41 @@ describe("convertRecords", () => {
     expect(() =>
       convertRecords("json", '{"products":[]}', PRODUCT_MAPPING),
     ).toThrow(/No records found at "products"/);
+  });
+});
+
+describe("validateRecordMapping", () => {
+  const source = JSON.stringify({
+    products: [
+      {
+        sku: "X1",
+        name: "CHITUBOX X1",
+        category: "Resin printer",
+        description: "A compact printer.",
+        specs: { buildVolume: "218 mm" },
+      },
+    ],
+  });
+
+  test("accepts a mapping whose configured paths resolve", () => {
+    expect(() =>
+      validateRecordMapping("json", source, PRODUCT_MAPPING),
+    ).not.toThrow();
+  });
+
+  test("rejects configured paths that match no value", () => {
+    expect(() =>
+      validateRecordMapping("json", source, {
+        ...PRODUCT_MAPPING,
+        titlePath: "missingTitle",
+      }),
+    ).toThrow(/mapping\.titlePath/);
+    expect(() =>
+      validateRecordMapping("json", source, {
+        ...PRODUCT_MAPPING,
+        sections: [{ heading: "Missing", path: "nope.field" }],
+      }),
+    ).toThrow(/mapping\.sections\[0\]\.path/);
   });
 });
 

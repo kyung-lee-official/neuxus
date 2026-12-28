@@ -145,6 +145,8 @@ export const UserQueryKey = {
     ["knowledge-bases", knowledgeBaseId, "uploads", "latest"] as const,
   RecordsEmbedStatus: (knowledgeBaseId: string) =>
     ["knowledge-bases", knowledgeBaseId, "records", "embed"] as const,
+  RecordsMapping: (knowledgeBaseId: string) =>
+    ["knowledge-bases", knowledgeBaseId, "records", "mapping"] as const,
 } as const;
 
 export type NukeTarget = "app";
@@ -647,17 +649,43 @@ export type RecordsEmbedJob = {
   finishedAt: string | null;
 };
 
-export async function startRecordsEmbed(input: {
+export async function getRecordsMapping(
+  apiKey: string,
+  knowledgeBaseId: string,
+): Promise<{ mapping: RecordsEmbedMapping | null; updatedAt: string | null }> {
+  return apiFetch<{
+    mapping: RecordsEmbedMapping | null;
+    updatedAt: string | null;
+  }>(
+    `/admin/knowledge-bases/${encodeURIComponent(knowledgeBaseId)}/records/mapping`,
+    { apiKey },
+  );
+}
+
+export async function saveRecordsMapping(input: {
   apiKey: string;
   knowledgeBaseId: string;
   mapping: RecordsEmbedMapping;
+}): Promise<{ mapping: RecordsEmbedMapping; updatedAt: string | null }> {
+  return apiFetch<{ mapping: RecordsEmbedMapping; updatedAt: string | null }>(
+    `/admin/knowledge-bases/${encodeURIComponent(input.knowledgeBaseId)}/records/mapping`,
+    {
+      method: "PUT",
+      apiKey: input.apiKey,
+      body: JSON.stringify({ mapping: input.mapping }),
+    },
+  );
+}
+
+export async function startRecordsEmbed(input: {
+  apiKey: string;
+  knowledgeBaseId: string;
 }): Promise<{ job: RecordsEmbedJob }> {
   return apiFetch<{ job: RecordsEmbedJob }>(
     `/admin/knowledge-bases/${encodeURIComponent(input.knowledgeBaseId)}/records/embed`,
     {
       method: "POST",
       apiKey: input.apiKey,
-      body: JSON.stringify({ mapping: input.mapping }),
     },
   );
 }
