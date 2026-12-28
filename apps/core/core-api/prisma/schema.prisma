@@ -32,6 +32,7 @@ model KnowledgeBase {
     pages            KnowledgePage[]
     records          KnowledgeRecord[]
     uploads          KnowledgeUpload[]
+    importJobs       KnowledgeImportJob[]
     glossaryEntries  KnowledgeGlossaryEntry[]
     corpusSettings   KnowledgeCorpusSettings?
     chunkSettings    KnowledgeChunkSettings?
@@ -260,6 +261,37 @@ model KnowledgeUpload {
 
     @@index([knowledgeBaseId, createdAt])
     @@map("kb_uploads")
+}
+
+/// Async JSON/JSONL embed job (`kb_import_jobs`). One row per processing run;
+/// `upload_id` records the source upload at start time without a foreign key,
+/// because `kb_uploads` keeps only the latest upload per knowledge base.
+model KnowledgeImportJob {
+    id              String    @id @default(cuid())
+    knowledgeBaseId String    @map("knowledge_base_id")
+    uploadId        String    @map("upload_id")
+    /// Mapping snapshot supplied when the job starts.
+    mapping         Json
+    /// `queued` | `processing` | `succeeded` | `failed`
+    status          String    @default("queued")
+    /// `load` | `convert` | `embed` | `commit`; null while queued.
+    phase           String?
+    processed       Int       @default(0)
+    total           Int       @default(0)
+    error           String?
+    leaseOwner      String?   @map("lease_owner")
+    leaseExpiresAt  DateTime? @map("lease_expires_at") @db.Timestamptz(6)
+    createdAt       DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+    startedAt       DateTime? @map("started_at") @db.Timestamptz(6)
+    finishedAt      DateTime? @map("finished_at") @db.Timestamptz(6)
+    updatedAt       DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+    knowledgeBase KnowledgeBase @relation(fields: [knowledgeBaseId], references: [id], onDelete: Cascade)
+
+    @@index([knowledgeBaseId, createdAt(sort: Desc)])
+    @@index([knowledgeBaseId, status])
+    @@index([status, createdAt])
+    @@map("kb_import_jobs")
 }
 
 /// Model provider configuration (`app_model_provider_config`). Single row, id =
