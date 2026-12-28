@@ -22,6 +22,16 @@ export type ParentKey = {
   parentId: string;
 };
 
+export type RecordChunkHitRow = {
+  knowledge_base_id: string;
+  record_id: string;
+  chunk_id: string;
+  chunk_text: string | null;
+  record_title: string | null;
+  record_content: string | null;
+  score: number | string;
+};
+
 export type ParentLookupRow = {
   knowledge_base_id: string;
   id: string;
@@ -68,6 +78,43 @@ export async function scanChildVectors(args: {
       AND c.embedding_model IS NOT DISTINCT FROM ${args.currentModel}
       AND c.knowledge_base_id = ANY(${sql.array(args.knowledgeBaseIds, "text")})
       AND pg.locale = COALESCE(${args.locale ?? null}::text, kb.default_retrieval_locale)
+    ORDER BY c.embedding <=> ${args.embeddingLiteral}::vector
+    LIMIT ${args.limit}
+  `;
+}
+
+/**
+ * Top-K record chunks by cosine distance across the supplied records
+ * knowledge bases. Each record has one chunk today, so the record row supplies
+ * the parent-level text/title while the chunk row supplies the vector hit.
+ */
+export async function scanRecordChunkVectors(args: {
+  knowledgeBaseIds: string[];
+  locale?: string;
+  currentModel: string;
+  embeddingLiteral: string;
+  limit: number;
+}): Promise<RecordChunkHitRow[]> {
+  if (args.knowledgeBaseIds.length === 0) return [];
+
+  return sql<RecordChunkHitRow[]>`
+    SELECT
+      c.knowledge_base_id,
+      c.record_id,
+      c.id AS chunk_id,
+      c.text AS chunk_text,
+      r.title AS record_title,
+      r.content AS record_content,
+      1 - (c.embedding <=> ${args.embeddingLiteral}::vector) AS score
+    FROM kb_record_chunks c
+    JOIN kb_records r
+      ON r.knowledge_base_id = c.knowledge_base_id
+     AND r.id = c.record_id
+    JOIN kb_knowledge_bases kb ON kb.id = c.knowledge_base_id
+    WHERE c.embedding IS NOT NULL
+      AND c.embedding_model IS NOT DISTINCT FROM ${args.currentModel}
+      AND c.knowledge_base_id = ANY(${sql.array(args.knowledgeBaseIds, "text")})
+      AND r.locale = COALESCE(${args.locale ?? null}::text, kb.default_retrieval_locale)
     ORDER BY c.embedding <=> ${args.embeddingLiteral}::vector
     LIMIT ${args.limit}
   `;

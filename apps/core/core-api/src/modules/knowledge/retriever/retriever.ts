@@ -8,11 +8,13 @@ import {
 } from "../../server-setting/task-model-map/service.ts";
 import { Embedder, type EmbedFn } from "../embedder/index.ts";
 import { DESCRIBED_IMAGE_POLICIES } from "../image-desc/index.ts";
+import { KnowledgeBases } from "../knowledge-bases/index.ts";
 import { type HeadingMeta, parseParentMeta } from "../meta.ts";
 import {
   findParentsByIds,
   scanChildVectors,
   scanImageDescriptionVectors,
+  scanRecordChunkVectors,
 } from "./dal.ts";
 import {
   type RetrieveOptions,
@@ -153,6 +155,56 @@ function childKey(child: ChildHit): string {
   return `${child.knowledgeBaseId}\u0000${child.childId}`;
 }
 
+/** Retrieve one records KB with an already-computed query vector. */
+async function retrieveRecordsKnowledgeBase(input: {
+  knowledgeBaseId: string;
+  locale?: string;
+  currentModel: string;
+  embeddingLiteral: string;
+  childLimit: number;
+}): Promise<KnowledgeBaseResult> {
+  const rows = await scanRecordChunkVectors({
+    locale: input.locale,
+    knowledgeBaseIds: [input.knowledgeBaseId],
+    currentModel: input.currentModel,
+    embeddingLiteral: input.embeddingLiteral,
+    limit: input.childLimit,
+  });
+
+  const hits: ChildHit[] = rows.map((row) => ({
+    knowledgeBaseId: row.knowledge_base_id,
+    childId: row.chunk_id,
+    parentId: row.record_id,
+    pageId: row.record_id,
+    childText: row.chunk_text ?? "",
+    score: numberFromSql(row.score),
+  }));
+
+  const parents: RetrievedParent[] = [];
+  const seen = new Set<string>();
+  for (const row of rows) {
+    if (seen.has(row.record_id)) continue;
+    seen.add(row.record_id);
+    parents.push({
+      knowledgeBaseId: row.knowledge_base_id,
+      parentId: row.record_id,
+      pageId: row.record_id,
+      title: row.record_title ?? row.record_id,
+      text: row.record_content ?? row.chunk_text ?? "",
+      score: numberFromSql(row.score),
+      heading: null,
+    });
+  }
+
+  return {
+    knowledgeBaseId: input.knowledgeBaseId,
+    parents,
+    images: [],
+    hits: hits.length,
+    children: hits,
+  };
+}
+
 /** Retrieve one KB with an already-computed query vector. */
 async function retrieveOneKnowledgeBase(input: {
   knowledgeBaseId: string;
@@ -161,6 +213,11 @@ async function retrieveOneKnowledgeBase(input: {
   embeddingLiteral: string;
   childLimit: number;
 }): Promise<KnowledgeBaseResult> {
+  const knowledgeBase = await KnowledgeBases.get(input.knowledgeBaseId);
+  if (knowledgeBase?.kind === "records") {
+    return retrieveRecordsKnowledgeBase(input);
+  }
+
   const [childRows, imageRows] = await Promise.all([
     scanChildVectors({
       locale: input.locale,
