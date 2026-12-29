@@ -3,7 +3,7 @@
 # Independent images for the neuxus core apps.
 # Build from the repository root with `--target core-api` or `--target core-web`.
 
-FROM oven/bun:1.4.5 AS base
+FROM oven/bun:1.5.0 AS base
 WORKDIR /app
 
 FROM base AS deps
@@ -29,7 +29,7 @@ FROM src AS build-core-api
 RUN cd apps/core/core-api \
   && DATABASE_URL=postgresql://build:build@localhost:5432/build bun x prisma generate
 
-FROM oven/bun:1.4.5 AS core-api
+FROM oven/bun:1.5.0 AS core-api
 WORKDIR /app
 ENV NODE_ENV=production
 RUN apt-get update \
@@ -45,7 +45,7 @@ WORKDIR /app/apps/core/core-api
 EXPOSE 3103
 CMD ["bun", "run", "start"]
 
-FROM oven/bun:1.4.5 AS core-web
+FROM oven/bun:1.5.0 AS core-web
 WORKDIR /app
 ENV NODE_ENV=production
 ENV PUBLIC_API_URL=/api
