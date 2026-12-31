@@ -44,7 +44,7 @@ import {
 
 const LEASE_TTL_MS = 60_000;
 const HEARTBEAT_MS = 15_000;
-const POLL_MS = 2_000;
+const FALLBACK_POLL_MS = 30_000;
 const SSE_POLL_MS = 1_000;
 const SSE_PING_MS = 15_000;
 const WORKER_OWNER = `${hostname()}:${process.pid}:${randomUUID()}`;
@@ -188,6 +188,7 @@ export abstract class RecordsEmbed {
           "An embed job is already queued or running for this knowledge base",
       });
     }
+    RecordsEmbed.wakeWorker();
     return { job: jobToView(result.job) };
   }
 
@@ -285,19 +286,36 @@ export abstract class RecordsEmbed {
   /** Start the single in-process worker loop that claims queued jobs. */
   static startWorker(): void {
     if (workerTimer) return;
-    const tick = () => {
-      if (workerBusy) return;
-      workerBusy = true;
-      void RecordsEmbed.runNext().finally(() => {
-        workerBusy = false;
-      });
-    };
-    workerTimer = setInterval(tick, POLL_MS);
+    workerTimer = setInterval(() => {
+      RecordsEmbed.wakeWorker();
+    }, FALLBACK_POLL_MS);
     workerTimer.unref?.();
-    tick();
+    RecordsEmbed.wakeWorker();
   }
 
-  private static async runNext(): Promise<void> {
+  /** Wake the worker for queued work; the fallback interval handles recovery. */
+  private static wakeWorker(): void {
+    if (workerBusy) {
+      workerWakeRequested = true;
+      return;
+    }
+    workerBusy = true;
+    void RecordsEmbed.drainWorker().finally(() => {
+      workerBusy = false;
+      if (workerWakeRequested) {
+        workerWakeRequested = false;
+        RecordsEmbed.wakeWorker();
+      }
+    });
+  }
+
+  private static async drainWorker(): Promise<void> {
+    while (await RecordsEmbed.runNext()) {
+      /* keep claiming queued jobs */
+    }
+  }
+
+  private static async runNext(): Promise<boolean> {
     const job = await claimNextImportJob(WORKER_OWNER, LEASE_TTL_MS).catch(
       (error: unknown) => {
         console.error(
@@ -307,7 +325,7 @@ export abstract class RecordsEmbed {
         return null;
       },
     );
-    if (!job) return;
+    if (!job) return false;
 
     let progressChain = Promise.resolve();
     const onProgress = (
@@ -372,6 +390,7 @@ export abstract class RecordsEmbed {
     } finally {
       clearInterval(heartbeat);
     }
+    return true;
   }
 
   private static async execute(
@@ -494,5 +513,6 @@ export abstract class RecordsEmbed {
 
 let workerTimer: ReturnType<typeof setInterval> | null = null;
 let workerBusy = false;
+let workerWakeRequested = false;
 
 export type { ConvertedRecord };
